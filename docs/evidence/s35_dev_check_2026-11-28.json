@@ -1,0 +1,580 @@
+{
+ "what": "S3.5 dev-data checks on the S3.4 pilot (dev data, results already known)",
+ "units": [
+  "1002-C0",
+  "1002-C2",
+  "1003-C0",
+  "1003-C2",
+  "1004-C0",
+  "1004-C2",
+  "1005-C0",
+  "1005-C2",
+  "1006-C0",
+  "1006-C2"
+ ],
+ "standins": "C1 = copy of C0, C3 = copy of C2 (population rule only; never reported)",
+ "c2_minus_c0": {
+  "seeds": [
+   1002,
+   1003,
+   1004,
+   1005,
+   1006
+  ],
+  "success": {
+   "name": "S1-dev",
+   "h1": "greater",
+   "n": 5,
+   "seeds": [
+    1002,
+    1003,
+    1004,
+    1005,
+    1006
+   ],
+   "left_out_no_difference": [],
+   "tested_values": [
+    -0.05,
+    0.05,
+    -0.1,
+    -0.2,
+    -0.2
+   ],
+   "differences": [
+    -0.05,
+    0.05,
+    -0.1,
+    -0.2,
+    -0.2
+   ],
+   "mean_difference": -0.1,
+   "ci95": [
+    -0.23169835496276245,
+    0.03169835496276244
+   ],
+   "mdd": 0.24929597544458268,
+   "mdd_alpha_one_sided": 0.00625,
+   "untied": 5,
+   "min_attainable_p": 0.03125,
+   "p": 0.96875,
+   "below_initial_level": true,
+   "unrejectable": true
+  },
+  "ni": {
+   "name": "NI1-dev",
+   "h1": "greater",
+   "n": 5,
+   "seeds": [
+    1002,
+    1003,
+    1004,
+    1005,
+    1006
+   ],
+   "left_out_no_difference": [],
+   "tested_values": [
+    0.0,
+    0.1,
+    -0.05,
+    -0.15,
+    -0.15
+   ],
+   "differences": [
+    -0.05,
+    0.05,
+    -0.1,
+    -0.2,
+    -0.2
+   ],
+   "mean_difference": -0.1,
+   "ci95": [
+    -0.23169835496276245,
+    0.03169835496276244
+   ],
+   "mdd": 0.24929597544458268,
+   "mdd_alpha_one_sided": 0.00625,
+   "untied": 4,
+   "min_attainable_p": 0.0625,
+   "p": 0.875,
+   "below_initial_level": true,
+   "unrejectable": true
+  },
+  "api": {
+   "name": "E2-dev",
+   "h1": "less",
+   "n": 5,
+   "seeds": [
+    1002,
+    1003,
+    1004,
+    1005,
+    1006
+   ],
+   "left_out_no_difference": [],
+   "tested_values": [
+    -0.33333333333333304,
+    0.5999999999999996,
+    0.3333333333333339,
+    1.8000000000000007,
+    -0.33333333333333304
+   ],
+   "differences": [
+    0.33333333333333304,
+    -0.5999999999999996,
+    -0.3333333333333339,
+    -1.8000000000000007,
+    0.33333333333333304
+   ],
+   "mean_difference": -0.41333333333333366,
+   "ci95": [
+    -1.5027318354725319,
+    0.6760651688058646
+   ],
+   "mdd": 2.0621568303981355,
+   "mdd_alpha_one_sided": 0.00625,
+   "untied": 5,
+   "min_attainable_p": 0.03125,
+   "p": 0.25,
+   "below_initial_level": true,
+   "unrejectable": true
+  }
+ },
+ "cost_per_solved": {
+  "C0": {
+   "units": 5,
+   "solved": 38,
+   "llm_calls_per_solved": 25.36842105263158,
+   "tok_in_per_solved": 35373.28947368421
+  },
+  "C2": {
+   "units": 5,
+   "solved": 28,
+   "llm_calls_per_solved": 59.214285714285715,
+   "tok_in_per_solved": 60261.857142857145
+  }
+ },
+ "error_splits": {
+  "C0": {
+   "tasks": 100,
+   "format_errors": 0.0,
+   "budget_exhausted": 0.52,
+   "context_overflow": 0.0,
+   "drift_errors": 3.93,
+   "agent_errors": 1.67
+  },
+  "C2": {
+   "tasks": 100,
+   "format_errors": 0.0,
+   "budget_exhausted": 0.63,
+   "context_overflow": 0.0,
+   "drift_errors": 4.64,
+   "agent_errors": 2.26
+  }
+ },
+ "exposures": {
+  "C0": {
+   "by_drift_type": {
+    "enum": {
+     "n": 34,
+     "first_call_ok": 0.0
+    },
+    "moved": {
+     "n": 41,
+     "first_call_ok": 0.0
+    },
+    "new_required": {
+     "n": 29,
+     "first_call_ok": 0.0
+    },
+    "rename": {
+     "n": 51,
+     "first_call_ok": 0.0
+    },
+    "silent": {
+     "n": 65,
+     "first_call_ok": 0.0
+    },
+    "type": {
+     "n": 23,
+     "first_call_ok": 0.0
+    }
+   },
+   "by_style": {
+    "informative": {
+     "n": 104,
+     "first_call_ok": 0.0
+    },
+    "terse": {
+     "n": 89,
+     "first_call_ok": 0.0
+    }
+   }
+  },
+  "C2": {
+   "by_drift_type": {
+    "enum": {
+     "n": 33,
+     "first_call_ok": 0.15151515151515152
+    },
+    "moved": {
+     "n": 33,
+     "first_call_ok": 0.030303030303030304
+    },
+    "new_required": {
+     "n": 30,
+     "first_call_ok": 0.06666666666666667
+    },
+    "rename": {
+     "n": 46,
+     "first_call_ok": 0.043478260869565216
+    },
+    "silent": {
+     "n": 47,
+     "first_call_ok": 0.14893617021276595
+    },
+    "type": {
+     "n": 15,
+     "first_call_ok": 0.3333333333333333
+    }
+   },
+   "by_style": {
+    "informative": {
+     "n": 86,
+     "first_call_ok": 0.13953488372093023
+    },
+    "terse": {
+     "n": 78,
+     "first_call_ok": 0.038461538461538464
+    }
+   }
+  }
+ },
+ "drifted_call_share": {
+  "C0": {
+   "calls": 809,
+   "share_drifted": 0.6835599505562423
+  },
+  "C2": {
+   "calls": 906,
+   "share_drifted": 0.717439293598234
+  }
+ },
+ "mechanism": {
+  "repeat_exposure": {
+   "C0": {
+    "repeat_exposures": 154,
+    "drift_error_rate": 0.9675324675324676
+   },
+   "C2": {
+    "repeat_exposures": 127,
+    "drift_error_rate": 0.8346456692913385
+   }
+  },
+  "note_correctness": {
+   "C2": {
+    "kind": "note",
+    "after_update": {
+     "n": 69,
+     "names_truth": 1.0,
+     "names_truth_loose": 1.0
+    },
+    "before_update": {
+     "n": 464,
+     "names_truth": 0.2974137931034483,
+     "names_truth_loose": 0.2974137931034483
+    },
+    "final": {
+     "n": 41,
+     "names_truth": 0.7317073170731707,
+     "names_truth_loose": 0.7317073170731707
+    }
+   }
+  },
+  "note_precision": {
+   "C2": {
+    "items": 38,
+    "precision_op": 0.9736842105263158,
+    "precision_own_truth": 0.7631578947368421
+   }
+  },
+  "retrieval_recall": {
+   "C2": {
+    "calls": 768,
+    "recall": 0.5989583333333334,
+    "notes_not_yet_visible": 0,
+    "meaning": "top-k retrieval"
+   }
+  }
+ },
+ "d209_pilot_check": {
+  "counts": {
+   "type_notes": 29,
+   "strict": 24,
+   "loose": 24,
+   "kind_before_field": 0
+  },
+  "rows": [
+   {
+    "unit": "1002-C2",
+    "event": "create",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "\n\n\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string next time.\n\n"
+   },
+   {
+    "unit": "1002-C2",
+    "event": "final",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "\n\n\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string next time.\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "create",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "\n\n\npublic: integer\npublic\nEnsure ticket_id is an integer and text is a string, then retry.\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "close",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is an integer and text is a string, then retry.\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "merge",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer; ticket_id: string\npublic ticket_id\nEnsure ticket_id is a string in the add_comment call.\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "merge",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nProvide correct parameters: ticket_id (integer), text (string), public (boolean).\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "recheck",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nProvide correct parameters: ticket_id (integer), text (string), public (boolean).\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "close",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nProvide correct parameters: ticket_id (integer), text (string), public (boolean).\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "merge",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "recheck",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "close",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
+   },
+   {
+    "unit": "1003-C2",
+    "event": "final",
+    "pair": "add_comment:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
+   },
+   {
+    "unit": "1004-C2",
+    "event": "create",
+    "pair": "add_comment:type",
+    "strict": false,
+    "loose": false,
+    "kind_before_field": false,
+    "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
+   },
+   {
+    "unit": "1004-C2",
+    "event": "merge",
+    "pair": "add_comment:type",
+    "strict": false,
+    "loose": false,
+    "kind_before_field": false,
+    "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
+   },
+   {
+    "unit": "1004-C2",
+    "event": "merge",
+    "pair": "add_comment:type",
+    "strict": false,
+    "loose": false,
+    "kind_before_field": false,
+    "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
+   },
+   {
+    "unit": "1004-C2",
+    "event": "merge",
+    "pair": "add_comment:type",
+    "strict": false,
+    "loose": false,
+    "kind_before_field": false,
+    "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
+   },
+   {
+    "unit": "1004-C2",
+    "event": "final",
+    "pair": "add_comment:type",
+    "strict": false,
+    "loose": false,
+    "kind_before_field": false,
+    "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "create",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "\n\n\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string representing the quantity.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "close",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string representing the quantity.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "merge",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "recheck",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "close",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "merge",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "recheck",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "close",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
+   },
+   {
+    "unit": "1005-C2",
+    "event": "final",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
+   },
+   {
+    "unit": "1006-C2",
+    "event": "create",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "\n\n\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
+   },
+   {
+    "unit": "1006-C2",
+    "event": "close",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
+   },
+   {
+    "unit": "1006-C2",
+    "event": "final",
+    "pair": "create_order:type",
+    "strict": true,
+    "loose": true,
+    "kind_before_field": true,
+    "text": "Last working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
+   }
+  ]
+ }
+}

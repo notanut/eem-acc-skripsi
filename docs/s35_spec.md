@@ -308,8 +308,23 @@ These are computed from fields the loop already writes; no loop change is planne
          disagreed by up to 2.1 on the logit scale, and MAP's Laplace step reported non-convergence. The model now
          reports its fit warnings and the largest VB-MAP gap with the estimates. It stays descriptive, and Chapter
          IV quotes it only together with those two figures.
-   - **Pending:** the run on the S3.4 dev data. It needs the S3.4 unit payloads from Drive (`s34/units/`), which
-     are not in the repository.
+   - **Done 2026-11-28 (S3.4 dev data):** `tools/s35_dev_check.py` on the 10 pilot payloads (`stage3/units/s34-B-r1`,
+     C0 and C2 on seeds 1002-1006) writes `docs/evidence/s35_dev_check_2026-11-28.json`.
+     - All 10 load. Each passes the stream check (its rebuilt stream has the payload's `spec_sha256`).
+     - The numbers match S3.4's own record: C0 solved 38 of 100 tasks (S3.4 accepted 0.380). C2 solved 28 of 100,
+       so on this dev pilot C2 - C0 = -0.10 per stream. This is dev data, already known from S3.4; it is not a
+       test result.
+     - Every secondary and mechanism function that applies to C0/C2 ran on real LLM payloads:
+       - note correctness: 0.30 before the outcome update, 1.00 after, 0.73 final;
+       - precision: 0.97 at operation level, 0.76 against the note's own truth;
+       - retrieval recall: 0.60;
+       - repeat-exposure drift error rate: 0.97 for C0, 0.83 for C2.
+     - **D209 pilot check:** 29 type-drift notes (all C2, on `create_order:type` and `add_comment:type`).
+       - 24 name their truth under both rules. The loose rule adds none, and no note puts the kind before the field.
+       - The 5 misses are one wrong note in 5 snapshots ("Provide the correct ticket ID format next time" for the
+         0/1 `public` field), so missing them is correct.
+       - **Limit:** the pilot has only C2, whose notes carry structured k_t. The loose rule is therefore untried on
+         the free-text arms (A1, C1, F); they first run in the test phase. Both rates are reported there (D209).
    - **Seeds:** the dry run's SP seeds 3050-3054 come from the SP test range; they are declared and retired (D207).
 4. **Environment:**
    - Nothing is installed on Colab for the analysis. The primary part uses numpy and scipy, which the session
