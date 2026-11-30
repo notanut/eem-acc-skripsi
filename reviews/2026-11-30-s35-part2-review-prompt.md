@@ -1,6 +1,6 @@
 # Second-opinion review request: S3.5 Part 2, the blinded test chain (primary part)
 
-Repository: https://github.com/notanut/eem-acc-skripsi, commit `71c531d`.
+Repository: https://github.com/notanut/eem-acc-skripsi, commit `810d9d7` (the code commit 71c531d plus D214-D216).
 
 This chain runs the held-out **test phase** of the thesis experiment on Colab, blinded. A wrong rule here costs
 held-out seeds or a blinding leak, and neither can be undone. Please look for bugs, not style.
@@ -11,11 +11,11 @@ held-out seeds or a blinding leak, and neither can be undone. Please look for bu
   - Sections 10-17 hold the r4 design.
   - Section 30 says what the code does where it is more precise than, or differs from, the older text.
   - Section 31 lists the fresh-context review's findings, all applied.
-  - Decisions D212 and D213 are in section 2.
+  - Decisions D212-D216 are in section 2.
 - **Code:**
   - `src/eem_acc/stage3/s35.py`, about 935 lines: `TestChain(s34.Chain)` and `TestPlatform(s34_platform.Platform)`;
   - `tools/make_nb06.py`, which builds `notebooks/06_s35.ipynb`;
-  - `tests/test_s35_chain.py`, 35 tests.
+  - `tests/test_s35_chain.py`, 37 tests.
   - The S3.4 base classes in `s34.py` and `s34_platform.py`, and the runner in `llm/runner.py`, are unchanged. The
     overrides must agree with how those base classes call them.
 
@@ -33,12 +33,12 @@ held-out seeds or a blinding leak, and neither can be undone. Please look for bu
 
 ## What I ran (all on CPU in my workspace; no agent ran on a held-out seed)
 
-- `python -m pytest tests/test_s35_chain.py -q`: 35 passed.
+- `python -m pytest tests/test_s35_chain.py -q`: 37 passed.
   - The fake-platform tests run nothing.
   - The end-to-end test uses the real runner with the scripted backend, on dev seeds 1900-1904 and 5090-5095 with
     split `dev`. It runs P, 4 T blocks (45 units), H and W. Then a re-pin adopts every unit by replay. AP then runs,
     and the export alone reproduces `primary_hash`.
-- Full suite: `python -m pytest -q` gave 1277 passed, 1 skipped, 6 deselected (GPU/Colab-marked).
+- Full suite: `python -m pytest -q` gave 1279 passed, 1 skipped, 6 deselected (GPU/Colab-marked).
 - **D188, code half:**
   - S3.4's last accepted protocol snapshot (commit `9042d06`) was rebuilt from git with `s34.sources_at`. Its
     sha256 equals the one recorded in S3.4's freeze addendum.
@@ -84,12 +84,12 @@ held-out seeds or a blinding leak, and neither can be undone. Please look for bu
    - Will the D212 re-pin that adds the S code produce exactly one `Z`, naming `s35.py`?
 6. **AP and the export.** Can Claude reproduce `primary.json` exactly from the export (`units_from_export`), in every
    case: units failed, accepted as failed, or never run after a blind stop?
-7. **Three choices left to the user** (the next three questions). Your view on each:
-8. `setup_s` charge. The code charges one `setup_s` per session a block needs, at least one, so it is conservative
-   by at most 0.36 h per check. The older text charges it only if the block would not fit in the current session.
-9. Unit ids in the notebook's own output. The runner's "FAILED twice" lines show unit ids, which the spec allows.
-   Should `TestPlatform` redact them too, given that the user is also blinded (D195)?
-10. `llm/t4.py` and `llm/fsio.py` stay outside the protocol, as S3.4 decided, because they are infrastructure.
+7. **Three choices the user has made** (D214-D216, spec section 2). Flag one only if you see a concrete problem
+   with it:
+   - D214: one `setup_s` per session a block needs, at least one; conservative by at most 0.36 h per check;
+   - D215: unit ids are redacted in the notebook's own output too (log lines; errors print only type and
+     redacted message, the traceback goes to Drive);
+   - D216: `llm/t4.py` and `llm/fsio.py` stay outside the protocol, as in S3.4.
 
 If you find only wording issues, say so. After your review, the commit is published as GitHub release
 `s35-freeze`, and the first notebook 06 session runs.
