@@ -783,6 +783,24 @@ def redact(v):
     return v
 
 
+def show_error(e: BaseException, root: Path | None = None) -> str:
+    """D215: an error as the notebook prints it during the test phase: its type and redacted message only, since a
+    traceback's frames could name a condition's code path (e.g. the memory module). The full traceback is kept on
+    Drive under s35/errors/ for after the test phase."""
+    import os
+    import time
+    import traceback
+    if root is not None:
+        try:
+            d = Path(root) / "s35" / "errors"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}-{id(e):x}.txt").write_text(
+                "".join(traceback.format_exception(type(e), e, e.__traceback__)))
+        except OSError:
+            pass
+    return redact(f"{type(e).__name__}: {e}")
+
+
 def _bundle_entry(e: dict) -> dict:
     out = {k: redact(e[k]) for k in KEEP if k in e}
     for k in COUNTED:
@@ -804,7 +822,7 @@ def blinded_bundle(data: dict, state: str | None, commit: str, progress: dict, v
     re-pins become counts and commits; verify and audit become totals; no ledger, no per-unit or per-condition figure."""
     log = data.get("log", [])
     return {"log": [_bundle_entry(e) for e in log], "log_fingerprint": log_fingerprint(log), "state": redact(state),
-            "commit": commit, "stamp": data.get("stamp"), "progress": progress,
+            "commit": commit, "stamp": data.get("stamp"), "progress": redact(progress),
             "retries": {ph: [len(a["units"]) for a in att] for ph, att in data.get("retries", {}).items()},
             "adoptions": [{"phase": a["phase"], "from": a["from"], "to": a["to"], "adopted": len(a["adopted"]),
                            "rerun": len(a["rerun"])} for a in data.get("adoptions", [])],
@@ -829,11 +847,11 @@ class TestPlatform(Platform):
 
     def __init__(self, root: Path, run: R.Runner, commit: str, replay_tools: Callable, log: Callable = print,
                  verified: dict | None = None):
-        super().__init__(root, run, commit, replay_tools, version=1, log=log, verified=verified)
+        super().__init__(root, run, commit, replay_tools, version=1, log=lambda m: log(redact(m)), verified=verified)
         self.prefix = "s35-"
         run.progress_line = lambda *a, **k: None   # D189: the runner's per-unit line (GPU-hours, ETA) is never shown
-        inner = run.log
-        run.log = lambda m: None if m is None else inner(m)
+        inner = run.log                            # D215: no unit id in the notebook's own output either
+        run.log = lambda m: None if m is None else inner(redact(m))
 
     def run_units(self, phase: str, units: list[R.Unit], meta: dict | None, retry: bool = False,
                   load_only: bool = False) -> list[dict]:
@@ -929,7 +947,8 @@ class TestPlatform(Platform):
         gate, spec section 13), the status-only metrics, the freeze extras, adoption and the backend check."""
         from .llm.ledger import summarise
         return TestChain(sections, self.root, self.run_units, self.metrics, self.checks,
-                         lambda: summarise(self.root)["gpu_hours"], lambda: {}, self.freeze_extra, log=log,
+                         lambda: summarise(self.root)["gpu_hours"], lambda: {}, self.freeze_extra,
+                         log=lambda m: log(redact(m)),
                          version=1, runtime=runtime, adopt=self.adopt, backend_extra=self.backend_extra,
                          s34_replay=self.s34_replay, analyse=self.analyse, signatures=self.signatures,
                          mark=self.mark)

@@ -698,7 +698,7 @@ def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch):
     assert ch.freeze()["d188"]["s34_replay_ok"] is True and ch.freeze()["d188"]["s34_replay"]["units"] == 0
     print("\n".join(map(str, logs)))
     assert not any(m and "ETA" in str(m) for m in logs)                  # D189: no runner progress line
-    assert not any(m and IDS.search(str(m)) for m in logs if "FAILED" not in str(m))
+    assert not any(m and IDS.search(str(m)) for m in logs)                # D215: no unit id in any output line
     blocks = ch.blocks()
     assert [len(b) for b in blocks] == [13, 12, 8, 12]
     for b in blocks:                                      # every unit done at the freeze commit, blind plans
@@ -799,6 +799,29 @@ def test_platform_metrics_are_status_only(tmp_path):
     assert pf.run.progress_line("p", 1, 2, 0) is None and pf.prefix == "s35-"
 
 
+def test_show_error_prints_type_and_redacted_message_and_keeps_the_traceback(tmp_path):
+    u = R.Unit("s35-T-b02", "rq3", "dev", "rq3", 5090, "C2", "none")
+    try:
+        raise OSError(5, "Input/output error", f"/content/drive/x/units/{u.phase}/{u.unit_id}.json")
+    except OSError as e:
+        out = S35.show_error(e, tmp_path)
+    assert out.startswith("OSError: [Errno 5]") and "<unit>" in out and u.unit_id not in out
+    kept = list((tmp_path / "s35" / "errors").glob("*.txt"))
+    assert len(kept) == 1 and "Traceback" in kept[0].read_text() and u.unit_id in kept[0].read_text()
+    assert S35.show_error(ValueError("plain")) == "ValueError: plain"        # no root: nothing written
+
+
+def test_platform_and_runner_output_has_no_unit_ids(tmp_path):
+    """D215: the runner's 'FAILED twice' lines and the platform's halt lines are redacted in the notebook output."""
+    logs: list = []
+    pf = real_platform(tmp_path, logs=logs)
+    u = R.Unit("s35-T-b01", "rq1", "dev", "rq1", 1900, "C2-OU")
+    pf.run.log(f"[{u.phase}] {u.unit_id} FAILED twice: ValueError: boom")
+    pf.log(f">>> RunHalted: {u.unit_id} diverged twice <<<")
+    pf.run.log(None)
+    assert logs == ["[s35-T-b01] <unit> FAILED twice: ValueError: boom", ">>> RunHalted: <unit> diverged twice <<<"]
+
+
 def test_notebook_06_static_checks():
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
@@ -811,6 +834,10 @@ def test_notebook_06_static_checks():
     setup, chain, analysis, end = code[1], code[6], code[7], code[8]
     assert '"stage3" / "s35" / CHAIN_FILE' in setup and "06_s35.ipynb" in setup and "BLINDING" in setup
     assert "TestPlatform" in chain and "S35.redact(CHAIN_STATE)" in chain
+    for c in (code[5], chain, analysis, end):             # D215: errors as type + redacted message, never raw
+        assert "print_exc" not in c and "format_exc" not in c and "S35.show_error(e, ROOT)" in c
+    assert "S35.redact(STOP)" in code[5]
+    assert all("print_exc" not in c for c in code)
     assert 'e["step"] == "AP"' in analysis
     assert "blinded_bundle" in end and "summarise" not in end and "gpu_hours" not in end
     assert 'session_id="s35"' in code[5]

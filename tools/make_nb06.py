@@ -25,8 +25,8 @@ session continues where the last one stopped.
 **Every session:** Runtime -> Change runtime type -> **T4 GPU**; open this notebook from the commit-pinned link in the
 chat; **Run all**. Keep the tab open. If the runtime is lost, reconnect (T4) and Run all again.
 
-**Blinding (D64, D195): until the chat says the test phase is over, do not open `Skripsi/stage3/s35/units`, the
-ledger, or any result file on Drive.** The notebook prints only progress by block, whether the next block fits, and
+**Blinding (D64, D195): until the chat says the test phase is over, do not open anything under
+`Skripsi/stage3/s35` or `Skripsi/stage3/units`, nor the ledger.** Only the bundle is uploaded. The notebook prints only progress by block, whether the next block fits, and
 the pauses. GPU-hours appear only at a budget pause and at the end of the primary part.
 
 **The chain stops by itself** when a rule hands the decision to the user (a PAUSE line), when units failed once (a
@@ -38,8 +38,8 @@ RETRY line: the next session retries them in a fresh runtime), or when it is don
 SETTINGS = NB5.SETTINGS.replace("(spec section 11)", "(s35 spec section 14)")
 
 BLIND_RULE = """
-print("BLINDING (D64, D195): do not open stage3/s35/units, the ledger or any result file on Drive during the test "
-      "phase; upload only the bundle")"""
+print("BLINDING (D64, D195): during the test phase do not open anything under stage3/s35 or stage3/units on Drive, "
+      "nor the ledger; upload only the bundle")"""
 
 
 def setup_cell() -> str:
@@ -60,7 +60,15 @@ def setup_cell() -> str:
 def open_cell() -> str:
     s = NB5.OPEN
     for a, b in (('"S3.4 runs on the Colab T4 only"', '"S3.5 runs on the Colab T4 only"'),
-                 ('session_id="s34"', 'session_id="s35"')):
+                 ('session_id="s34"', 'session_id="s35"'),
+                 ('''        import traceback
+        traceback.print_exc()
+        SES, STOP = None, f"the runtime did not start: {type(e).__name__}: {e}"''',
+                  '''        from eem_acc.stage3 import s35 as S35
+        SES, STOP = None, f"the runtime did not start: {S35.show_error(e, ROOT)}"   # D215'''),
+                 ('print(f">>> PAUSE: {STOP}: the chain', 'print(f">>> PAUSE: {S35.redact(STOP)}: the chain'),
+                 ('STOP = None                                              # a reason to stop',
+                  'from eem_acc.stage3 import s35 as S35\nSTOP = None                                              # a reason to stop')):
         assert a in s, a
         s = s.replace(a, b)
     return s
@@ -92,8 +100,7 @@ else:
     except S35.ChainPause as e:
         CHAIN_STATE = f"PAUSE: {e}"
     except Exception as e:                               # never skip the bundle or leave the heartbeat on
-        import traceback
-        traceback.print_exc()
+        print(">>>", S35.show_error(e, ROOT), "<<<")  # D215: type and redacted message; traceback on Drive
         CHAIN_STATE = f"ERROR: {type(e).__name__}: {e}"
     except KeyboardInterrupt:
         CHAIN_STATE = "INTERRUPTED (the units already finished are kept; Run all continues the chain)"
@@ -102,6 +109,7 @@ if CH is not None and CH.freeze() is not None:
     print("progress (as of the last completed block, D189):", CH.progress())"""
 
 ANALYSIS = """# 8) The primary results: only once the chain has recorded AP (spec section 16); before that nothing is shown
+from eem_acc.stage3 import s35 as S35
 try:                                                     # never skip the bundle cell (review M2)
     AP = next((e for e in S.data.get("log", []) if e["step"] == "AP"), None)
     if AP is None:
@@ -114,9 +122,8 @@ try:                                                     # never skip the bundle
             LOCAL_T = shutil.copy(ROOT / "s35" / "export" / "T.zip", "/content/s35_export_T.zip")
             files.download(LOCAL_T)                      # upload it to the chat with the bundle
 except Exception as e:
-    import traceback
-    traceback.print_exc()
-    print(f">>> the export was not downloaded ({type(e).__name__}: {e}); it is on Drive: stage3/s35/export/T.zip <<<")"""
+    print(">>>", S35.show_error(e, ROOT), "<<<")      # D215: type and redacted message; traceback on Drive
+    print(">>> the export was not downloaded; it is on Drive: stage3/s35/export/T.zip <<<")"""
 
 END = """# 9) End of session: per-unit replay checks and audit, stop the heartbeat, write and download the blinded bundle
 import hashlib
@@ -128,8 +135,7 @@ try:
         VERIFIED = PF.verify_finished(VERIFIED)
         S.save("verified", VERIFIED)
 except Exception as e:                                   # the bundle is still written
-    import traceback
-    traceback.print_exc()
+    print(">>>", S35.show_error(e, ROOT), "<<<")      # D215: type and redacted message; traceback on Drive
     CHAIN_STATE = f"{globals().get('CHAIN_STATE')} | verify: {type(e).__name__}: {e}"
 PROGRESS = {}
 try:

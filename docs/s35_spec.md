@@ -1,6 +1,6 @@
 # S3.5 spec: frozen analysis and the blinded, interleaved test phase (RQ1 and RQ3 tests, descriptive arms)
 
-_r5, 2026-11-30: r4 plus the Part 2 code (section 30; user decisions D212-D213). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
+_r5, 2026-11-30: r4 plus the Part 2 code (sections 30-31; user decisions D212-D216). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
 (S3.5-S3.7) of `docs/stage3_design.md`, on the S3.4 machinery in `docs/s34_spec.md` r11. User decisions are
 D179-D181 (section 2). The user delegated every other choice in this round ("just do anything you recommend",
 2026-11-27); those choices are marked **[delegated]** for the user to confirm or change._
@@ -63,6 +63,9 @@ against `docs/evidence/s34_chain_2026-11-27.json`:
 | D211 | (2026-11-30, dev-check second opinion M1) How note correctness is reported | three additions, on top of the whole-note rate (now described as "the note as shown names the truth"): (1) "before the outcome update" split into `before_no_outcome` and `before_with_outcome` (a merge keeps earlier outcome lines); (2) at every stage, strict and loose rates on the LLM's own text alone (EEM's instruction line, A1's raw text, C1/F's reflection), which is the like-for-like comparison with C1/F; (3) a count of contradictions: the LLM's text gives the truth's field another kind |
 | D212 | (2026-11-30) Part 2 scope | T first, S during T: P, T, the hand-over check and AP are built, reviewed and frozen now; the S rules (D192-D211) are already fixed here, and their code is added during T while results are blind, entering through a re-pin whose `Z` the user accepts (a stated deviation). The chain stops at a `W` gate after H and before AP until the S code is in (section 30) |
 | D213 | (2026-11-30) Plan files | one plan per block (`s35-T-b01` ... `s35-T-b08`) and per tier (`s35-S-t01` ... `s35-S-t11`), all written in P; the analysis maps them back to `s35-T` / `s35-S` |
+| D214 | (2026-11-30, Part 2 review) The `setup_s` charge in a block's projection | one `setup_s` per session the block needs, at least one, whether or not the current session has room: conservative by at most 0.36 h per check, with no live session state (section 30) |
+| D215 | (2026-11-30, Part 2 review) Unit ids in the notebook's own output | redacted too: the runner's and the platform's log lines and every printed traceback show `<unit>`; this replaces section 15's last sentence (the user is blinded as well, D195) |
+| D216 | (2026-11-30, Part 2 review) `llm/t4.py` and `llm/fsio.py` | stay outside the protocol, as in S3.4 (infrastructure; outputs are guarded by the canary, the epochs and the replay checks) |
 | D193 | (2026-11-28, second opinion M1) Tier 1 (R, AN, A2, SP: "reduced but never dropped") | its projected cost is reserved during T: T's budget check counts it as already spent, so a shortfall pauses while still blind |
 
 **[delegated]** (r2 applies the review's changes):
@@ -1072,9 +1075,9 @@ What r5 adds or makes precise. Where it differs from the text above, this sectio
     `divergence`, and runs the rest of the block in the same call. The halt is either D130 (two failures in a row)
     or "diverged twice". So a halt never leaves units unrun, and an `X` lists only units that failed after their
     own retry.
-- **Projected cost (a choice to confirm, not a decision taken yet).** The text above says "`setup_s` if the block or
-  tier would not fit in the current session". The code charges `setup_s` once per session the block needs, at least
-  one, whether or not the current session has room. This is conservative by at most one `setup_s` (0.36 h) per
+- **Projected cost (D214).** The text above says "`setup_s` if the block or tier would not fit in the current
+  session". The code charges `setup_s` once per session the block needs, at least one, whether or not the current
+  session has room. This is conservative by at most one `setup_s` (0.36 h) per
   check, and it does not need live session state. The total of the per-block projections (61.2 h with S3.4's
   hours) is larger than S3.4's 57.56 h only because of this; the check itself is never cumulative.
 - **Re-runs after an accepted re-pin (before AP).** Each T step first passes every earlier recorded block through
@@ -1098,6 +1101,13 @@ What r5 adds or makes precise. Where it differs from the text above, this sectio
       block fits is given only at a block boundary, never in the middle of a block.
   - The redaction also catches a unit id whose digits `runner.error_signature` replaced with `#`, e.g. a Drive
     path in an `OSError`.
+  - **D215:** the notebook's own output is redacted too. That covers:
+    - the runner's "FAILED twice" lines, the platform's halt lines and the chain's own log;
+    - the chain state;
+    - errors in cells 6-9, which print only their type and redacted message (`s35.show_error`). A traceback's
+      frames could name a condition's code path, so the full traceback goes to `s35/errors/` on Drive instead;
+    - the bundle's progress.
+  - The setup cell's blinding rule now covers everything under `stage3/s35` and `stage3/units`, and the ledger.
 - **Re-pins.**
   - `adopt_repinned` records the adoption reasons first, then writes the new plan version with `blind` and `meta`
     kept. It logs no per-plan counts.
@@ -1141,10 +1151,15 @@ What r5 adds or makes precise. Where it differs from the text above, this sectio
   - re-runs counted with the next block: required by section 13, now done;
   - the Q binding: done;
   - the gate after a stop: open, done.
-  - Three remain for the user (section 30 and the report):
-    - the `setup_s` charge;
-    - unit ids in the notebook's own output, from the runner's "FAILED twice" lines;
-    - `t4.py` and `fsio.py` staying outside the protocol, as S3.4 decided (infrastructure).
+  - Three went to the user, who chose the recommended option each time (2026-11-30):
+    - D214: the `setup_s` charge stays one per block;
+    - D215: unit ids in the notebook's own output are redacted too;
+    - D216: `t4.py` and `fsio.py` stay outside the protocol.
+- **Fresh check of the D215 change:**
+  - 1 Medium, applied: cell 6, notebook 05's open cell, still printed raw tracebacks and the start-up error.
+  - 6 Low, applied: cell 8's message; the bundle's progress; the chain log wrapper; tracebacks reduced to type
+    plus message; the end-to-end test now checks "FAILED twice" lines too.
+  - One latent Low is stated, not changed: `Platform.checks` logs a unit dict, but TestChain never calls it.
 - **Mutation check of s35.py:** 31 mutants of the rules, all killed by the tests. Run against a copy with
   `PYTHONPATH`; the git-based D188 tests are deselected there, because the copy is not a git checkout.
 
