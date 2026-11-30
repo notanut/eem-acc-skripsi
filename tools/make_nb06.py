@@ -137,17 +137,22 @@ try:
 except Exception as e:                                   # the bundle is still written
     print(">>>", S35.show_error(e, ROOT), "<<<")      # D215: type and redacted message; traceback on Drive
     CHAIN_STATE = f"{globals().get('CHAIN_STATE')} | verify: {type(e).__name__}: {e}"
-PROGRESS = {}
+PROGRESS, SETTLED = {}, None                             # None: the verify totals are unknown, not zero
+try:
+    if globals().get("CH") is not None and CH.freeze() is not None:
+        SETTLED = CH.settled_ids()
+except Exception as e:
+    print(">>>", S35.show_error(e, ROOT), "<<<")
 try:
     if globals().get("CH") is not None and CH.freeze() is not None:
         PROGRESS = CH.progress()
 except Exception as e:
-    PROGRESS = {"error": f"{type(e).__name__}: {e}"}
+    PROGRESS = {"error": S35.show_error(e, ROOT)}
 finally:
     if globals().get("SES") is not None:
         SES.close()
 bundle = S35.blinded_bundle(S.data, globals().get("CHAIN_STATE"), REPO_COMMIT, PROGRESS, VERIFIED,
-                            chain_sha256=hashlib.sha256((OUT / CHAIN_FILE).read_bytes()).hexdigest())
+                            chain_sha256=hashlib.sha256((OUT / CHAIN_FILE).read_bytes()).hexdigest(), settled=SETTLED)
 LOG_FP = bundle["log_fingerprint"]                       # the chat quotes it in EXPECT_LOG
 BUNDLE = OUT / "s35_bundle.json"                          # the canonical copy, on Drive
 BUNDLE.write_text(json.dumps(bundle, indent=1, default=str))

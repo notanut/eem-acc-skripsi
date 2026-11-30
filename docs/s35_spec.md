@@ -1,6 +1,6 @@
 # S3.5 spec: frozen analysis and the blinded, interleaved test phase (RQ1 and RQ3 tests, descriptive arms)
 
-_r5, 2026-11-30: r4 plus the Part 2 code (sections 30-31; user decisions D212-D216). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
+_r5, 2026-11-30: r4 plus the Part 2 code (sections 30-32; user decisions D212-D219). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
 (S3.5-S3.7) of `docs/stage3_design.md`, on the S3.4 machinery in `docs/s34_spec.md` r11. User decisions are
 D179-D181 (section 2). The user delegated every other choice in this round ("just do anything you recommend",
 2026-11-27); those choices are marked **[delegated]** for the user to confirm or change._
@@ -65,7 +65,10 @@ against `docs/evidence/s34_chain_2026-11-27.json`:
 | D213 | (2026-11-30) Plan files | one plan per block (`s35-T-b01` ... `s35-T-b08`) and per tier (`s35-S-t01` ... `s35-S-t11`), all written in P; the analysis maps them back to `s35-T` / `s35-S` |
 | D214 | (2026-11-30, Part 2 review) The `setup_s` charge in a block's projection | one `setup_s` per session the block needs, at least one, whether or not the current session has room: conservative by at most 0.36 h per check, with no live session state (section 30) |
 | D215 | (2026-11-30, Part 2 review) Unit ids in the notebook's own output | redacted too: the runner's and the platform's log lines and every printed traceback show `<unit>`; this replaces section 15's last sentence (the user is blinded as well, D195) |
-| D216 | (2026-11-30, Part 2 review) `llm/t4.py` and `llm/fsio.py` | stay outside the protocol, as in S3.4 (infrastructure; outputs are guarded by the canary, the epochs and the replay checks) |
+| D216 | (2026-11-30, Part 2 review) `llm/t4.py`, `llm/fsio.py` (and `llm/embed_setup.py`, used by notebook 06) | stay outside the protocol, as in S3.4 (infrastructure; outputs are guarded by the canary, the epochs and the replay checks; the embedder's id and versions are in the cache header and the backend check) |
+| D217 | (2026-11-30, Part 2 second opinion M1) A finished T unit the re-pin cannot verify | never re-run silently. A Drive / I/O error leaves that T plan unchanged and asks for a fresh runtime (`ChainRetry`); nothing re-runs. Still failing there, or `header differs`, it is counted in the `Z` as unverifiable, so it re-runs only on `accept`, reported as a deviation |
+| D218 | (2026-11-30, Part 2 second opinion M2) Re-runs that become due after a block's check | checked before they run: their projection plus the block's unfinished units (`B` with `recheck`); before the hand-over, the re-runs still due are checked before H's sweep |
+| D219 | (2026-11-30, Part 2 second opinion, decision) A blind `stop` | means no more GPU for the test phase: re-runs still due stay not done, H runs nothing, AP's complete-stream rule leaves the affected streams out (reported), S does not run |
 | D193 | (2026-11-28, second opinion M1) Tier 1 (R, AN, A2, SP: "reduced but never dropped") | its projected cost is reserved during T: T's budget check counts it as already spent, so a shortfall pauses while still blind |
 
 **[delegated]** (r2 applies the review's changes):
@@ -1162,6 +1165,61 @@ What r5 adds or makes precise. Where it differs from the text above, this sectio
   - One latent Low is stated, not changed: `Platform.checks` logs a unit dict, but TestChain never calls it.
 - **Mutation check of s35.py:** 31 mutants of the rules, all killed by the tests. Run against a copy with
   `PYTHONPATH`; the git-based D188 tests are deselected there, because the copy is not a git checkout.
+
+## 32. Second opinion on the Part 2 code (2026-11-30, commit 810d9d7): 2 Medium, 3 Low; applied
+
+- **M1 (D217).** At a re-pin, a finished held-out unit whose adoption failed for an "I/O reason" was re-run
+  silently. The I/O reasons include `header differs`, `OSError` and `CacheError: unreadable`. The re-run is a
+  second draw, and it had no `Z` count and no deviation record. Now:
+  - A transient reason (`TRANSIENT`) leaves that T plan at its old commit, records the runtime per unit in
+    `adopt_retries`, and raises `ChainRetry`. Nothing re-runs. An I/O exception raised while `adopt` reads the
+    stored result counts as a transient reason too.
+  - In a fresh runtime the adoption is tried again. If it still fails, the reason becomes "unverifiable after a
+    retry".
+  - These units, and those with `header differs`, are counted in the `Z` as `replay_unverifiable`. So they re-run
+    only on `accept`, as a stated deviation.
+  - `not finished` is unchanged: units with no result, such as S units and units accepted as failed.
+  - `Platform.adopt` reads a stored result whatever the plan's commit, so a later re-pin can still adopt a unit that
+    was not adopted at an intermediate one.
+- **M2 (D218).** Re-runs that became due after a block's check (a re-pin or a `Z` accept in the middle of a block)
+  ran before any check. Now `_do_T` keeps the units each check counted (`t_counted`). New ones are checked first,
+  together with the block's unfinished units (`B` with `recheck: true`). Before the hand-over, the re-runs still due
+  are checked before H's sweep.
+- **Decision (D219).** After a blind `stop`, H's sweep still re-ran the pending units. Now `stop` means no more GPU
+  for the test phase:
+  - H runs nothing;
+  - AP's guard is not applied;
+  - the complete-stream rule leaves the affected streams out, and they are reported.
+- **D218 bookkeeping.** A re-run is counted once each time it becomes due (key `uid#n`, where n is the number of
+  re-pins that listed it). This covers the block in progress as well as earlier blocks. The H check charges at
+  least one `setup_s` (D214).
+- **L1.** Divergences are collected as sets, so an adoption record appended twice after a crash counts once.
+- **L2.** The bundle's verify and audit totals now cover only the units of completed blocks (`settled_ids`), never a
+  live count of finished units.
+  - `not_verified` counts the units whose check failed; `verify_missing` counts those with no check yet.
+  - When the completed blocks are unknown, all three totals are `null`, never a false all-clear.
+  - Adoptions are given as totals per re-pin: plans, and re-runs of finished units. There is no `adopted` total,
+    which would be a live count of finished units.
+- **L3.**
+  - The end-to-end test reproduces the hash with `units_from_export`.
+  - `sources_at(HEAD)` is tested against `protocol_sources()`.
+  - The "next block fits" bit counts the pending re-runs.
+- **Fresh check of these fixes:** 1 Medium and 5 Low, all applied, each with a test.
+  - Medium: a re-run within the block in progress skipped the recheck.
+  - Low:
+    - a unit due a second time was not checked again;
+    - the D217 retry was tracked per plan;
+    - an `adopt` exception was not treated as transient;
+    - the H check charged no `setup_s`;
+    - the bundle could give a false all-clear, and could mix missing checks into `not_verified`.
+  - Mutation check of the new rules: every mutant killed.
+- **User decisions:** D217 as described, and D219 "no more GPU", both the recommended option (2026-11-30). D218 is
+  the review's fix of a rule section 13 already states.
+- **The answers, noted:**
+  - The D212 re-pin's `Z` names `stage3/s35.py:<module>` and each changed method. It also names notebook 06 if
+    that changes in the same commit, e.g. a close-out cell for S.
+  - That commit must not touch `analysis/*.py` or anything behind `FREEZE_HASHES`.
+  - D216 now also names `llm/embed_setup.py`.
 
 ## References
 

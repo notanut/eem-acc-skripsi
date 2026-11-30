@@ -150,13 +150,13 @@ class TestChainFake:
     __test__ = False
 
     def __init__(self, root, commit=C, used=12.0, runtime="rt-a", fail=None, replay=(True, {}), repin=False,
-                 analyse=None, adopt_not=None):
+                 analyse=None, adopt_not=None, adopt_reason="header differs: ['torch']"):
         """`fail`: unit id -> a status (for good) or a list of statuses (one per run; then done); `adopt_not`: unit ids
         a re-pin does not adopt (they then load as not done until they run again)."""
         self.root, self.used, self.fail = Path(root), used, dict(fail or {})
         self.calls: list[tuple[str, int, bool]] = []
         self.marks: list[tuple] = []
-        self.adopt_not, self.lost = set(adopt_not or ()), set()
+        self.adopt_not, self.lost, self.adopt_reason = set(adopt_not or ()), set(), adopt_reason
         self.state: dict[str, str] = {}                   # unit id -> status of its last run (what a load sees)
         sec = Sections(self.root / "s35" / "chain.json", stamp={"commit": commit, "nb_version": commit[:4]},
                        repin=repin)
@@ -171,8 +171,8 @@ class TestChainFake:
 
     def adopt(self, phase, u):
         if u.unit_id in self.adopt_not:
-            self.lost.add(u.unit_id)
-            return C, "sha", "header differs: ['torch']"          # an I/O reason: re-run, no Z
+            self.lost.add(u.unit_id)                      # not adopted: loads as not done until it runs again
+            return C, "sha", self.adopt_reason
         return C, "sha", True
 
     def run_units(self, phase, units, meta, retry=False, load_only=False):
@@ -443,13 +443,21 @@ def test_bundle_is_a_whitelist_without_unit_ids_or_hours(tmp_path, no_d188):
         f.run()
     data = f.chain.S.data
     assert u in json.dumps(data)                          # the chain file keeps it (Drive, never read by Claude) ...
-    b = S35.blinded_bundle(data, f"PAUSE: {e.value} {u}", C, f.chain.progress(), {u: {"verify_replay": "x"}})
+    other = S35.t_blocks(SET, CFG)[0][0].unit_id
+    ver = {u: {"verify_replay": "x"}, other: {"verify_replay": "y", "audit_hits": [1]}}
+    b = S35.blinded_bundle(data, f"PAUSE: {e.value} {u}", C, f.chain.progress(), ver,
+                           settled=f.chain.settled_ids())
+    assert f.chain.settled_ids() == {x.unit_id for x in S35.t_blocks(SET, CFG)[0]}       # block 1 only
+    # completed blocks only, no live count (2nd L2): u (block 2) is left out; 'other' fails; 13 have no entry
+    assert b["not_verified"] == 1 and b["verify_missing"] == 13 and b["audit_hits"] == 1
+    unknown = S35.blinded_bundle(data, "x", C, {}, ver)                    # settled unknown: never a false all-clear
+    assert unknown["not_verified"] is None and unknown["audit_hits"] is None and unknown["verify_missing"] is None
     text = json.dumps(b)
     assert not IDS.search(text) and u not in text         # ... the bundle does not
     assert set(b) == set(S35.BUNDLE_KEYS)
     x = b["log"][-1]
     assert x["step"] == "X" and x["units"] == 1 and x["signatures"] == {"ValueError: boom": 1}
-    assert b["retries"] == {"s35-T-b02": [1]} and b["not_verified"] == 1
+    assert b["retries"] == {"s35-T-b02": [1]}
     for entry in b["log"]:                                # D200: hours only on B, H and G entries
         assert set(entry) <= set(S35.KEEP) | set(S35.COUNTED) | {"changed"} | set(S35.HOURS.get(entry["step"], ()))
         if entry["step"] not in S35.HOURS:
@@ -543,19 +551,24 @@ def test_a_changed_backend_is_a_z_and_the_paused_b_comes_back(tmp_path, no_d188)
 
 
 def test_repin_at_w_reruns_units_not_adopted_and_repeats_the_handover(tmp_path, no_d188, monkeypatch):
-    """Review H1: the D212 re-pin at W. A T unit the re-pin does not adopt (here 'header differs', an I/O reason, so
-    no Z) re-runs in H's sweep before the hand-over check and before AP; AP refuses a T unit that is still not done."""
+    """Review H1 and D217: the D212 re-pin at W. A finished T unit the re-pin cannot verify ('header differs') is a
+    Z (never a silent re-run); on 'accept' it re-runs in H's sweep before the hand-over check and before AP; AP
+    refuses a T unit that is still not done."""
     u = S35.t_blocks(SET, CFG)[4][5].unit_id
     f = fake(tmp_path)
     assert run_until_pause(f)["step"] == "W"
     f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={u})
     f2.state = dict(f.state)
-    assert run_until_pause(f2)["step"] == "W"
+    z = run_until_pause(f2)
+    assert z["step"] == "Z" and z["changed"]["replay_unverifiable"] == [u] and "1 finished T units cannot be" in z["pause"]
+    assert "replay_diverged" not in z["changed"] and not f2.calls                     # nothing ran
     ad = [a for a in f2.chain.S.data["adoptions"] if a["phase"] == "s35-T-b05"][0]
     assert ad["rerun"] == [u] and "header differs" in ad["reasons"][u]
+    f2.answer(action="accept")
+    assert run_until_pause(f2)["step"] == "W"
     assert ("s35-T-b05", 12, False) in f2.calls and f2.state[u] == "done"          # re-run in H's sweep
     steps = [e["step"] for e in f2.chain.entries]
-    assert steps[-4:] == ["W", "U", "H", "W"] and f2.chain.entries[-3]["decision"]["action"] == "repin"
+    assert steps[-6:] == ["W", "U", "Z", "U", "H", "W"] and f2.chain.entries[-5]["decision"]["action"] == "repin"
     monkeypatch.setattr(S35, "S_IMPLEMENTED", True)
     f2.state[u] = "not_done"                              # suppose it were still not done at AP
     with pytest.raises(S34.ChainHalt, match="neither done nor accepted"):
@@ -572,8 +585,10 @@ def test_reruns_count_with_the_next_block(tmp_path, no_d188):
     assert p["step"] == "B" and p["block"] == 2 and p["reruns"] == 0
     f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={u1}, used=55.0)
     f2.state = dict(f.state)
-    p2 = run_until_pause(f2)                              # the re-pin is recorded; the B pause stays open
-    assert p2["n"] == p["n"] and f2.chain.S.data["adoptions"]
+    z = run_until_pause(f2)                               # D217: the unverifiable unit is a Z, which pre-empts the B
+    assert z["step"] == "Z" and z["resume_pause"] == p["n"] and z["changed"]["replay_unverifiable"] == [u1]
+    f2.answer(action="accept")
+    assert f2.chain.entries[-1]["step"] == "B" and f2.chain.entries[-1]["repeat_of"] == p["n"]
     f2.answer(action="extend", add_hours=3.0)            # enough for block 2 alone, not with the re-run
     p3 = run_until_pause(f2)
     rerun_h = S35.projection([R.Unit.from_json(x) for b in f2.chain.freeze()["blocks"][:1] for x in b
@@ -581,6 +596,209 @@ def test_reruns_count_with_the_next_block(tmp_path, no_d188):
     assert p3["step"] == "B" and p3["block"] == 2 and p3["reruns"] == 1
     assert p3["projected"] == round(f2.chain.freeze()["block_cost"][1] + rerun_h, 4)
     assert u1 in f2.lost and not any(c[0] == "s35-T-b01" for c in f2.calls)     # nothing ran before the check
+
+
+def test_d217_a_transient_adoption_error_is_retried_and_nothing_reruns(tmp_path, no_d188):
+    """D217 (2nd opinion M1): a Drive / I/O error while verifying a finished T unit leaves that plan unchanged and
+    asks for a fresh runtime; nothing re-runs. Cleared there: adopted, no Z."""
+    u = S35.t_blocks(SET, CFG)[2][0].unit_id
+    f = fake(tmp_path)
+    assert run_until_pause(f)["step"] == "W"
+    f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={u}, adopt_reason="OSError: [Errno 5] I/O error")
+    f2.state = dict(f.state)
+    with pytest.raises(S34.ChainRetry, match="D217"):
+        f2.run()
+    plan = R.read_plan(tmp_path, "s35-T-b03")
+    assert plan["frozen_commit"] == C and not [a for a in f2.chain.S.data.get("adoptions", [])
+                                               if a["phase"] == "s35-T-b03"]
+    assert R.read_plan(tmp_path, "s35-T-b04")["frozen_commit"] == D2         # the other plans moved
+    with pytest.raises(S34.ChainRetry, match="fresh runtime"):              # same runtime: not again here
+        f2.run()
+    assert not f2.calls
+    f3 = TestChainFake(tmp_path, commit=D2, runtime="rt-z")                  # a fresh runtime; the error is gone
+    f3.chain.adopt = lambda phase, x: (C, "sha", True)
+    f3.state = dict(f.state)
+    assert run_until_pause(f3)["step"] == "W" and R.read_plan(tmp_path, "s35-T-b03")["frozen_commit"] == D2
+    assert not any(e["step"] == "Z" for e in f3.chain.entries)
+    ad = [x for x in f3.chain.S.data["adoptions"] if x["phase"] == "s35-T-b03"][0]
+    assert u in ad["adopted"] and not ad["rerun"]          # adopted by replay: its result is kept, nothing re-ran
+
+
+def test_d217_still_failing_in_a_fresh_runtime_is_a_z(tmp_path, no_d188):
+    u = S35.t_blocks(SET, CFG)[2][0].unit_id
+    f = fake(tmp_path)
+    assert run_until_pause(f)["step"] == "W"
+    f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={u}, adopt_reason="OSError: [Errno 5] I/O error")
+    f2.state = dict(f.state)
+    with pytest.raises(S34.ChainRetry):
+        f2.run()
+    f3 = TestChainFake(tmp_path, commit=D2, runtime="rt-z", adopt_not={u}, adopt_reason="OSError: [Errno 5] I/O")
+    f3.state = dict(f.state)
+    z = run_until_pause(f3)
+    assert z["step"] == "Z" and z["changed"]["replay_unverifiable"] == [u] and not f3.calls
+    ad = [a for a in f3.chain.S.data["adoptions"] if a["phase"] == "s35-T-b03"][0]
+    assert ad["reasons"][u].startswith("unverifiable after a retry: OSError")
+
+
+def test_d218_reruns_due_mid_block_are_checked_and_d219_stop_runs_nothing(tmp_path, no_d188):
+    """2nd opinion M2: block 2 started, then an X; a re-pin leaves a block-1 unit unverifiable and its Z is accepted.
+    Its re-run is checked (with block 2's unfinished units) before it runs: B. D219: 'stop' then runs nothing more."""
+    b = S35.t_blocks(SET, CFG)
+    u1, u2 = b[0][1].unit_id, b[1][0].unit_id
+    f = fake(tmp_path, fail={u2: "failed"})
+    with pytest.raises(S34.ChainRetry):
+        f.run()
+    f.chain.runtime = "rt-b"
+    assert run_until_pause(f)["step"] == "X"
+    f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={u1}, used=59.9, fail={u2: "failed"})
+    f2.state = dict(f.state)
+    z = run_until_pause(f2)
+    assert z["step"] == "Z" and z["changed"]["replay_unverifiable"] == [u1]
+    f2.answer(action="accept")
+    p = run_until_pause(f2)
+    assert p["step"] == "B" and p["recheck"] is True and p["block"] == 2 and p["reruns"] == 1
+    rest = [x for x in b[1] if x.unit_id == u2]          # block 2's only unit not done
+    assert p["projected"] == S35.projection([x for x in b[0] if x.unit_id == u1] + rest, COSTS)
+    assert not f2.calls                                   # nothing ran before the check
+    f2.answer(action="stop")
+    assert f2.run() == "done" and not f2.calls and u1 in f2.lost          # D219: no more GPU, the re-run never ran
+    steps = [e["step"] for e in f2.chain.entries]
+    assert steps[-5:] == ["T", "H", "W", "AP", "G"] and f2.chain.entries[-4]["stopped"] is True
+
+
+def test_d218_reruns_before_the_handover_are_checked_before_h_runs_them(tmp_path, no_d188):
+    u = S35.t_blocks(SET, CFG)[3][2].unit_id
+    f = fake(tmp_path)
+    assert run_until_pause(f)["step"] == "W"
+    reserve = f.chain.freeze()["reserved_tier1"]
+    f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={u}, used=60 - reserve - 0.1)
+    f2.state = dict(f.state)
+    assert run_until_pause(f2)["step"] == "Z"
+    f2.answer(action="accept")
+    p = run_until_pause(f2)                               # the 0.26 h re-run does not fit: B before H's sweep
+    assert p["step"] == "B" and p["before"] == "H" and p["handover"] is True and p["reruns"] == 1
+    assert not f2.calls and u in f2.lost
+    f2.answer(action="extend", add_hours=1.0)
+    assert run_until_pause(f2)["step"] == "W" and u not in f2.lost      # then it re-ran, and H passed
+
+
+def test_d218_a_rerun_in_the_current_block_is_checked(tmp_path, no_d188):
+    """Delta review: block 2 started; its finished unit b02[1] becomes unverifiable at a re-pin and its Z is accepted.
+    Its re-run (within block 2) is checked before it runs."""
+    b = S35.t_blocks(SET, CFG)
+    bad, fin = b[1][0].unit_id, b[1][1].unit_id
+    f = fake(tmp_path, fail={bad: "failed"})
+    with pytest.raises(S34.ChainRetry):
+        f.run()
+    f.chain.runtime = "rt-b"
+    assert run_until_pause(f)["step"] == "X" and f.state[fin] == "done"
+    f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={fin}, used=59.9, fail={bad: "failed"})
+    f2.state = dict(f.state)
+    z = run_until_pause(f2)
+    assert z["step"] == "Z" and z["changed"]["replay_unverifiable"] == [fin]
+    f2.answer(action="accept")
+    p = run_until_pause(f2)
+    assert p["step"] == "B" and p["recheck"] is True and p["block"] == 2 and p["reruns"] == 1 and not f2.calls
+    assert p["projected"] == S35.projection([x for x in b[1] if x.unit_id in (bad, fin)], COSTS)
+
+
+def test_d218_a_unit_due_twice_is_checked_twice(tmp_path, no_d188):
+    """Delta review: a re-run counted and run once is checked again when a second re-pin makes it due again."""
+    u = S35.t_blocks(SET, CFG)[3][2].unit_id
+    D3 = "e" * 40
+    f = fake(tmp_path)
+    assert run_until_pause(f)["step"] == "W"
+    f2 = TestChainFake(tmp_path, commit=D2, repin=True, adopt_not={u})
+    f2.state = dict(f.state)
+    assert run_until_pause(f2)["step"] == "Z"
+    f2.answer(action="accept")
+    assert run_until_pause(f2)["step"] == "W" and u not in f2.lost         # checked (fits), re-run in H
+    f3 = TestChainFake(tmp_path, commit=D3, repin=True, adopt_not={u}, used=59.9)
+    f3.state = dict(f2.state)
+    assert run_until_pause(f3)["step"] == "Z"
+    f3.answer(action="accept")
+    p = run_until_pause(f3)
+    assert p["step"] == "B" and p["before"] == "H" and p["reruns"] == 1 and u in f3.lost and not f3.calls
+
+
+def test_d217_the_fresh_runtime_retry_is_per_unit(tmp_path, no_d188):
+    """Delta review: a unit whose I/O error first appears in the second runtime waits for its own retry; an
+    exception raised by `adopt` itself (reading the stored result) is a transient verdict too."""
+    x, y = S35.t_blocks(SET, CFG)[2][0].unit_id, S35.t_blocks(SET, CFG)[2][1].unit_id
+    f = fake(tmp_path)
+    assert run_until_pause(f)["step"] == "W"
+
+    def adopt_failing(*ids, raise_=False):
+        def adopt(phase, u):
+            if u.unit_id in ids:
+                if raise_:
+                    raise OSError(5, "Input/output error")
+                return C, "sha", "OSError: [Errno 5] I/O error"
+            return C, "sha", True
+        return adopt
+    for rt, adopt in (("rt-a", adopt_failing(x)), ("rt-b", adopt_failing(y, raise_=True))):
+        g = TestChainFake(tmp_path, commit=D2, repin=rt == "rt-a", runtime=rt)
+        g.chain.adopt, g.state = adopt, dict(f.state)
+        with pytest.raises(S34.ChainRetry, match="D217"):
+            g.run()
+        assert R.read_plan(tmp_path, "s35-T-b03")["frozen_commit"] == C and not g.calls
+    g = TestChainFake(tmp_path, commit=D2, runtime="rt-c")
+    g.chain.adopt, g.state = adopt_failing(), dict(f.state)
+    assert run_until_pause(g)["step"] == "W" and not any(e["step"] == "Z" for e in g.chain.entries)
+    assert R.read_plan(tmp_path, "s35-T-b03")["frozen_commit"] == D2
+
+
+def test_d217_a_retry_raised_while_answering_records_nothing(tmp_path, no_d188):
+    """The ChainRetry of D217 can come from `apply_user_decision` (it re-pins first): nothing is recorded, and the same
+    answer applies in the next session."""
+    u = S35.t_blocks(SET, CFG)[0][0].unit_id
+    f = fake(tmp_path, used=55.0)
+    b = run_until_pause(f)
+    assert b["step"] == "B" and b["block"] == 1
+    f2 = TestChainFake(tmp_path, commit=D2, repin=True, used=55.0)
+    f2.chain.adopt = lambda phase, x: (C, "sha", "OSError: gone") if x.unit_id == u else (C, "sha", True)
+    f2.state = dict(f.state)
+    f2.state[u] = "done"                                  # suppose block 1 had a finished unit
+    fp = S34.log_fingerprint(f2.chain.entries)
+    with pytest.raises(S34.ChainRetry, match="D217"):
+        f2.chain.apply_user_decision({"answers": b["n"], "action": "stop"}, fp)
+    assert S34.log_fingerprint(f2.chain.entries) == fp
+    f3 = TestChainFake(tmp_path, commit=D2, runtime="rt-z", used=55.0)
+    f3.chain.adopt, f3.state = (lambda phase, x: (C, "sha", True)), dict(f2.state)
+    got = f3.chain.apply_user_decision({"answers": b["n"], "action": "stop"}, fp)
+    assert got["decision"]["action"] == "stop" and f3.run() == "done"
+
+
+def test_stop_at_the_handover_pause(tmp_path, no_d188):
+    f = fake(tmp_path)
+    reserve = S35.projection(S35.s_tiers(SET, CFG)[0], COSTS, setups=1)
+    real_do_h = f.chain._do_H
+
+    def over():
+        f.used = 60 - reserve + 0.2
+        real_do_h()
+    f.chain._do_H = over
+    p = run_until_pause(f)
+    assert p["step"] == "B" and p["handover"] is True
+    f.answer(action="stop")
+    assert f.run() == "done"
+    h = [e for e in f.chain.entries if e["step"] == "H"]
+    assert len(h) == 1 and h[0]["stopped"] is True and h[0]["tier1_committed"] is False
+    assert [e["step"] for e in f.chain.entries][-4:] == ["H", "W", "AP", "G"]
+
+
+def test_next_block_fits_counts_the_pending_reruns(tmp_path, no_d188):
+    """2nd opinion L3: at a block boundary the yes/no includes the re-runs the check will count."""
+    u1 = S35.t_blocks(SET, CFG)[0][1].unit_id
+    f = fake(tmp_path)
+    f.used = lambda: 12.0 if len(f.calls) < 1 else 55.0
+    assert run_until_pause(f)["step"] == "B"
+    fz = f.chain.freeze()
+    edge = 60 - fz["block_cost"][1] - fz["reserved_tier1"]
+    f.used = edge - 0.01                                  # block 2 alone fits ...
+    assert f.chain.progress()["next_block_fits"] is True
+    f.lost.add(u1)                                        # ... a pending re-run of 0.26 h does not
+    assert f.chain.progress()["next_block_fits"] is False
 
 
 def test_q_accept_holds_only_for_what_the_user_saw(tmp_path, no_d188):
@@ -611,6 +829,23 @@ def test_a_crash_between_the_freeze_and_the_p_record_resumes(tmp_path, no_d188, 
     assert run_until_pause(f2)["step"] == "W"             # P again: the same freeze (write-once), the missing plans
     assert len(list((tmp_path / "plans").glob("s35-*.json"))) == 19
     f2.chain.verify_log()
+
+
+def test_sources_at_head_rebuilds_the_s35_protocol():
+    """2nd opinion L3: the git rebuild of an S3.5 snapshot names exactly the files `protocol_sources` names, with the
+    same text for every file the working tree has not changed since HEAD."""
+    import subprocess
+    repo = Path(__file__).resolve().parents[1]
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True).stdout.strip()
+    now, then = S35.protocol_sources(), S35.sources_at(head)
+    dirty = set(subprocess.run(["git", "diff", "--name-only", "HEAD"], cwd=repo, capture_output=True, text=True,
+                               check=True).stdout.split())
+    assert set(now) - set(then) <= {k for k in now if f"src/eem_acc/{k}" in dirty or k in dirty}
+    assert set(then) <= set(now)
+    for k in now:
+        if f"src/eem_acc/{k}" not in dirty and k not in dirty and k in then:
+            assert then[k] == now[k], k
+    assert "stage3/s35.py" in then and "notebooks/06_s35.ipynb" in then and "stage3/analysis/report.py" in then
 
 
 def test_d188_finds_a_changed_s34_behaviour_module(tmp_path, monkeypatch):
@@ -652,7 +887,7 @@ def test_bundle_counts_replay_divergence_and_adoptions(tmp_path):
     text = json.dumps(b)
     assert not any(i in text for i in ids) and not IDS.search(text)
     assert b["log"][1]["changed"] == {"replay_diverged": 3, "changed_code": ["stage3/analysis/stats.py:t_ci"]}
-    assert b["adoptions"] == [{"phase": "s35-T-b01", "from": C, "to": D2, "adopted": 2, "rerun": 1}]
+    assert b["adoptions"] == [{"to": D2, "plans": 1, "rerun": 1}]          # totals; no live 'adopted' count
     assert b["retries"] == {"s35-T-b01": [3]} and b["repins"] == [{"from": C, "to": D2}]
     assert "hashes" not in b["log"][1]
 
@@ -731,12 +966,8 @@ def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch):
     # Claude's reproduction (section 16): from the export alone, the same exact part and floats
     exp = tmp_path / "s35" / "export" / "T"
     assert (tmp_path / "s35" / "export" / "T.zip").exists()
-    units = []
-    for f in sorted(exp.glob("s35-T-*.json")):
-        payload, _ = R.split_result(json.loads(f.read_text()))
-        u = payload["unit"]
-        units.append(D.from_result({**payload, "unit": {**u, "phase": S35.analysis_phase(u["phase"])}}))
-    assert len(units) == 45
+    units = S35.units_from_export(exp)                   # 2nd opinion L3: the helper Claude uses, on done units
+    assert len(units) == 45 and all(x.status == "done" and x.phase == "s35-T" for x in units)
     again = report.primary(units)
     assert report.primary_hash(again) == ap["primary_hash"] and not report.float_mismatches(prim, again)
     assert prim["rq1"] and prim["rq3"]                    # computed on the 5 dev streams and 6 dev seeds

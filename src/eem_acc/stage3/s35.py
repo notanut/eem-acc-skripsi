@@ -50,6 +50,10 @@ S35_DATA = ("notebooks/06_s35.ipynb", "configs/s35_pins.json")
 S_RULES = ("D185", "D192", "D193", "D194", "D195", "D196", "D197", "D198", "D199", "D200", "D201", "D202", "D203",
            "D204", "D205", "D206", "D207", "D208", "D209", "D210", "D211")
 FREEZE_PATH = ("s35", "freeze.json")
+# D217: adoption failures of a finished T unit that a fresh runtime may clear (Drive / I/O); retried before any re-run
+TRANSIENT = ("OSError", "FileNotFoundError", "PermissionError", "TimeoutError", "JSONDecodeError",
+             "CacheError: unreadable")
+UNVERIFIABLE = ("header differs", "unverifiable after a retry")
 COST_CLASSES = ("c0", "c2", "an", "sp", "rq3")
 
 
@@ -383,6 +387,43 @@ class TestChain(S34.Chain):
         af = self.accepted_failed()
         return [u for u, st in self._statuses(upto) if st != "done" and u.unit_id not in af]
 
+    def _rerun_counts(self) -> dict[str, int]:
+        """How many re-pins have made each finished unit due a re-run (adoption records listing it in `rerun` for a
+        reason other than 'not finished')."""
+        out: dict[str, int] = {}
+        for a in self.S.data.get("adoptions", []):
+            for uid in a.get("rerun", []):
+                if a.get("reasons", {}).get(uid) != "not finished":
+                    out[uid] = out.get(uid, 0) + 1
+        return out
+
+    @staticmethod
+    def _due_key(uid: str, counts: dict[str, int]) -> str:
+        """D218: a re-run is counted once per time it becomes due (delta review: a second re-pin makes it due again)."""
+        return f"{uid}#{counts.get(uid, 0)}"
+
+    def _block_statuses(self, k: int) -> list[tuple[R.Unit, str]]:
+        b = self.blocks()[k]
+        st = {m["unit_id"]: m.get("status", "done")
+              for m in map(self.metrics, self.run_units(b[0].phase, b, None, load_only=True))}
+        return [(u, st.get(u.unit_id, "not_done")) for u in b]
+
+    def _budget_check(self, before: str, block: int | None, proj: float, reruns: int, recheck: bool = False) -> None:
+        """Spec section 13 (D184, D193, D218): used + projected + the tier-1 reserve must fit the budget, else `B`."""
+        fz, used = self.freeze(), self.used_hours()
+        proj = round(proj, 4)
+        if used + proj + fz["reserved_tier1"] <= self.budget() + 1e-9:
+            return
+        where = f"block {block}" if block else "the re-runs before the hand-over"
+        self.record({"step": "B", "before": before, "block": block, "used": round(used, 3), "projected": proj,
+                     "reruns": reruns, "recheck": recheck, "handover": before == "H",
+                     "reserved_tier1": fz["reserved_tier1"], "budget": self.budget(),
+                     "pause": f"budget (D184, D193{', D218' if recheck or before == 'H' else ''}): used {used:.2f} h + "
+                              f"{where} {proj:.2f} h ({reruns} re-runs) + tier-1 reserve {fz['reserved_tier1']:.2f} h "
+                              f"> {self.budget():.2f} h: USER_DECISION 'stop' (no more GPU for the test phase: AP runs "
+                              "on the complete streams, S does not run; D219) or 'extend' with 'add_hours' (blind)"})
+        raise ChainPause(self.entries[-1]["pause"])
+
     def _do_T(self) -> None:
         blocks, fz = self.blocks(), self.freeze()
         k = len(self._t_entries())
@@ -393,19 +434,24 @@ class TestChain(S34.Chain):
         units = blocks[k]
         phase = units[0].phase
         started = self.S.data.get("t_started", [])
-        if phase not in started:                   # the check runs once, before the block's first unit (section 13)
-            pend = self._pending(k)                # re-runs of earlier units count with this block (section 13)
-            used = self.used_hours()
-            proj = round(fz["block_cost"][k] + (projection(pend, fz["s34"]["costs"], setups=0) if pend else 0.0), 4)
-            if used + proj + fz["reserved_tier1"] > self.budget() + 1e-9:
-                self.record({"step": "B", "before": "T", "block": k + 1, "used": round(used, 3), "projected": proj,
-                             "reruns": len(pend), "reserved_tier1": fz["reserved_tier1"], "budget": self.budget(),
-                             "pause": f"budget (D184, D193): used {used:.2f} h + block {k + 1} {proj:.2f} h + tier-1 "
-                                      f"reserve {fz['reserved_tier1']:.2f} h > {self.budget():.2f} h: USER_DECISION "
-                                      "'stop' (T ends, AP runs on the complete streams, S does not run) or 'extend' "
-                                      "with 'add_hours' (blind)"})
-                raise ChainPause(self.entries[-1]["pause"])
+        pend = self._pending(k)                    # re-runs of earlier units count with this block (section 13)
+        counted, counts = self.S.data.get("t_counted", {}), self._rerun_counts()
+        if phase not in started:                   # the check runs before the block's first unit (section 13)
+            proj = fz["block_cost"][k] + (projection(pend, fz["s34"]["costs"], setups=0) if pend else 0.0)
+            self._budget_check("T", k + 1, proj, len(pend))
+            self.S.save("t_counted", {**counted, phase: sorted(self._due_key(u.unit_id, counts) for u in pend)})
             self.S.save("t_started", started + [phase])
+        else:                                      # D218: re-runs that became due after the check are checked first
+            af = self.accepted_failed()
+            rest = [u for u, st in self._block_statuses(k) if st != "done" and u.unit_id not in af]
+            due = pend + [u for u in rest if counts.get(u.unit_id)]      # this block's re-runs too (delta review)
+            seen = set(counted.get(phase, []))
+            new = [u for u in due if self._due_key(u.unit_id, counts) not in seen]
+            if new:
+                todo = list({u.unit_id: u for u in pend + rest}.values())
+                self._budget_check("T", k + 1, projection(todo, fz["s34"]["costs"]), len(new), recheck=True)
+                self.S.save("t_counted", {**counted, phase: sorted(seen | {self._due_key(u.unit_id, counts)
+                                                                          for u in new})})
         self._sweep(k, "T")
         self._units(phase, units, None, "T")
         af = self.accepted_failed()
@@ -470,12 +516,23 @@ class TestChain(S34.Chain):
 
     # ------------------------------------------------------------------------------------------------- H
     def _do_H(self) -> None:
-        """D196/D198: T finished (every `X` answered, every retry run), immediately before AP: tier 1 must still fit."""
-        self._sweep(len(self._t_entries()), "H")
-        fz, used = self.freeze(), self.used_hours()
-        if self.stopped():
+        """D196/D198: T finished (every `X` answered, every retry run), immediately before AP: tier 1 must still fit.
+        Re-runs still due are checked before they run (D218); after a blind stop nothing runs (D219)."""
+        fz = self.freeze()
+        if self.stopped():                         # D219: 'stop' means no more GPU; units not done stay not done
+            used = self.used_hours()
             self.record({"step": "H", "stopped": True, "tier1_committed": False, "used": round(used, 3)})
             return
+        n = len(self._t_entries())
+        pend = self._pending(n)
+        counted, counts = self.S.data.get("t_counted", {}), self._rerun_counts()
+        seen = set(counted.get("H", []))
+        new = [u for u in pend if self._due_key(u.unit_id, counts) not in seen]
+        if new:                                    # D214: at least one setup_s (delta review)
+            self._budget_check("H", None, projection(pend, fz["s34"]["costs"]), len(new))
+            self.S.save("t_counted", {**counted, "H": sorted(seen | {self._due_key(u.unit_id, counts) for u in new})})
+        self._sweep(n, "H")
+        used = self.used_hours()
         if used + fz["reserved_tier1"] > self.budget() + 1e-9:
             self.record({"step": "B", "before": "H", "handover": True, "used": round(used, 3),
                          "reserved_tier1": fz["reserved_tier1"], "budget": self.budget(),
@@ -507,7 +564,8 @@ class TestChain(S34.Chain):
         self._check_freeze_after_repin()
         n_blocks = len(self._t_entries())
         bad = [u for u, st in self._statuses(n_blocks) if st != "done" and u.unit_id not in self.accepted_failed()]
-        if bad:                                    # T is final at AP (D192): every unit done or accepted as failed
+        if bad and not self.stopped():             # T is final at AP (D192); after a blind stop (D219) units not
+            #                                        done are left out by the complete-stream rule (reported)
             raise ChainHalt(f"AP: {len(bad)} T units are neither done nor accepted as failed: ask in the chat")
         info = self.analyse(self.blocks(), self.accepted_failed())
         self.record({"step": "AP", **info})
@@ -575,19 +633,34 @@ class TestChain(S34.Chain):
         if todo and any(e["step"] == "AP" for e in self.entries):
             raise ChainHalt("a re-pin after AP follows the S rules (D192, D197, D203), which arrive with the S code "
                             "(D212): ask in the chat")
-        done = []
+        done, wait = [], []
+        tries = dict(self.S.data.get("adopt_retries", {}))
         for pf in todo:
             plan = R.read_plan(self.root, pf.stem)
             units = [R.Unit.from_json(u) for u in plan["units"]]
+            verdicts = [(u, *self._adopt_verdict(pf.stem, u)) for u in units]
+            key = f"{pf.stem}@{cur}"
+            transient = [u for u, frm, _, v in verdicts if frm is not None and v is not True
+                         and str(v).startswith(TRANSIENT)]
+            if transient and pf.stem.startswith(T_PREFIX):
+                # D217, per unit (delta review): a unit whose error was not yet seen in another runtime waits
+                waiting = [u for u in transient if tries.get(f"{key}:{u.unit_id}") in (None, self.runtime)]
+                if waiting:                        # nothing re-runs; the adoption is retried in a fresh runtime
+                    tries.update({f"{key}:{u.unit_id}": self.runtime for u in waiting})
+                    self.S.save("adopt_retries", tries)
+                    wait.append(pf.stem)
+                    continue
             adopted, rerun, reasons = [], [], {}
-            for u in units:
-                frm, sha, verify = self.adopt(pf.stem, u)
+            for u, frm, sha, verify in verdicts:
                 if S34._adoptable(frm, verify):
                     R.record_adoption(self.root, pf.stem, u.unit_id, frm, cur, sha, verify)
                     adopted.append(u.unit_id)
                 else:
                     rerun.append(u.unit_id)
-                    reasons[u.unit_id] = "not finished" if frm is None else str(verify)
+                    why = "not finished" if frm is None else str(verify)
+                    if u in transient:                     # D217: still failing in a fresh runtime
+                        why = f"unverifiable after a retry: {why}"
+                    reasons[u.unit_id] = why
             rec = {"phase": pf.stem, "from": plan["frozen_commit"], "to": cur, "adopted": adopted, "rerun": rerun,
                    "reasons": reasons}
             self.S.append("adoptions", rec)        # review L4: the reasons first, then the new plan version
@@ -596,7 +669,22 @@ class TestChain(S34.Chain):
             done.append(rec)
         if done:
             self.log(f"[s35] re-pin: {len(done)} plans moved to {cur[:7]}")       # no per-plan counts (blinding)
+        if wait:
+            raise ChainRetry(f"re-pin: {len(wait)} T plans could not be verified by replay (a Drive / I/O error); "
+                             "nothing re-runs - the next session retries the adoption in a fresh runtime (D217): "
+                             "Runtime -> Disconnect and delete runtime, reconnect and run again")
         return done
+
+    def _adopt_verdict(self, phase: str, u: R.Unit) -> tuple:
+        """`adopt`, with a Drive / I/O exception raised while reading the stored result turned into a transient
+        verdict (delta review): (an unknown commit, no sha, the error text). Any other exception propagates."""
+        try:
+            return self.adopt(phase, u)
+        except Exception as e:                    # noqa: BLE001 - classified below
+            v = f"{type(e).__name__}: {e}"
+            if v.startswith(TRANSIENT):
+                return "unknown", None, v
+            raise
 
     def _check_freeze_after_repin(self) -> None:
         """S3.4's freeze check on the S3.5 freeze (spec sections 9.6, 12): after P, the frozen behaviour hashes, the
@@ -631,12 +719,25 @@ class TestChain(S34.Chain):
         code = [k for k in diff if not S34.is_mechanics(k)]
         if code:
             changed["changed_code"] = code
-        seen = {u for a in adds if a["commit"] == cur for u in a.get("changed", {}).get("replay_diverged", [])}
-        diverged = sorted(u for a in self.S.data.get("adoptions", []) if a["to"] == cur
-                          for u, why in a.get("reasons", {}).items()
-                          if not str(why).startswith(S34.IO_REASONS) and u not in seen)
+        seen = {u for a in adds if a["commit"] == cur for k in ("replay_diverged", "replay_unverifiable")
+                for u in a.get("changed", {}).get(k, [])}
+        diverged, unverifiable = set(), set()      # sets: a record appended twice after a crash counts once (2nd L1)
+        for a in self.S.data.get("adoptions", []):
+            if a["to"] != cur:
+                continue
+            for u, why in a.get("reasons", {}).items():
+                why = str(why)
+                if u in seen or why == "not finished":
+                    continue
+                if a["phase"].startswith(T_PREFIX) and why.startswith(UNVERIFIABLE):
+                    unverifiable.add(u)            # D217: a finished held-out unit never re-runs without a Z
+                elif a["phase"].startswith(T_PREFIX) or not why.startswith(S34.IO_REASONS):
+                    diverged.add(u)
+        diverged, unverifiable = sorted(diverged), sorted(unverifiable)
         if diverged:                               # stored for the re-runs; the pause and the bundle give the count
             changed["replay_diverged"] = diverged
+        if unverifiable:
+            changed["replay_unverifiable"] = unverifiable
         cur_sha = self._write_snapshot(cur)
         if not changed:
             self.S.append("freeze_addenda", {"commit": cur, "changed": {}, "mechanics_changed": mech, "hashes": now,
@@ -644,7 +745,8 @@ class TestChain(S34.Chain):
             self.log(f"[s35] re-pin: frozen material unchanged at {cur[:7]}"
                      + (f" (mechanics changed: {len(mech)})" if mech else "") + " (addendum recorded)")
             return
-        what = sorted(k for k in changed if k not in ("changed_code", "replay_diverged", "backend_fields"))
+        what = sorted(k for k in changed if k not in ("changed_code", "replay_diverged", "replay_unverifiable",
+                                                     "backend_fields"))
         if changed.get("backend_fields"):
             what.append("backend: " + ", ".join(changed["backend_fields"]))
         if code:
@@ -654,6 +756,10 @@ class TestChain(S34.Chain):
                 what.append(f"the frozen analysis changes ({len(ana)} items): a deviation from the pre-registration")
         if diverged:
             what.append(f"{len(diverged)} finished units replay differently (they re-run on 'accept')")
+        if unverifiable:
+            what.append(f"{len(unverifiable)} finished T units cannot be verified (another backend build, or Drive / "
+                        "I/O errors in two runtimes): on 'accept' they re-run, reported as a deviation (D217); or "
+                        "restore the backend / Drive and re-pin")
         last = self.entries[-1] if self.entries else {}
         resume = last if last.get("pause") and not last.get("fix") else None
         entry = {"step": "Z", "before": None if resume else self.next_step(), "fix": True, "changed": changed,
@@ -717,6 +823,12 @@ class TestChain(S34.Chain):
                 raise ChainHalt(f"{phase}: the plan differs from the freeze (units, meta or blind): ask in the chat")
 
     # ------------------------------------------------------------------------------------------------ progress
+    def settled_ids(self) -> set[str]:
+        """The units of the completed (recorded, non-skipped) T blocks: the bundle's verify / audit totals cover these
+        only (2nd opinion L2)."""
+        blocks = self.blocks() if self.freeze() else []
+        return {u.unit_id for e in self._t_entries() if not e.get("skipped") for u in blocks[e["block"] - 1]}
+
     def progress(self) -> dict:
         """Spec section 15: as of the last completed block (units done, accepted as failed, left), the block in
         progress, whether the next block (or the hand-over) fits - a yes/no, no hours (D200) - and the ETA from the
@@ -735,7 +847,9 @@ class TestChain(S34.Chain):
                "in_progress": None if t_done else f"block {k + 1} of {n_blocks}",
                "eta_hours_frozen_model": round(sum(fz["block_cost"][k:]) if not t_done else 0.0, 1)}
         if not t_done and not self.stopped() and fz["blocks"][k][0]["phase"] not in self.S.data.get("t_started", []):
-            out["next_block_fits"] = (self.used_hours() + fz["block_cost"][k] + fz["reserved_tier1"]
+            pend = self._pending(k)                # 2nd opinion L3: the re-runs the check will count
+            proj = fz["block_cost"][k] + (projection(pend, fz["s34"]["costs"], setups=0) if pend else 0.0)
+            out["next_block_fits"] = (self.used_hours() + proj + fz["reserved_tier1"]
                                       <= self.budget() + 1e-9)      # review L2: only at a block boundary
         return out
 
@@ -762,14 +876,15 @@ def units_from_export(exp: Path) -> list:
 # a unit id, also with its digits replaced by '#' as `runner.error_signature` does (review H3)
 UNIT_ID = re.compile(r"s(?:3[45]|#)-[\w#-]*?-rq[13#]-[\w.+#-]*")
 KEEP = ("n", "step", "block", "phase", "last", "skipped", "stopped", "before", "answers", "next", "fix",
-        "freeze_sha256", "blocks", "tiers", "tier1_committed", "reruns", "handover", "budget", "commit", "q_accepted", "diff",
+        "freeze_sha256", "blocks", "tiers", "tier1_committed", "reruns", "recheck", "handover", "budget", "commit", "q_accepted", "diff",
         "replay_ok", "replay", "mechanics_changed", "snapshot", "retry_phase", "repeat_of", "resume_pause",
         "s_implemented", "primary_hash", "primary_sha256", "versions", "n_units", "n_done", "n_failed", "n_not_done",
         "exported", "pause", "decision", "user_decision", "z_decision", "signatures", "budget_add")
 COUNTED = ("units", "accepted_failed")                     # a list of unit ids becomes its length
 HOURS = {"B": ("used", "projected", "reserved_tier1"), "H": ("used",), "G": ("used",)}      # D200
 BUNDLE_KEYS = ("log", "log_fingerprint", "state", "commit", "stamp", "progress", "retries", "adoptions", "repins",
-               "freeze_addenda", "runtimes", "allowed_epochs", "not_verified", "audit_hits", "freeze_sha256",
+               "freeze_addenda", "runtimes", "allowed_epochs", "not_verified", "verify_missing", "audit_hits",
+               "freeze_sha256",
                "chain_sha256")
 
 
@@ -807,8 +922,8 @@ def _bundle_entry(e: dict) -> dict:
         if k in e:
             out[k] = len(e[k]) if isinstance(e[k], list) else e[k]
     if "changed" in e:
-        out["changed"] = {k: (len(v) if k == "replay_diverged" else redact(v)) for k, v in e["changed"].items()
-                          if k != "backend_sha256"}
+        out["changed"] = {k: (len(v) if k in ("replay_diverged", "replay_unverifiable") else redact(v))
+                          for k, v in e["changed"].items() if k != "backend_sha256"}
     for k in HOURS.get(e["step"], ()):
         if k in e:
             out[k] = e[k]
@@ -816,24 +931,33 @@ def _bundle_entry(e: dict) -> dict:
 
 
 def blinded_bundle(data: dict, state: str | None, commit: str, progress: dict, verified: dict,
-                   chain_sha256: str | None = None) -> dict:
+                   chain_sha256: str | None = None, settled: set[str] | None = None) -> dict:
     """Spec section 15 (D189, D195, D200): built from a whitelist. Log entries keep the keys above (unit ids
-    redacted; lists of units become counts; GPU-hours only on `B`, `H` and `G` entries); retries, adoptions and
-    re-pins become counts and commits; verify and audit become totals; no ledger, no per-unit or per-condition figure."""
+    redacted; lists of units become counts; GPU-hours only on `B`, `H` and `G` entries); retries and re-pins become
+    counts and commits; adoptions become totals per re-pin (2nd opinion L2); verify and audit become totals over the
+    units of completed blocks only (`settled`; never a live count of finished units); no ledger, no per-unit or
+    per-condition figure."""
     log = data.get("log", [])
+    ver = {u: v for u, v in verified.items() if u in settled} if settled is not None else None
+    by_to: dict[str, dict] = {}
+    for a in data.get("adoptions", []):                  # no 'adopted' total: a live count of finished units
+        t = by_to.setdefault(a["to"], {"to": a["to"], "plans": 0, "rerun": 0})
+        t["plans"] += 1
+        t["rerun"] += sum(1 for u in a["rerun"] if a.get("reasons", {}).get(u) != "not finished")
     return {"log": [_bundle_entry(e) for e in log], "log_fingerprint": log_fingerprint(log), "state": redact(state),
             "commit": commit, "stamp": data.get("stamp"), "progress": redact(progress),
             "retries": {ph: [len(a["units"]) for a in att] for ph, att in data.get("retries", {}).items()},
-            "adoptions": [{"phase": a["phase"], "from": a["from"], "to": a["to"], "adopted": len(a["adopted"]),
-                           "rerun": len(a["rerun"])} for a in data.get("adoptions", [])],
+            "adoptions": list(by_to.values()),
             "repins": [{"from": r.get("from", {}).get("commit"), "to": r.get("to", {}).get("commit")}
                        for r in data.get("repins", [])],
             "freeze_addenda": [{"commit": a["commit"], "user": a.get("user", False),
                                 "changed": sorted(a.get("changed", {}))} for a in data.get("freeze_addenda", [])],
             "runtimes": [{"epoch": r.get("epoch"), "canary": r.get("canary")} for r in data.get("runtimes", [])],
             "allowed_epochs": data.get("allowed_epochs", []),
-            "not_verified": sum(1 for v in verified.values() if v.get("verify_replay") is not True),
-            "audit_hits": sum(len(v.get("audit_hits", [])) for v in verified.values()),
+            # over the units of completed blocks only; None when they are unknown (never a false all-clear)
+            "not_verified": None if ver is None else sum(1 for v in ver.values() if v.get("verify_replay") is not True),
+            "verify_missing": None if ver is None else len(settled) - len(ver),
+            "audit_hits": None if ver is None else sum(len(v.get("audit_hits", [])) for v in ver.values()),
             "freeze_sha256": next((e["freeze_sha256"] for e in log if e["step"] == "P"), None),
             "chain_sha256": chain_sha256}
 
