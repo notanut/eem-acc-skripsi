@@ -1,6 +1,6 @@
 # S3.5 spec: frozen analysis and the blinded, interleaved test phase (RQ1 and RQ3 tests, descriptive arms)
 
-_r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
+_r5, 2026-11-30: r4 plus the Part 2 code (section 30; user decisions D212-D213). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
 (S3.5-S3.7) of `docs/stage3_design.md`, on the S3.4 machinery in `docs/s34_spec.md` r11. User decisions are
 D179-D181 (section 2). The user delegated every other choice in this round ("just do anything you recommend",
 2026-11-27); those choices are marked **[delegated]** for the user to confirm or change._
@@ -61,6 +61,8 @@ against `docs/evidence/s34_chain_2026-11-27.json`:
 | D209 | (2026-11-28, Part 1 second opinion M3) Type-drift matching | both reported: strict (`field: kind`, `'field' is now kind`) and loose (field and kind within 4 words in one clause, e.g. "query must be a list"); the loose rule is checked on the S3.4 pilot notes before the freeze |
 | D210 | (2026-11-28, Part 1 second opinion L1) What the D190 hash covers | the scipy-free part of `primary.json` only (exact values: p-values, counts, flags, rejections, levels, adjusted p; and deterministic numpy floats: the E2/E4 differences and means, the interaction means); the scipy-derived t intervals and MDDs are compared at a relative tolerance of 1e-8, recorded file against the unrounded recomputation (`report.primary_hash`, `report.float_mismatches`) |
 | D211 | (2026-11-30, dev-check second opinion M1) How note correctness is reported | three additions, on top of the whole-note rate (now described as "the note as shown names the truth"): (1) "before the outcome update" split into `before_no_outcome` and `before_with_outcome` (a merge keeps earlier outcome lines); (2) at every stage, strict and loose rates on the LLM's own text alone (EEM's instruction line, A1's raw text, C1/F's reflection), which is the like-for-like comparison with C1/F; (3) a count of contradictions: the LLM's text gives the truth's field another kind |
+| D212 | (2026-11-30) Part 2 scope | T first, S during T: P, T, the hand-over check and AP are built, reviewed and frozen now; the S rules (D192-D211) are already fixed here, and their code is added during T while results are blind, entering through a re-pin whose `Z` the user accepts (a stated deviation). The chain stops at a `W` gate after H and before AP until the S code is in (section 30) |
+| D213 | (2026-11-30) Plan files | one plan per block (`s35-T-b01` ... `s35-T-b08`) and per tier (`s35-S-t01` ... `s35-S-t11`), all written in P; the analysis maps them back to `s35-T` / `s35-S` |
 | D193 | (2026-11-28, second opinion M1) Tier 1 (R, AN, A2, SP: "reduced but never dropped") | its projected cost is reserved during T: T's budget check counts it as already spent, so a shortfall pauses while still blind |
 
 **[delegated]** (r2 applies the review's changes):
@@ -1021,6 +1023,130 @@ index.
 - **Nits, not applied (none occurred in the pilot):** "list-of-strings", non-breaking spaces, "No: query is a
   list", "without". They are recorded as limits of the loose rule.
 - **Q2:** the reviewer recommends freezing D209 as is. The loose rule was exercised on the LLM's line (above).
+
+## 30. Part 2 code (r5, 2026-11-30): `s35.py`, notebook 06 (D212, D213)
+
+What r5 adds or makes precise. Where it differs from the text above, this section holds.
+
+- **Code.** `src/eem_acc/stage3/s35.py`: `TestChain(s34.Chain)`, `TestPlatform(s34_platform.Platform)`, the unit
+  builders, the cost model, the protocol list, the S3.4 inputs and the blinded bundle. `tools/make_nb06.py` builds
+  `notebooks/06_s35.ipynb` from notebook 05's cells. `s34.py`, `s34_platform.py` and `runner.py` are unchanged.
+- **Plans (D213).** P writes all 19 plan files: 8 T blocks and 11 S tiers. Each plan has `blind` true, the freeze
+  commit, and `meta = {"freeze_sha256": ...}`. `verify_log` checks each plan's unit list, `meta` and `blind` against
+  `freeze.json`, and the freeze file against the sha256 in the P entry.
+- **Blocks.** The order is `runner.test_phase_units(2000-2013, 4000-4009, 1)`, cut into blocks: blocks 1-7 hold
+  streams 2000+2k and 2001+2k and RQ3 seed 4000+k (12-14 units); block 8, the tail, holds 4007-4009 (12 units).
+- **Steps.** P -> T (one entry per block) -> H -> W -> AP -> S -> G.
+  - **W (D212).** While `S_IMPLEMENTED` is false, W is a fix pause. Its `before` is H.
+    - A re-pin to the commit that adds S clears it, and the `Z` for that re-pin is answered with `accept`.
+    - H then runs again: its sweep re-runs every T unit the re-pin did not adopt, and the hand-over check is
+      repeated. Only then does AP run.
+    - After a blind `stop`, W is open, because S never runs. The chain then goes AP -> G.
+  - **AP** refuses to run (ChainHalt) unless every unit of every block that ran is done or accepted as failed. It
+    runs inside the chain (`TestPlatform.analyse`, frozen in `s35.py`):
+    - it reads the T units directly (`load`) and maps phases to `s35-T`;
+    - a unit accepted as failed becomes the D186 placeholder; a unit never run (after a blind stop) is not done;
+    - it writes `s35/analysis/primary.json` and records `primary_hash` (D210) and the numpy and scipy versions in
+      the log;
+    - it writes the T export (`s35/export/T/` plus `T.zip`). The export holds the payloads, `primary.json` and
+      `units.json`, which lists every T unit with its status. `s35.units_from_export` rebuilds AP's input from the
+      export alone, placeholders included.
+  - Notebook cell 8 only hands out the export once AP is recorded.
+- **Pauses in T** (section 14, made precise):
+  - **Q (D188)** is a fix pause before P. `accept` records the difference in the freeze. `rerun` runs P again, for
+    a transient replay error. A re-pin also clears it.
+  - **B** (before a block, and the hand-over): `stop`, or `extend` with `add_hours` (hours added to the budget).
+  - **X:** `rerun` (S3.4's rule) or `accept_failed` (D186). The pause and the bundle give the count and the error
+    signatures, never unit ids. `accept_failed` marks the units `failed` in the runner manifest, so no later
+    `run_phase` re-runs them.
+- **Budget check, once per block.**
+  - It runs before a block's first unit (`t_started` in `chain.json`). So the partial cost of a block whose units
+    are being retried after an `X` never pauses that block again. The next block is checked as usual.
+  - Re-runs of earlier units count with the next block's cost (section 13). Before the check, the chain loads the
+    recorded blocks (nothing runs) and adds the projection of every unit that is neither done nor accepted as
+    failed, without an extra `setup_s`. The `B` pause names how many re-runs it counted.
+- **Retries and halts (the runner facts of section 12, now also in T).**
+  - The chain never calls `run_phase(retry_failed=True)`. It marks the units it retries with
+    `Runner.mark(phase, uid, "retry")`: every failed unit of the phase except those accepted as failed.
+  - When the runner halts, `TestPlatform.run_units` marks the halted units `failed`, with their signature or
+    `divergence`, and runs the rest of the block in the same call. The halt is either D130 (two failures in a row)
+    or "diverged twice". So a halt never leaves units unrun, and an `X` lists only units that failed after their
+    own retry.
+- **Projected cost (a choice to confirm, not a decision taken yet).** The text above says "`setup_s` if the block or
+  tier would not fit in the current session". The code charges `setup_s` once per session the block needs, at least
+  one, whether or not the current session has room. This is conservative by at most one `setup_s` (0.36 h) per
+  check, and it does not need live session state. The total of the per-block projections (61.2 h with S3.4's
+  hours) is larger than S3.4's 57.56 h only because of this; the check itself is never cumulative.
+- **Re-runs after an accepted re-pin (before AP).** Each T step first passes every earlier recorded block through
+  the retry rule (`_sweep`). So units that were not adopted re-run at the new commit, and H does the same for all
+  blocks before the hand-over check.
+- **Freeze record** (`s35/freeze.json`, write-once):
+  - the commit; the S3.4 inputs (settings, params, the last gate's costs, the S3.4 snapshot) with their evidence
+    sha256s;
+  - the D188 result; the protocol snapshot and the sha256 of every protocol file;
+  - the analysis modules' function-level hashes; S3.4's frozen behaviour hashes and the backend;
+  - every block and tier, the projected cost of each, `reserved_tier1` (one `setup_s`), the budget and the S rule ids.
+- **Blinding (D189, D200).**
+  - The runner's per-unit progress line is replaced by a no-op.
+  - `TestPlatform.metrics` returns the status only.
+  - The bundle is a whitelist:
+    - log entries keep listed keys only;
+    - unit ids are redacted everywhere, and unit lists become counts;
+    - GPU-hours appear only on `B`, `H` (T's end) and `G` entries;
+    - retries, adoptions and re-pins become counts and commits;
+    - progress is as of the last completed block, with an ETA from the frozen model. The yes/no for whether the next
+      block fits is given only at a block boundary, never in the middle of a block.
+  - The redaction also catches a unit id whose digits `runner.error_signature` replaced with `#`, e.g. a Drive
+    path in an `OSError`.
+- **Re-pins.**
+  - `adopt_repinned` records the adoption reasons first, then writes the new plan version with `blind` and `meta`
+    kept. It logs no per-plan counts.
+  - Before AP, the freeze check covers S3.4's frozen behaviour hashes, the backend and the S3.5 protocol (the
+    analysis included). A change to an analysis module is named in the `Z` as a deviation from the pre-registration.
+  - A re-pin that answers a pause in the same session as a `USER_DECISION` makes the answer unnecessary, as in S3.4.
+  - **Q `accept`** holds only for the difference the user saw. If P sees another D188 result, Q pauses again.
+  - A re-pin after AP is refused until the S rules' code exists (D212).
+- **Evidence before the freeze (CPU, in the workspace).**
+  - D188's code half: S3.4's last accepted snapshot (9042d06) was rebuilt from git with its recorded sha256, and it
+    equals the current S3.4 behaviour code (no difference).
+  - The end-to-end test ran P, 4 T blocks (45 units on dev seeds 1900-1904 and 5090-5095), H and W on the real
+    runner with the scripted backend. It then ran a re-pin that adopted every unit by replay, then AP. The export
+    alone reproduces the recorded primary hash.
+
+## 31. Fresh-context review of the Part 2 code (2026-11-30): 4 High, 3 Medium, 5 Low; applied
+
+- **H1.** A re-pin at W went straight to AP, without re-running units the re-pin did not adopt (for example after
+  "header differs") and without repeating the hand-over check. Now W returns to H, and AP refuses unsettled units.
+- **H2.**
+  - `accept_failed` did not mark the units failed, so later `run_phase` calls re-ran them.
+  - A runner halt left the rest of a block unrun, and the `X` then counted those units as failed.
+  - The fix: the manifest marks above, the halt loop, and per-unit retry marks.
+- **H3.** A unit id inside an error signature (digits replaced by `#`) escaped the redaction. The regex is widened
+  and tested on every unit's id inside `error_signature`.
+- **H4.** The export could not reproduce `primary_hash` once a unit failed or was not run. `units.json` and
+  `units_from_export` fix it, and a test reproduces the hash with a placeholder.
+- **M1.** A `USER_DECISION` for a pause that a re-pin in the same session had answered raised an error. It now
+  returns the re-pin entry.
+- **M2.** Cell 8 could stop Run all before the bundle cell. It now catches its errors.
+- **M3.** The tests the review listed are added: a re-pin at W with a unit not adopted, the re-run cost, the halt
+  loop on the real runner, signatures, AP with a placeholder and the export, a D188 code difference, a crash
+  between the freeze and the P record, and the Q binding.
+- **L1.** `next_step` checks for an open pause first.
+- **L2.** The "next block fits" bit is given only at a block boundary.
+- **L3, stated:** if P is re-run after a crash between the freeze and its record, and sees another D188 result, the
+  write-once freeze halts the chain for the chat to decide.
+- **L4.** Adoption reasons are recorded before the plan version.
+- **L5.** Bundle tests are added for a `Z` with replay divergence, for adoptions and for re-pins.
+- **The review's design points:**
+  - re-runs counted with the next block: required by section 13, now done;
+  - the Q binding: done;
+  - the gate after a stop: open, done.
+  - Three remain for the user (section 30 and the report):
+    - the `setup_s` charge;
+    - unit ids in the notebook's own output, from the runner's "FAILED twice" lines;
+    - `t4.py` and `fsio.py` staying outside the protocol, as S3.4 decided (infrastructure).
+- **Mutation check of s35.py:** 31 mutants of the rules, all killed by the tests. Run against a copy with
+  `PYTHONPATH`; the git-based D188 tests are deselected there, because the copy is not a git checkout.
 
 ## References
 
