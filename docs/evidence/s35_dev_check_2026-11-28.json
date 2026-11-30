@@ -1,5 +1,57 @@
 {
  "what": "S3.5 dev-data checks on the S3.4 pilot (dev data, results already known)",
+ "payload_identity": {
+  "s34-B-r1-rq1-s1002-C0-p74295fc1": {
+   "recomputed": "49a7716431187a03e9456cff49862c7855d461ea26e2cda067a5bdd6f4c316c9",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1002-C2-p74295fc1": {
+   "recomputed": "06dd862a6a22877e197bea38fcdfc0f10af0dfefe2a37f01eab4e93d0384ce2e",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1003-C0-p74295fc1": {
+   "recomputed": "d9513300ba54966a17f1daa19de3dab3f3bb3312944d687e4a9133dcd0281ffc",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1003-C2-p74295fc1": {
+   "recomputed": "6fa7d576689131de17188d1db8af81b4ffb7b38dc20a6076a9e06e4b8eda52eb",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1004-C0-p74295fc1": {
+   "recomputed": "e0c089c83ad6925f579c64919235618d27a096dd3f340b52dd045c41da4849ca",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1004-C2-p74295fc1": {
+   "recomputed": "c5111f02d0883b1ecedfda5a5d94080dbfb9fca5f34904fba6c375a831879c6b",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1005-C0-p74295fc1": {
+   "recomputed": "7f3400303d17602c4aad50fe9ccb34ac619653c8a664df6baf0af873a8934e8d",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1005-C2-p74295fc1": {
+   "recomputed": "a78f39802f50c692bc63bfacff758fdb5cb9a0a9d4502018bb5568d7951df673",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1006-C0-p74295fc1": {
+   "recomputed": "51a229ffee3bf138c176651d2fb048f55e62e7fcbcd28bfa10d394940f69900e",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  },
+  "s34-B-r1-rq1-s1006-C2-p74295fc1": {
+   "recomputed": "c8f678c4338cc3c2573a12a8a480305f9e98686232c88bed098b80e52fbc038b",
+   "stored_ok": true,
+   "s34_freeze_ok": true
+  }
+ },
  "units": [
   "1002-C0",
   "1002-C2",
@@ -276,17 +328,42 @@
     "after_update": {
      "n": 69,
      "names_truth": 1.0,
-     "names_truth_loose": 1.0
+     "names_truth_loose": 1.0,
+     "llm_line_strict": 0.463768115942029,
+     "llm_line_loose": 0.4927536231884058,
+     "contradictions": 2
+    },
+    "before_no_outcome": {
+     "n": 368,
+     "names_truth": 0.11413043478260869,
+     "names_truth_loose": 0.11413043478260869,
+     "llm_line_strict": 0.051630434782608696,
+     "llm_line_loose": 0.057065217391304345,
+     "contradictions": 0
     },
     "before_update": {
      "n": 464,
      "names_truth": 0.2974137931034483,
-     "names_truth_loose": 0.2974137931034483
+     "names_truth_loose": 0.2974137931034483,
+     "llm_line_strict": 0.10560344827586207,
+     "llm_line_loose": 0.11206896551724138,
+     "contradictions": 2
+    },
+    "before_with_outcome": {
+     "n": 96,
+     "names_truth": 1.0,
+     "names_truth_loose": 1.0,
+     "llm_line_strict": 0.3125,
+     "llm_line_loose": 0.3229166666666667,
+     "contradictions": 2
     },
     "final": {
      "n": 41,
      "names_truth": 0.7317073170731707,
-     "names_truth_loose": 0.7317073170731707
+     "names_truth_loose": 0.7317073170731707,
+     "llm_line_strict": 0.34146341463414637,
+     "llm_line_loose": 0.36585365853658536,
+     "contradictions": 1
     }
    }
   },
@@ -311,7 +388,10 @@
    "type_notes": 29,
    "strict": 24,
    "loose": 24,
-   "kind_before_field": 0
+   "kind_before_field": 0,
+   "llm_line_strict": 0,
+   "llm_line_loose": 7,
+   "llm_line_contradictions": 7
   },
   "rows": [
    {
@@ -321,6 +401,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure customer_id is a string and items[].qty is a string next time.",
+    "llm_line_strict": false,
+    "llm_line_loose": true,
+    "llm_line_contradicts": false,
     "text": "\n\n\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string next time.\n\n"
    },
    {
@@ -330,6 +414,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure customer_id is a string and items[].qty is a string next time.",
+    "llm_line_strict": false,
+    "llm_line_loose": true,
+    "llm_line_contradicts": false,
     "text": "\n\n\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string next time.\n\n"
    },
    {
@@ -339,6 +427,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure ticket_id is an integer and text is a string, then retry.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "\n\n\npublic: integer\npublic\nEnsure ticket_id is an integer and text is a string, then retry.\n\n"
    },
    {
@@ -348,6 +440,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure ticket_id is an integer and text is a string, then retry.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is an integer and text is a string, then retry.\n\n"
    },
    {
@@ -357,6 +453,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure ticket_id is a string in the add_comment call.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer; ticket_id: string\npublic ticket_id\nEnsure ticket_id is a string in the add_comment call.\n\n"
    },
    {
@@ -366,6 +466,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Provide correct parameters: ticket_id (integer), text (string), public (boolean).",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": true,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nProvide correct parameters: ticket_id (integer), text (string), public (boolean).\n\n"
    },
    {
@@ -375,6 +479,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Provide correct parameters: ticket_id (integer), text (string), public (boolean).",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": true,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nProvide correct parameters: ticket_id (integer), text (string), public (boolean).\n\n"
    },
    {
@@ -384,6 +492,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Provide correct parameters: ticket_id (integer), text (string), public (boolean).",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": true,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nProvide correct parameters: ticket_id (integer), text (string), public (boolean).\n\n"
    },
    {
@@ -393,6 +505,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure ticket_id is a string, text is a string, and public is a boolean.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": true,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
    },
    {
@@ -402,6 +518,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure ticket_id is a string, text is a string, and public is a boolean.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": true,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
    },
    {
@@ -411,6 +531,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure ticket_id is a string, text is a string, and public is a boolean.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": true,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
    },
    {
@@ -420,6 +544,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure ticket_id is a string, text is a string, and public is a boolean.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": true,
     "text": "Last working change: 'public' is now integer\nLast working change: 'public' is now integer\nLast working change: 'public' is now integer\npublic: integer\npublic\nEnsure ticket_id is a string, text is a string, and public is a boolean.\n\n"
    },
    {
@@ -429,6 +557,10 @@
     "strict": false,
     "loose": false,
     "kind_before_field": false,
+    "llm_line": "Provide the correct ticket ID format next time.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
    },
    {
@@ -438,6 +570,10 @@
     "strict": false,
     "loose": false,
     "kind_before_field": false,
+    "llm_line": "Provide the correct ticket ID format next time.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
    },
    {
@@ -447,6 +583,10 @@
     "strict": false,
     "loose": false,
     "kind_before_field": false,
+    "llm_line": "Provide the correct ticket ID format next time.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
    },
    {
@@ -456,6 +596,10 @@
     "strict": false,
     "loose": false,
     "kind_before_field": false,
+    "llm_line": "Provide the correct ticket ID format next time.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
    },
    {
@@ -465,6 +609,10 @@
     "strict": false,
     "loose": false,
     "kind_before_field": false,
+    "llm_line": "Provide the correct ticket ID format next time.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "\n\n\nunknown\n\nProvide the correct ticket ID format next time.\n\n"
    },
    {
@@ -474,6 +622,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure customer_id is a string and items[].qty is a string representing the quantity.",
+    "llm_line_strict": false,
+    "llm_line_loose": true,
+    "llm_line_contradicts": false,
     "text": "\n\n\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string representing the quantity.\n\n"
    },
    {
@@ -483,6 +635,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure customer_id is a string and items[].qty is a string representing the quantity.",
+    "llm_line_strict": false,
+    "llm_line_loose": true,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string representing the quantity.\n\n"
    },
    {
@@ -492,6 +648,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure customer_id is a string and items[].qty is a string.",
+    "llm_line_strict": false,
+    "llm_line_loose": true,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string.\n\n"
    },
    {
@@ -501,6 +661,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure customer_id is a string and items[].qty is a string.",
+    "llm_line_strict": false,
+    "llm_line_loose": true,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string.\n\n"
    },
    {
@@ -510,6 +674,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Ensure customer_id is a string and items[].qty is a string.",
+    "llm_line_strict": false,
+    "llm_line_loose": true,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nEnsure customer_id is a string and items[].qty is a string.\n\n"
    },
    {
@@ -519,6 +687,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Correct the parameter types in the request body.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
    },
    {
@@ -528,6 +700,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Correct the parameter types in the request body.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
    },
    {
@@ -537,6 +713,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Correct the parameter types in the request body.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
    },
    {
@@ -546,6 +726,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Correct the parameter types in the request body.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nLast working change: 'currency' added (string) = \"IDR\"; 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
    },
    {
@@ -555,6 +739,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Correct the parameter types in the request body.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "\n\n\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
    },
    {
@@ -564,6 +752,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Correct the parameter types in the request body.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
    },
    {
@@ -573,6 +765,10 @@
     "strict": true,
     "loose": true,
     "kind_before_field": true,
+    "llm_line": "Correct the parameter types in the request body.",
+    "llm_line_strict": false,
+    "llm_line_loose": false,
+    "llm_line_contradicts": false,
     "text": "Last working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nLast working change: 'items[].qty' is now string\nitems[].qty: string\nitems[].qty\nCorrect the parameter types in the request body.\n\n"
    }
   ]

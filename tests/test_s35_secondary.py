@@ -372,15 +372,17 @@ def test_note_correctness_stages_precision_and_c1_truth():
              {"truth": {"kind": "agent"}, "suite_op": "get_cart", "items": [{"kind": "added", "key": "y", "type": "string"}]}]
     u = unit(2000, "C2", spec=SPEC, note_events=events, final_notes=final)
     nc = M.note_correctness(with_stream(u), ("C2",), (T,))["C2"]
-    assert nc["before_update"] == {"n": 2, "names_truth": 0.0, "names_truth_loose": 0.0}
-    assert nc["after_update"] == {"n": 1, "names_truth": 1.0, "names_truth_loose": 1.0}
+    assert nc["before_update"] == {"n": 2, "names_truth": 0.0, "names_truth_loose": 0.0, "llm_line_strict": 0.0, "llm_line_loose": 0.0, "contradictions": 0}
+    assert nc["before_no_outcome"]["n"] == 2 and "before_with_outcome" not in nc
+    assert nc["after_update"] == {"n": 1, "names_truth": 1.0, "names_truth_loose": 1.0, "llm_line_strict": 0.0, "llm_line_loose": 0.0, "contradictions": 0}
     assert nc["final"]["names_truth"] == 1.0
     pr = M.note_precision(with_stream(u), ("C2",), (T,))["C2"]
     assert pr == {"items": 2, "precision_op": 0.5, "precision_own_truth": 0.5}             # agent note excluded
     c1 = unit(2000, "C1", note_events=[{"event": "create", "id": 7, "truth": tr, "text": "send client_id"}],
               final_notes=[{"id": 7, "text": "send client_id", "suite_op": "get_cart"}])
     assert M.note_correctness(with_stream(c1), ("C1",), (T,))["C1"]["final"] == \
-        {"n": 1, "names_truth": 1.0, "names_truth_loose": 1.0}
+        {"n": 1, "names_truth": 1.0, "names_truth_loose": 1.0, "llm_line_strict": 1.0, "llm_line_loose": 1.0,
+         "contradictions": 0}
 
 
 def test_precision_op_level_counts_the_other_pair_on_the_operation():
@@ -701,8 +703,9 @@ def test_note_correctness_loose_rate_differs_from_strict():
     events = [{"event": "create", "id": 1, "truth": tr, "text": "Send query as a list."}]
     c1 = unit(2000, "C1", note_events=events, final_notes=[{"id": 1, "text": "Send query as a list."}])
     r = M.note_correctness(with_stream(c1), ("C1",), (T,))["C1"]
-    assert r["before_update"] == {"n": 1, "names_truth": 0.0, "names_truth_loose": 1.0}
-    assert r["final"] == {"n": 1, "names_truth": 0.0, "names_truth_loose": 1.0}
+    L = {"llm_line_strict": 0.0, "llm_line_loose": 1.0, "contradictions": 0}
+    assert r["before_update"] == {"n": 1, "names_truth": 0.0, "names_truth_loose": 1.0, **L}
+    assert r["final"] == {"n": 1, "names_truth": 0.0, "names_truth_loose": 1.0, **L}
 
 
 def _leaves(obj, path=""):
@@ -775,3 +778,93 @@ def test_loose_matcher_is_linear_on_long_runs():
         M.names_truth("query" + " " * n, "search_products:type", loose=True)
         M.names_truth("`" * n + "query", "search_products:type", loose=True)
     assert time.time() - t0 < 2.0                      # was 17 s for 20,000 spaces (quadratic backtracking)
+
+
+
+# ------------------------------------------------------------------- D211 (dev-check second opinion M1)
+def test_note_correctness_d211_split_line_only_and_contradictions():
+    tr = {"kind": "drift", "pair_ids": ["add_comment:type"]}
+    item = [{"kind": "type", "key": "public", "type": "integer"}]
+    events = [
+        # no outcome yet; the parsed error names the truth, the LLM's line gives another kind (a contradiction)
+        {"event": "create", "truth": tr, "items": [], "line": None, "kt": {"expected": "public: integer"},
+         "reflection": "Send public as a boolean"},
+        # a merge that already carries an earlier outcome line; the LLM's line is right
+        {"event": "merge", "truth": tr, "items": item, "line": "Last working change: 'public' is now integer",
+         "reflection": "Send public as an integer"},
+        {"event": "close", "truth": tr, "items": item, "line": "Last working change: 'public' is now integer",
+         "reflection": "Correct the parameter types"},
+        {"event": "recheck", "truth": tr, "items": item}]
+    u = unit(2000, "C2", spec=SPEC, note_events=events, final_notes=[])
+    nc = M.note_correctness(with_stream(u), ("C2",), (T,))["C2"]
+    assert nc["before_no_outcome"] == {"n": 1, "names_truth": 1.0, "names_truth_loose": 1.0, "llm_line_strict": 0.0,
+                                       "llm_line_loose": 0.0, "contradictions": 1}
+    assert nc["before_with_outcome"] == {"n": 1, "names_truth": 1.0, "names_truth_loose": 1.0,
+                                         "llm_line_strict": 0.0, "llm_line_loose": 1.0, "contradictions": 0}
+    assert nc["before_update"]["n"] == 2 and nc["before_update"]["contradictions"] == 1
+    assert nc["after_update"]["llm_line_loose"] == 0.0 and nc["after_update"]["names_truth"] == 1.0
+    assert sum(v["n"] for k, v in nc.items() if k in ("before_update", "after_update")) == 3    # recheck in no stage
+
+
+def test_llm_text_and_contradicts():
+    assert M.llm_text({"reflection": "r", "line": "L", "kt": {"expected": "e"}}) == "r"
+    assert M.llm_text({"text_raw": "a1"}) == "a1" and M.llm_text({"text": "c1"}) == "c1"
+    assert M.contradicts("public is a boolean", "add_comment:type")
+    assert not M.contradicts("public is an integer", "add_comment:type")
+    assert not M.contradicts("public is not a boolean", "add_comment:type")
+    assert not M.contradicts("use client_id", "get_cart:rename")                     # type pairs only
+
+
+# ------------------------------------------------------------------- dev-check tool guards (L1, L3)
+@pytest.fixture(scope="module")
+def pilot_like(tmp_path_factory):
+    """Scripted C0/C2 units in the S3.4 pilot's layout and naming, with a matching fake S3.4 freeze record."""
+    import shutil
+    sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tests")]
+    import s35_dry_run as DR
+    from eem_acc.stage3.llm import runner as R
+    from test_s33_runner import runner
+    root = tmp_path_factory.mktemp("pilot_root")
+    us = [R.Unit("s34-B-r1", "rq1", "dev", "rq1", 1002, c, params=DR.CFG5) for c in ("C0", "C2")]
+    run = runner(root, DR.PerUnitScripted(DR.TOK, "memory"))
+    R.write_plan(root, "s34-B-r1", us, 1)
+    run.run_phase("s34-B-r1")
+    out = tmp_path_factory.mktemp("pilot")
+    frozen = {}
+    for u in us:
+        f = out / run.result_path(u).name
+        shutil.copy(run.result_path(u), f)
+        frozen[f.stem] = R.payload_sha(R.split_result(json.loads(f.read_text()))[0])
+    ev = out / "s34_evidence.json"
+    ev.write_text(json.dumps({"freeze": {"payload_sha256": frozen}}))
+    return out, ev
+
+
+def test_dev_check_identity_and_standin_guard(pilot_like, monkeypatch):
+    import s35_dev_check as DC
+    folder, ev = pilot_like
+    monkeypatch.setattr(DC, "S34_EVIDENCE", ev)
+    out = DC.main(folder)
+    assert all(v["stored_ok"] and v["s34_freeze_ok"] for v in out["payload_identity"].values())
+    assert len(out["payload_identity"]) == 2 and "llm_line_loose" in out["d209_pilot_check"]["counts"]
+
+
+def test_dev_check_refuses_a_payload_s34_did_not_accept(pilot_like, monkeypatch, tmp_path):
+    import s35_dev_check as DC
+    folder, ev = pilot_like
+    bad = json.loads(ev.read_text())
+    k = next(iter(bad["freeze"]["payload_sha256"]))
+    bad["freeze"]["payload_sha256"][k] = "0" * 64
+    (tmp_path / "ev.json").write_text(json.dumps(bad))
+    monkeypatch.setattr(DC, "S34_EVIDENCE", tmp_path / "ev.json")
+    with pytest.raises(SystemExit):
+        DC.main(folder)
+
+
+def test_dev_check_guard_catches_a_leaked_standin(pilot_like, monkeypatch):
+    import s35_dev_check as DC
+    folder, ev = pilot_like
+    monkeypatch.setattr(DC, "S34_EVIDENCE", ev)
+    monkeypatch.setattr(DC.S, "cost_per_solved", lambda us, conds, ph: {"C1": {}})
+    with pytest.raises(AssertionError):
+        DC.main(folder)

@@ -25,12 +25,24 @@ from eem_acc.stage3.llm import runner as R                                      
 PHASE = "s34-B-r1"
 
 
-def load(folder: Path) -> list[D.UnitData]:
-    out = []
+S34_EVIDENCE = ROOT / "docs" / "evidence" / "s34_chain_2026-11-27.json"
+
+
+def load(folder: Path) -> tuple[list[D.UnitData], dict]:
+    """The pilot units, and their identity (dev-check second opinion L1): each payload's recomputed sha256 must equal
+    its stored `payload_sha256` and S3.4's freeze record (`/freeze/payload_sha256`), so these are the payloads S3.4
+    accepted, not only payloads whose streams rebuild."""
+    frozen = json.loads(S34_EVIDENCE.read_text())["freeze"]["payload_sha256"]
+    out, ident = [], {}
     for f in sorted(folder.glob(f"{PHASE}-rq1-s*-C[02]-*.json")):
         payload, meta = R.split_result(json.loads(f.read_text()))
+        got = R.payload_sha(payload)
+        ident[f.stem] = {"recomputed": got, "stored_ok": got == meta.get("payload_sha256"),
+                         "s34_freeze_ok": got == frozen.get(f.stem)}
+        if not (ident[f.stem]["stored_ok"] and ident[f.stem]["s34_freeze_ok"]):
+            raise SystemExit(f"{f.name}: payload is not the one S3.4 accepted ({ident[f.stem]})")
         out.append(D.from_result({**payload, "run": meta}))
-    return out
+    return out, ident
 
 
 def with_standins(units: list[D.UnitData]) -> list[D.UnitData]:
@@ -55,7 +67,8 @@ def c2_minus_c0(units):
 
 def pilot_check(units) -> dict:
     """D209: strict vs loose on every type-drift note of C2, plus the stated limits, with the texts for reading."""
-    rows, counts = [], {"type_notes": 0, "strict": 0, "loose": 0, "kind_before_field": 0}
+    rows, counts = [], {"type_notes": 0, "strict": 0, "loose": 0, "kind_before_field": 0,
+                        "llm_line_strict": 0, "llm_line_loose": 0, "llm_line_contradictions": 0}
     for u in units:
         if u.condition != "C2":                       # the real C2 units only (stand-ins are C3)
             continue
@@ -75,17 +88,25 @@ def pilot_check(units) -> dict:
                 counts["strict"] += strict
                 counts["loose"] += loose
                 counts["kind_before_field"] += kfirst and not loose
+                lt = M.llm_text(e)                    # D211: the LLM's own line only
+                ls, ll, lc = M.names_truth(lt, pid), M.names_truth(lt, pid, loose=True), M.contradicts(lt, pid)
+                counts["llm_line_strict"] += ls
+                counts["llm_line_loose"] += ll
+                counts["llm_line_contradictions"] += lc
                 rows.append({"unit": f"{u.seed}-{u.condition}", "event": e.get("event", "final"), "pair": pid,
-                             "strict": strict, "loose": loose, "kind_before_field": kfirst, "text": text[:400]})
+                             "strict": strict, "loose": loose, "kind_before_field": kfirst,
+                             "llm_line": lt[:300], "llm_line_strict": ls, "llm_line_loose": ll,
+                             "llm_line_contradicts": lc, "text": text[:400]})
     return {"counts": counts, "rows": rows}
 
 
 def main(folder: Path) -> dict:
-    real = load(folder)
+    real, identity = load(folder)
     if not real:
         raise SystemExit(f"no {PHASE} C0/C2 unit files in {folder}")
     us = with_standins(real)
-    return {"what": "S3.5 dev-data checks on the S3.4 pilot (dev data, results already known)",
+    out = {"what": "S3.5 dev-data checks on the S3.4 pilot (dev data, results already known)",
+            "payload_identity": identity,
             "units": [f"{u.seed}-{u.condition}" for u in real],
             "standins": "C1 = copy of C0, C3 = copy of C2 (population rule only; never reported)",
             "c2_minus_c0": c2_minus_c0(us),
@@ -98,6 +119,10 @@ def main(folder: Path) -> dict:
                           "note_precision": M.note_precision(us, ("C2",), (PHASE,)),
                           "retrieval_recall": M.retrieval_recall(us, ("C2",), (PHASE,))},
             "d209_pilot_check": pilot_check(us)}
+    # L3: the stand-ins (C1 = C0, C3 = C2) only satisfy the population rule; nothing about them may be reported
+    text = json.dumps(out, default=str)
+    assert not re.search(r'"C[13]"|"C[13]\+|-C[13]"', text), "a stand-in C1/C3 reached the output"
+    return out
 
 
 if __name__ == "__main__":

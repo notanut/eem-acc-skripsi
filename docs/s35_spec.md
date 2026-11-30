@@ -60,6 +60,7 @@ against `docs/evidence/s34_chain_2026-11-27.json`:
 | D208 | (2026-11-28, Part 1 second opinion M4) When the mixed model may be quoted | frozen now: only if the MAP fit converged with no warning, the largest VB-MAP gap is at most 0.5 logits, and every condition's success is in (0.02, 0.98); otherwise Chapter IV reports GEE alone and says why (`secondary.quotable`) |
 | D209 | (2026-11-28, Part 1 second opinion M3) Type-drift matching | both reported: strict (`field: kind`, `'field' is now kind`) and loose (field and kind within 4 words in one clause, e.g. "query must be a list"); the loose rule is checked on the S3.4 pilot notes before the freeze |
 | D210 | (2026-11-28, Part 1 second opinion L1) What the D190 hash covers | the scipy-free part of `primary.json` only (exact values: p-values, counts, flags, rejections, levels, adjusted p; and deterministic numpy floats: the E2/E4 differences and means, the interaction means); the scipy-derived t intervals and MDDs are compared at a relative tolerance of 1e-8, recorded file against the unrounded recomputation (`report.primary_hash`, `report.float_mismatches`) |
+| D211 | (2026-11-30, dev-check second opinion M1) How note correctness is reported | three additions, on top of the whole-note rate (now described as "the note as shown names the truth"): (1) "before the outcome update" split into `before_no_outcome` and `before_with_outcome` (a merge keeps earlier outcome lines); (2) at every stage, strict and loose rates on the LLM's own text alone (EEM's instruction line, A1's raw text, C1/F's reflection), which is the like-for-like comparison with C1/F; (3) a count of contradictions: the LLM's text gives the truth's field another kind |
 | D193 | (2026-11-28, second opinion M1) Tier 1 (R, AN, A2, SP: "reduced but never dropped") | its projected cost is reserved during T: T's budget check counts it as already spent, so a shortfall pauses while still blind |
 
 **[delegated]** (r2 applies the review's changes):
@@ -314,17 +315,32 @@ These are computed from fields the loop already writes; no loop change is planne
      - The numbers match S3.4's own record: C0 solved 38 of 100 tasks (S3.4 accepted 0.380). C2 solved 28 of 100,
        so on this dev pilot C2 - C0 = -0.10 per stream. This is dev data, already known from S3.4; it is not a
        test result.
-     - Every secondary and mechanism function that applies to C0/C2 ran on real LLM payloads:
-       - note correctness: 0.30 before the outcome update, 1.00 after, 0.73 final;
-       - precision: 0.97 at operation level, 0.76 against the note's own truth;
-       - retrieval recall: 0.60;
-       - repeat-exposure drift error rate: 0.97 for C0, 0.83 for C2.
+     - **Payload identity (second opinion L1):** each payload's recomputed sha256 equals its stored one and S3.4's
+       freeze record, so these are the payloads S3.4 accepted. The tool refuses any other.
+     - Every secondary and mechanism function that applies to C0/C2 ran on real LLM payloads. Note correctness by
+       stage (D211; L2's wording):
+
+       | C2 notes | n | Note as shown | LLM's line, strict / loose | Contradictions |
+       |---|---|---|---|---|
+       | Before the update, no outcome line yet | 368 | 0.11 | 0.05 / 0.06 | 0 |
+       | Before the update, carrying an earlier outcome line | 96 | 1.00 | 0.31 / 0.32 | 2 |
+       | After the update (close) | 69 | 1.00 | 0.46 / 0.49 | 2 |
+       | Final notes | 41 | 0.73 | 0.34 / 0.37 | 1 |
+
+       - The 1.00 after the update records the working change: a note is closed only after a working call, and its
+         outcome line is that call's difference. It mostly measures the outcome difference, not the LLM.
+       - The rate before any outcome information is 0.11, not the 0.30 of the two before-update groups together.
+       - `mark` and `recheck` events (a later success pruning a note marked as possibly outdated) count in no stage.
+       - Precision: 0.97 at operation level, 0.76 against the note's own truth.
+       - Retrieval recall: 0.60.
+       - Repeat-exposure drift error rate: 0.97 for C0, 0.83 for C2.
      - **D209 pilot check:** 29 type-drift notes (all C2, on `create_order:type` and `add_comment:type`).
-       - 24 name their truth under both rules. The loose rule adds none, and no note puts the kind before the field.
-       - The 5 misses are one wrong note in 5 snapshots ("Provide the correct ticket ID format next time" for the
-         0/1 `public` field), so missing them is correct.
-       - **Limit:** the pilot has only C2, whose notes carry structured k_t. The loose rule is therefore untried on
-         the free-text arms (A1, C1, F); they first run in the test phase. Both rates are reported there (D209).
+       - On the note as shown, 24 name their truth under both rules. The loose rule adds none, and no note puts the
+         kind before the field. The 5 misses are one wrong note in 5 snapshots, so missing them is correct.
+       - **On the LLM's own line, the loose rule is exercised on real free text (second opinion Q2):** strict 0,
+         loose 7. All 7 loose matches are correct ("items[].qty is a string"), and the 22 non-matches are correct
+         too (a wrong type, another field, or vague). 7 lines contradict the truth ("public is a boolean").
+     - **Stand-ins (L3):** the tool asserts that no output names C1 or C3.
    - **Seeds:** the dry run's SP seeds 3050-3054 come from the SP test range; they are declared and retired (D207).
 4. **Environment:**
    - Nothing is installed on Colab for the analysis. The primary part uses numpy and scipy, which the session
@@ -986,6 +1002,25 @@ index.
   - It reads the 10 C0/C2 files of `s34-B-r1`. It was tested on scripted files in the same layout and naming.
   - The frozen code compares C0-C3 over complete streams, so it adds stand-in C1/C3 units (copies of C0 and C2).
     Nothing computed for them is reported.
+
+## 29. The user's second opinion on the dev-data checks (2026-11-30): 0 High, 1 Medium, 3 Low; applied
+
+- **Reproduction and hand check:**
+  - The reviewer reproduced the evidence file exactly.
+  - It confirmed each payload's identity against S3.4's freeze record.
+  - It hand-checked seed 1003 from the raw JSON: solved counts, the API-call difference, LLM calls and tokens per
+    solved task, recall, and the event counts.
+  - The dev numbers are internally consistent with S3.4's: LLM calls 964 and 1,658; 106 documentation reads for
+    C0; the exact p-values 31/32, 7/8 and 1/4.
+- **M1:** D211, the user's decision. Note correctness mostly measured text the LLM did not write, and "before the
+  update" mixed notes with and without an earlier outcome. Now three additions (section 2), and section 9.3 reports
+  the split.
+- **L1:** the payload-identity check is in the tool.
+- **L2:** section 9.3's wording.
+- **L3:** the stand-in guard. Tests were added for the identity refusal and for a leaked stand-in.
+- **Nits, not applied (none occurred in the pilot):** "list-of-strings", non-breaking spaces, "No: query is a
+  list", "without". They are recorded as limits of the loose rule.
+- **Q2:** the reviewer recommends freezing D209 as is. The loose rule was exercised on the LLM's line (above).
 
 ## References
 

@@ -200,38 +200,80 @@ def repeat_exposure(units: list[UnitData], conditions, phases=("s35-T", "s35-S")
     return out
 
 
+ALL_KIND_WORDS = ("string", "integer", "number", "boolean", "list", "array", "object", "decimal", "digits", "int01",
+                  "array_str", "float", "bool", "int")
+
+
+def llm_text(note: dict) -> str:
+    """The part of a note the LLM wrote (D211): EEM's instruction line (`reflection`), A1's raw text (`text_raw`), or
+    C1/F's reflection (`text`). Not the parsed error (k_t) nor the recorded working change (`line`, items)."""
+    return "\n".join(x for x in (note.get("reflection"), note.get("text_raw"), note.get("text")) if x)
+
+
+def contradicts(text: str, pid: str) -> bool:
+    """D211: the LLM's text gives a type pair's field a different kind ("public is a boolean" when it is now an
+    integer). Only type pairs; uses the loose rule with the other kind words."""
+    p = _pair(pid)
+    if p.type != "type":
+        return False
+    own = {w.lower() for w in kind_words(p.new_kind)}
+    others = [w for w in ALL_KIND_WORDS if w not in own]
+    return _loose_type(text, _last(p.path), others)
+
+
+def _stage(e: dict) -> str | None:
+    """D211: before the outcome update, split by whether the snapshot already carries an earlier outcome line (a
+    merge keeps the items of earlier closes, memory.py); after the update (close). `mark` and `recheck` events (a
+    later success pruning a note marked as possibly outdated) count in no stage."""
+    ev = e.get("event")
+    if ev == "close":
+        return "after_update"
+    if ev in ("create", "merge"):
+        return "before_with_outcome" if e.get("line") or e.get("items") else "before_no_outcome"
+    return None
+
+
 def note_correctness(units: list[UnitData], conditions, phases=("s35-T", "s35-S")) -> dict:
-    """Share of drift-caused notes that name their ground truth: before the outcome update (create/merge snapshots),
-    after it (close snapshots) and at the end (final_notes). C1/F (reflections) are reported separately; their final
-    state has no `truth`, so it is taken from their create events by id (code review L2)."""
+    """Share of drift-caused notes that name their ground truth, per stage (D211):
+    `before_no_outcome` (create/merge, no outcome line yet), `before_with_outcome` (create/merge already carrying an
+    earlier outcome line), `before_update` (the two together), `after_update` (close) and `final` (final notes).
+    Per stage: `names_truth` / `names_truth_loose` on the note as shown (its parsed error, recorded working change
+    and the LLM's line); `llm_line_strict` / `llm_line_loose` on the LLM's own text only; `contradictions`, notes whose
+    LLM text gives the truth's field another kind. C1/F are scored on their reflection only (it is all they have), so
+    their whole-note and line-only rates coincide and they compare with EEM's line-only rate. C1/F's final state has
+    no `truth`; it is taken from their create events by id (code review L2)."""
     out = {}
     for c in conditions:
-        acc = defaultdict(lambda: [0, 0])
-        loose_acc = defaultdict(lambda: [0, 0])
+        acc = defaultdict(lambda: defaultdict(int))
         for u in _units(units, c, phases):
             created = {e.get("id"): e.get("truth") for e in u.raw.get("note_events", []) if e.get("event") == "create"}
-            for e in u.raw.get("note_events", []):
-                stage = {"create": "before_update", "merge": "before_update", "close": "after_update"}.get(e.get("event"))
-                if stage is None:
-                    continue
-                v = note_names_truth(e)
-                if v is not None:
-                    acc[stage][0] += v
-                    acc[stage][1] += 1
-                    loose_acc[stage][0] += note_names_truth(e, loose=True)
-                    loose_acc[stage][1] += 1
+            items = [( _stage(e), e) for e in u.raw.get("note_events", [])]
             for nt in u.raw.get("final_notes", []):
                 if "truth" not in nt and nt.get("id") in created:
                     nt = {**nt, "truth": created[nt["id"]]}
-                v = note_names_truth(nt)
-                if v is not None:
-                    acc["final"][0] += v
-                    acc["final"][1] += 1
-                    loose_acc["final"][0] += note_names_truth(nt, loose=True)
-                    loose_acc["final"][1] += 1
+                items.append(("final", nt))
+            for stage, e in items:
+                if stage is None:
+                    continue
+                v = note_names_truth(e)
+                if v is None:
+                    continue
+                pids = (e.get("truth") or {}).get("pair_ids", [])
+                lt = llm_text(e)
+                stages = (stage, "before_update") if stage.startswith("before_") else (stage,)
+                for st in stages:
+                    a = acc[st]
+                    a["n"] += 1
+                    a["whole"] += v
+                    a["whole_loose"] += note_names_truth(e, loose=True)
+                    a["line"] += all(names_truth(lt, pid) for pid in pids)
+                    a["line_loose"] += all(names_truth(lt, pid, loose=True) for pid in pids)
+                    a["contra"] += any(contradicts(lt, pid) for pid in pids)
         out[c] = {"kind": "reflection" if c in REFLECTION_CONDITIONS else "note",
-                  **{k: {"n": v[1], "names_truth": v[0] / v[1], "names_truth_loose": loose_acc[k][0] / v[1]}
-                     for k, v in sorted(acc.items())}}
+                  **{k: {"n": a["n"], "names_truth": a["whole"] / a["n"], "names_truth_loose": a["whole_loose"] / a["n"],
+                         "llm_line_strict": a["line"] / a["n"], "llm_line_loose": a["line_loose"] / a["n"],
+                         "contradictions": a["contra"]}
+                     for k, a in sorted(acc.items())}}
     return out
 
 
