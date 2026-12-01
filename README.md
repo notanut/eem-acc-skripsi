@@ -8,3 +8,6 @@ Code for the thesis paper *"Learning from API Execution Experience: Self-Reflect
 Work runs in Google Colab; heavy outputs (checkpoints, logs, results, figures, datasets) go to Google Drive, never to this repo.
 
 See [`HANDOFF.md`](HANDOFF.md) for current status, decisions, and how to run things.
+
+**New here?** Read the bilingual study guide, from basics to the advanced machinery:
+[`docs/study-guide/`](docs/study-guide/README.md) (English and Bahasa Indonesia).

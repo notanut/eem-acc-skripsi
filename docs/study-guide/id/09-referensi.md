@@ -1,0 +1,208 @@
+# 09. Referensi: peta repo, cara menjalankan, latihan, glosarium, FAQ
+
+> Level: referensi. Buka bab ini saat membaca kode.
+
+## 1. Peta modul
+
+Setiap modul Python di `src/eem_acc/` (file `__init__.py` hanya meng-ekspor ulang). `tests/test_study_guide.py`
+mengecek bahwa bagian ini memuat setiap modul, notebook, tool, dan skrip eksperimen dengan path lengkapnya, dalam kedua
+bahasa.
+
+### Dasar bersama dan RQ2 (Stage 1-2)
+
+| Modul | Fungsinya | Bab |
+|-------|-----------|-----|
+| `src/eem_acc/status.py` | himpunan status: `OVERLOAD`, `RETRYABLE`, `LATENCY_SAMPLE`, `CLIENT_TIMEOUT` | 02 |
+| `src/eem_acc/keyed.py` | undian acak ber-kunci yang tidak bergantung urutan (common random numbers) | 02 |
+| `src/eem_acc/env/vtime.py` | event loop asyncio waktu virtual, `run_virtual` | 02 |
+| `src/eem_acc/env/server.py` | server tiruan: token bucket (429), hard cap (503), latensi bergantung beban, capacity event | 04 |
+| `src/eem_acc/acc/controller.py` | ACC: update window AIMD, flag ablasi, bisa di-checkpoint | 03 |
+| `src/eem_acc/agent/gateway.py` | `SlotPool`, `Gateway` (window + retry + timeout), `TokenBucketPacer` | 03 |
+| `src/eem_acc/agent/scripted.py` | agen terskrip, mode horizon, sumber burst open-loop | 04 |
+| `src/eem_acc/sim.py` | `Scenario`, `run_scenario`, `SIM_VERSION` | 04 |
+| `src/eem_acc/scenarios.py` | desain RQ2 yang dibekukan: rezim, skenario, grid, seed, batasan | 04 |
+| `src/eem_acc/metrics.py` | goodput, pelanggaran SLO, laju overload, J, jendela event, waktu pemulihan | 04 |
+| `src/eem_acc/analysis.py` | seleksi dev, matriks robustness, sign-flip, TOST, Holm, perbandingan utama | 04, 08 |
+| `src/eem_acc/rq2_report.py` | tabel Bab IV untuk RQ2 | 04 |
+| `src/eem_acc/rq2_figures.py` | gambar Bab IV untuk RQ2 | 04 |
+| `src/eem_acc/viz.py` | ilustrasi ACC live dan gambar progres untuk notebook | 04 |
+| `src/eem_acc/monitor.py` | snapshot progres fase RQ2 yang sedang berjalan | 04 |
+| `src/eem_acc/utils/seed.py` | memberi seed ke semua RNG | 02 |
+| `src/eem_acc/utils/atomic.py` | penulisan file atomik (file sementara + rename) | 02 |
+| `src/eem_acc/utils/checkpoint.py` | checkpoint ber-checksum, rotasi, state RNG | 02 |
+| `src/eem_acc/utils/results.py` | satu JSON per unit, atomik | 02 |
+| `src/eem_acc/utils/runner.py` | `run_resumable`: resume, penjaga konfigurasi yang tidak cocok | 02 |
+| `src/eem_acc/utils/progress.py` | log progres dengan ETA | 02 |
+| `src/eem_acc/utils/paths.py` | struktur folder Drive | 02 |
+
+### Stage 3: API suite (S3.1)
+
+| Modul | Fungsinya | Bab |
+|-------|-----------|-----|
+| `src/eem_acc/stage3/apisuite/ops.py` | 16 operasi: skema terdokumentasi, handler, aturan bisnis | 06 |
+| `src/eem_acc/stage3/apisuite/schema.py` | spesifikasi field dan validator ketat gaya pydantic | 06 |
+| `src/eem_acc/stage3/apisuite/errors.py` | body error dalam gaya informative dan terse | 06 |
+| `src/eem_acc/stage3/apisuite/docs.py` | render dokumentasi teks biasa | 06 |
+| `src/eem_acc/stage3/apisuite/drift.py` | katalog drift (pair), view skema terkini, kanonikalisasi, pool dev/uji | 06 |
+| `src/eem_acc/stage3/apisuite/world.py` | state world di memori, id deterministik | 06 |
+| `src/eem_acc/stage3/apisuite/templates.py` | 31 template tugas: sampling, solusi referensi, sub-goal | 06 |
+| `src/eem_acc/stage3/apisuite/streams.py` | sampler stream: set drift, gaya error, penempatan, rentang seed | 06 |
+| `src/eem_acc/stage3/apisuite/suite.py` | `ApiSuite.execute`: route -> validasi -> cek silent -> bisnis -> eksekusi | 06 |
+| `src/eem_acc/stage3/apisuite/oracle.py` | solver oracle / docs-only / naive, `min_calls`, `check` | 06 |
+| `src/eem_acc/stage3/apisuite/leakcheck.py` | diff "Last working change" dan cek ulang item | 05 |
+
+### Stage 3: agen dan EEM (S3.2)
+
+| Modul | Fungsinya | Bab |
+|-------|-----------|-----|
+| `src/eem_acc/stage3/agent/loop.py` | Algorithm 1, unit RQ1, ringkasan tugas | 06 |
+| `src/eem_acc/stage3/agent/memory.py` | semua kondisi memori; `EEMStore` merge/link/retrieve/outcome update | 05 |
+| `src/eem_acc/stage3/agent/parser.py` | parser k_t deterministik | 05 |
+| `src/eem_acc/stage3/agent/prompts.py` | teks prompt, wording docs W1-W4, format observasi | 06 |
+| `src/eem_acc/stage3/agent/scrub.py` | scrub nilai tugas sebelum disimpan | 05 |
+| `src/eem_acc/stage3/agent/backend.py` | protokol backend, `t_llm`, tokenizer stub, embedder bag-of-words, cosine | 06 |
+| `src/eem_acc/stage3/agent/scripted.py` | pengganti LLM berbasis aturan di CPU | 06 |
+| `src/eem_acc/stage3/rq3.py` | wiring RQ3: server semantik, gateway bertag, agen LLM + agen latar | 06 |
+| `src/eem_acc/stage3/feasibility.py` | kelayakan S3.0: `parse_action`, fit waktu, toko contoh mini | 06, 07 |
+
+### Stage 3: platform LLM (S3.3)
+
+| Modul | Fungsinya | Bab |
+|-------|-----------|-----|
+| `src/eem_acc/stage3/llm/llama_backend.py` | backend llama.cpp, tokenizer Qwen, KV baru tiap panggilan | 07 |
+| `src/eem_acc/stage3/llm/embed.py` | embedder MiniLM di CPU, jalur kode dipin | 07 |
+| `src/eem_acc/stage3/llm/embed_setup.py` | instal/pin library embedder di Colab | 07 |
+| `src/eem_acc/stage3/llm/cache.py` | replay cache per unit, replay ketat | 07 |
+| `src/eem_acc/stage3/llm/canary.py` | canary determinisme, epoch platform | 07 |
+| `src/eem_acc/stage3/llm/runner.py` | runner unit: plan, resume, kegagalan, lease, claim, verify_replay | 07 |
+| `src/eem_acc/stage3/llm/ledger.py` | ledger anggaran GPU-jam | 07 |
+| `src/eem_acc/stage3/llm/audit.py` | audit scrub atas catatan yang tersimpan | 07 |
+| `src/eem_acc/stage3/llm/fsio.py` | helper file yang aman dari crash (durable) untuk Drive | 07 |
+| `src/eem_acc/stage3/llm/t4.py` | pengecekan T4 S3.3b: verifikasi, kill, benchmark | 07 |
+| `src/eem_acc/stage3/llm/unit_worker.py` | proses worker untuk benchmark dua proses | 07 |
+
+### Stage 3: rantai dan analisis (S3.4, S3.5)
+
+| Modul | Fungsinya | Bab |
+|-------|-----------|-----|
+| `src/eem_acc/stage3/s34.py` | rantai pilot S3.4: aturan, gate, freeze, seleksi, state machine | 08 |
+| `src/eem_acc/stage3/s34_platform.py` | callback rantai pada runner sungguhan (platform Colab) | 08 |
+| `src/eem_acc/stage3/s35.py` | rantai uji S3.5 yang di-blind (`TestChain`, `TestPlatform`) | 08 |
+| `src/eem_acc/stage3/analysis/data.py` | data unit ternormalisasi, pemasangan, kelengkapan | 08 |
+| `src/eem_acc/stage3/analysis/stats.py` | uji sign-flip, interval t, MDD, bootstrap | 08 |
+| `src/eem_acc/stage3/analysis/graphical.py` | prosedur grafis Bretz dkk. (2009), adjusted p | 08 |
+| `src/eem_acc/stage3/analysis/endpoints.py` | hipotesis utama RQ1 dan RQ3 | 08 |
+| `src/eem_acc/stage3/analysis/secondary.py` | analisis sekunder, mixed model | 08 |
+| `src/eem_acc/stage3/analysis/descriptive.py` | lengan deskriptif, SP, tambahan RQ3 | 08 |
+| `src/eem_acc/stage3/analysis/mechanism.py` | kebenaran/presisi catatan, recall retrieval | 08 |
+| `src/eem_acc/stage3/analysis/report.py` | `primary.json`, hash kanonik, pin | 08 |
+
+### Notebook, tool, eksperimen, konfigurasi
+
+| Path | Fungsi |
+|------|--------|
+| `notebooks/00_setup.ipynb` | setup Colab |
+| `notebooks/01_rq2.ipynb` | runner RQ2 |
+| `notebooks/02_live.ipynb` | RQ2 dengan tampilan live |
+| `notebooks/03_s30_feasibility.ipynb` | kelayakan S3.0 |
+| `notebooks/04_stage3.ipynb` | pengecekan S3.3b |
+| `notebooks/05_s34.ipynb` | rantai pilot S3.4 |
+| `notebooks/06_s35.ipynb` | rantai uji S3.5 |
+| `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py` | generator notebook |
+| `tools/build_section3_docx.py` | .docx Section III dari markdown |
+| `tools/fetch_test_models.py` | fixture GGUF kecil untuk test CPU |
+| `tools/make_s31_evidence.py` | file bukti S3.1 |
+| `tools/mutation_check.py` | membatalkan tiap perbaikan hasil review dan mengecek test menangkapnya |
+| `tools/s35_dry_run.py`, `tools/s35_dev_check.py` | dry run analisis S3.5 |
+| `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | run RQ2 dan analisis Bab IV |
+| `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
+| `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |
+| `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | prompt canary, pin library |
+
+## 2. Cara menjalankan
+
+```bash
+git clone https://github.com/notanut/eem-acc-skripsi && cd eem-acc-skripsi
+pip install -r requirements.txt -e .
+pytest -q                                   # suite cepat (test GPU/LLM/Drive/Colab/notebook dikecualikan)
+PYTHONPATH=src python experiments/run_rq2.py --phase dev --root /tmp/rq2   # bisa dilanjutkan; lalu select, test
+```
+
+Colab: buka notebook dari GitHub dengan link yang dipin ke commit, jalankan sel dari atas ke bawah; output berat masuk ke
+`MyDrive/Skripsi/`. Notebook LLM butuh runtime T4.
+
+## 3. Latihan (mudah -> sulit)
+
+1. **ACC dengan tangan.** Pakai tabel di bab 03, hitung W setelah interval dengan F = 0,5 dari W = 40 (beta = 0.25).
+   Cek dengan `next_window`. (Jawaban: floor(40 x 0,875) = 35.)
+2. **Tanpa window.** Jalankan potongan kode bab 04 untuk `RATE-steady` dengan M = 96. Status mana yang dominan, 429 atau
+   503? Kenapa?
+3. **Ablasi.** Buat `S.acc_method(**fz, use_latency_branch=False)` untuk CAP-steady M = 32 dan bandingkan pelanggaran
+   SLO-nya dengan ACC lengkap.
+4. **Drift.** `sample_stream(1000, 'dev')['drift_schedule']`: sebutkan operasi mana yang drift dan jenisnya.
+5. **EEM dengan tangan.** Panggil `leakcheck.last_working_change` dengan trigger yang mengirim `amount` dan sukses yang
+   mengirim `total`. Kenapa nilainya tidak muncul di baris?
+6. **Kondisi.** Jalankan `run_rq1_unit` untuk C0 dan C2 pada stream 1000 dengan `ScriptedBackend` (lihat
+   `tests/test_s32_e2e.py`) dan bandingkan jumlah panggilan API. Ingat: ini cek plumbing, bukan bukti.
+7. **Statistik.** Hitung p sign-flip satu sisi untuk d = (1, 2, 0, 3, -1) dengan mendaftar 16 pola yang tidak seri.
+   (Jawaban: jumlah teramati 5; hanya jumlah 7, 5, 5 yang mencapainya, jadi p = 3/16 = 0,1875.)
+8. **Graf.** Di graf RQ1, misalkan NI1 dan NI3 ditolak. Berapa level lokal S1 sekarang?
+   (Jawaban: NI1 meneruskan seluruh 1/4-nya ke S1, jadi 0,025/4 = 0,00625; bobot NI3 pergi ke S3.)
+9. **Baca sebuah keputusan.** Pilih D47 di `HANDOFF.md` dan jelaskan ke teman kenapa itu soal validitas, bukan
+   kecepatan.
+
+## 4. Glosarium
+
+| Istilah | Arti |
+|---------|------|
+| AIMD | additive increase, multiplicative decrease (naik aditif, turun multiplikatif) |
+| ACC | Adaptive Concurrency Controller (window W) |
+| EEM | Execution Experience Memory (catatan dari error) |
+| k_t | tuple error hasil parse (API_Name, Schema_Expected, Schema_Received, Error_Type) |
+| note / catatan | k_t + refleksi + embedding + item outcome |
+| baris outcome | "Last working change: ...", diff deterministik antara argumen gagal dan argumen sukses |
+| drift pair | satu perubahan skema konkret pada satu operasi |
+| stream | rangkaian 20 tugas di bawah satu set drift (unit RQ1 = satu kondisi pada satu stream) |
+| unit | hasil terkecil: satu kondisi x satu stream (RQ1) atau satu sel x satu seed (RQ3) |
+| sel terbebani (loaded cell) | (skenario, M) RQ2 yang beban tawarannya minimal 1,2 x kapasitas atau rate limit |
+| goodput | panggilan sukses per detik |
+| pelanggaran SLO | porsi 200/timeout yang lebih lambat dari 0,45 detik |
+| laju overload (throttle) | porsi attempt yang berstatus 429/503/504/timeout |
+| dev / test | seed untuk tuning vs seed untuk laporan |
+| freeze | mengunci pilihan (konfigurasi, suite, analisis) sebelum data uji ada |
+| epoch | state platform yang dikenali dari output canary |
+| replay | menjalankan ulang unit dari cache output LLM-nya |
+| re-pin / adopsi | memindahkan kampanye ke commit baru dan mempertahankan unit yang replay-nya identik |
+| NI | non-inferiority (tidak lebih buruk lebih dari satu tugas per stream) |
+| TOST | two one-sided tests (kesetaraan) |
+| blinding | menyembunyikan hasil per kondisi selama fase uji berjalan |
+
+## 5. FAQ
+
+**Apakah EEM sudah terbukti berhasil?** Belum. Hasil uji RQ1/RQ3 belum ada (2026-12-01). Di data dev, keenam
+konfigurasi EEM berada dalam satu tugas per stream satu sama lain, dan di pilot (parameter EEM default, stream dev) C2
+menyelesaikan 28/100 tugas vs C0 38/100 (`HANDOFF.md`, 2026-11-28). Itu data dev dan dicatat terbuka. Fase uji yang akan
+memutuskan, dan hasilnya akan dilaporkan apa pun itu.
+
+**Kenapa prosesnya banyak sekali (review, keputusan, freeze)?** Karena aturan pemilik skripsi mewajibkannya (HANDOFF
+bagian 2) dan karena eksperimen LLM punya banyak derajat kebebasan tersembunyi. Proses inilah yang membuat angkanya
+bisa dipercaya.
+
+**Kenapa tidak memakai API berbayar seperti GPT-4?** Biaya (anggaran nol) dan reprodusibilitas (model lokal dengan build
+tetap bisa di-replay; model yang di-host pihak lain bisa berubah diam-diam).
+
+**Kenapa API sintetis?** Supaya ground truth setiap error diketahui (drift vs kesalahan agen) dan supaya drift serta
+beban bisa dikendalikan. Paper menyatakan ini sebagai keterbatasan (drift-nya lebih padat daripada di API nyata).
+
+**Mulai baca kode dari mana?** `acc/controller.py` (128 baris) -> `agent/gateway.py` -> `stage3/agent/memory.py`
+(`EEMStore`) -> `stage3/agent/loop.py` (`run_task`).
+
+## 6. Keputusan yang sebaiknya diketahui lebih dulu
+
+D2/D9 (Qwen lokal di T4), D12 (L_target), D15/D20 (aturan seleksi), D21 (horizon, timeout), D22 (kappa), D38 (504),
+D40 (tanpa FastAPI, tanpa StableToolBench), D42 (kondisi), D43 (statistik), D46 (decoding bebas + fallback), D47 (KV cache
+baru), D52 (anggaran 60 GPU-jam), D59 (margin NI), D63/D64 (selang-seling, blinding), D39/D86 (pool drift terpisah dan seimbang), D98
+(query retrieval), D112/D113 (anggaran catatan, merge mempertahankan item), D123 (trigger per penulis), D192 (tidak ada
+keputusan yang bergantung hasil setelah unblinding).
+
+Kembali ke [indeks](../README.md).
