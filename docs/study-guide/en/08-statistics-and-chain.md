@@ -114,7 +114,10 @@ identically under the new code); a `Z` pause whenever frozen behaviour code chan
        in a row ends S after the current tier (D201);
      - a code fix after AP must name what it fixes (`REPIN_FOR`), may not touch the analysis, protocol data or chain
        code (D203), and every finished unit must still replay identically (D197); otherwise it is refused and
-       reverted;
+       reverted. A revert re-runs nothing: a finished unit that does not replay at the revert commit is kept and
+       exported as `kept_unverified` (D226);
+     - a "stall" (a session that cannot start any unit, e.g. a broken install) is recorded by the chain (`ST`); only
+       then may an environment-only fix name a stall (D227), so nobody can end S at will after seeing results;
    - **G** the end: the S export and the GPU-hours used.
 3. **Blinding** (D64, D189): while T and S run, the live view and bundles show only progress, budget, epoch and canary
    status, never success by condition. No interim analysis. Early stop only by budget accounting (D179).

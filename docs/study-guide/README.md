@@ -37,6 +37,7 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 |----------------|---------------------------------------------|--------------------|
 | 2026-12-01 | `6fafd2d` (S3.5 freeze released, test phase not yet run) | First version, chapters 01-09 / Versi pertama, bab 01-09 |
 | 2026-12-03 | the S-part commit (S3.5 T running, blocks 1-5 done) | Chapter 08 section 6: the S part is built (retry rule, start gate, D199/D201, re-pins after AP, G) / Bab 08 bagian 6: bagian S sudah dibuat |
+| 2026-12-03 | the S-part second-opinion fixes (D226, D227) | Chapter 08 section 6: a revert keeps units it cannot replay; stalls are recorded / Bab 08 bagian 6: revert menyimpan unit yang tidak bisa di-replay; stall dicatat |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 test results do not exist yet; the guide never invents them.

@@ -73,7 +73,8 @@ def open_cell() -> str:
         traceback.print_exc()
         SES, STOP = None, f"the runtime did not start: {type(e).__name__}: {e}"''',
                   '''        from eem_acc.stage3 import s35 as S35
-        SES, STOP = None, f"the runtime did not start: {S35.show_error(e, ROOT)}"   # D215'''),
+        SES, STOP = None, f"the runtime did not start: {S35.show_error(e, ROOT)}"   # D215
+        STOP_ERR = e                                     # D227: its type decides whether it is a stall'''),
                  ('print(f">>> PAUSE: {STOP}: the chain', 'print(f">>> PAUSE: {S35.redact(STOP)}: the chain'),
                  ('        S.append("allowed_epochs", SES.epoch)\n',
                   '        S.append("allowed_epochs", SES.epoch)\n'
@@ -83,7 +84,7 @@ def open_cell() -> str:
                   '        S.append("auto_epochs", {"epoch": SES.epoch, "runtime": SES.runtime})\n'
                   '        print(">>> the canary started a new epoch: allowed automatically after AP (section 14) <<<")\n'),
                  ('STOP = None                                              # a reason to stop',
-                  'from eem_acc.stage3 import s35 as S35\nSTOP = None                                              # a reason to stop')):
+                  'from eem_acc.stage3 import s35 as S35\nSTOP_ERR = None\nSTOP = None                                              # a reason to stop')):
         assert a in s, a
         s = s.replace(a, b)
     return s
@@ -93,20 +94,24 @@ CHAIN = """# 7) The S3.5 test chain (re-run this cell to continue after an inter
 from eem_acc.stage3 import s35 as S35
 from eem_acc.stage3.llm.cache import read_header
 from eem_acc.stage3.llm.llama_backend import key_source_from_header, LlamaTokenizer
-VOCAB = Llama(model_path=str(MODEL_PATHS[0]), vocab_only=True, verbose=False)
 
 def replay_tools(u):                                     # verify_replay's key source: the unit's cache header
     ks = key_source_from_header(read_header(RUN.cache_path(u)), VOCAB)
     return ks, LlamaTokenizer(ks)
 
+def stall(e=None, kind="start"):                         # D227: after AP, a session that could not start an S unit
+    CH.note_stall(e) if CH is not None else S35.note_stall(S, kind, e)
+
 assert not IN_COLAB or os.path.ismount("/content/drive"), "Drive is not mounted (the session ended): Run all"
 CHAIN_STATE, CH = None, None
 if STOP:
     CHAIN_STATE = f"PAUSE: {STOP}"
+    stall(STOP_ERR)                                      # the runtime did not start, or the D146 kernel probe
 else:
-    PF = S35.TestPlatform(ROOT, RUN, REPO_COMMIT, replay_tools, verified=S.data.get("verified"))
-    CH = PF.make_chain(S, SES.runtime, repin_for=REPIN_FOR if REPIN else None)   # inputs frozen in s35.py
     try:
+        VOCAB = Llama(model_path=str(MODEL_PATHS[0]), vocab_only=True, verbose=False)
+        PF = S35.TestPlatform(ROOT, RUN, REPO_COMMIT, replay_tools, verified=S.data.get("verified"))
+        CH = PF.make_chain(S, SES.runtime, repin_for=REPIN_FOR if REPIN else None)   # inputs frozen in s35.py
         if USER_DECISION and USER_DECISION.get("action") != "allow_epoch":
             CH.apply_user_decision(USER_DECISION, EXPECT_LOG)
         CHAIN_STATE = CH.run()
@@ -117,8 +122,10 @@ else:
     except Exception as e:                               # never skip the bundle or leave the heartbeat on
         print(">>>", S35.show_error(e, ROOT), "<<<")  # D215: type and redacted message; traceback on Drive
         CHAIN_STATE = f"ERROR: {type(e).__name__}: {e}"
-    except KeyboardInterrupt:
+        stall(e, "error")                                # a chain rule (ChainHalt) is never a stall
+    except KeyboardInterrupt as e:
         CHAIN_STATE = "INTERRUPTED (the units already finished are kept; Run all continues the chain)"
+        stall(e, "interrupt")
 print(">>>", S35.redact(CHAIN_STATE), "<<<")
 if CH is not None and CH.freeze() is not None:
     print("progress (as of the last completed block or tier, D189, D195):", CH.progress())"""
