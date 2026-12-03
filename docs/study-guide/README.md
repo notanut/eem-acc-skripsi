@@ -36,6 +36,7 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | Date / Tanggal | Code state described / Kode yang dijelaskan | Change / Perubahan |
 |----------------|---------------------------------------------|--------------------|
 | 2026-12-01 | `6fafd2d` (S3.5 freeze released, test phase not yet run) | First version, chapters 01-09 / Versi pertama, bab 01-09 |
+| 2026-12-03 | the S-part commit (S3.5 T running, blocks 1-5 done) | Chapter 08 section 6: the S part is built (retry rule, start gate, D199/D201, re-pins after AP, G) / Bab 08 bagian 6: bagian S sudah dibuat |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 test results do not exist yet; the guide never invents them.

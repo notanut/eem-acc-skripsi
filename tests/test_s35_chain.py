@@ -37,6 +37,18 @@ def s34_drive(root: Path) -> None:
     (root / "s34" / "freeze.json").write_text(json.dumps(EV["freeze"], indent=1, sort_keys=True))
 
 
+@pytest.fixture(autouse=True)
+def t_scope(monkeypatch):
+    """The T tests run with the S code off (the chain stops at the D212 gate W, as deployed before the S re-pin); the
+    S tests turn it on with `s_on`."""
+    monkeypatch.setattr(S35, "S_IMPLEMENTED", False)
+
+
+@pytest.fixture
+def s_on(monkeypatch):
+    monkeypatch.setattr(S35, "S_IMPLEMENTED", True)
+
+
 @pytest.fixture
 def no_d188(monkeypatch):
     monkeypatch.setattr(S35.TestChain, "_s34_behaviour_diff", lambda self, inp: [])
@@ -150,10 +162,18 @@ class TestChainFake:
     __test__ = False
 
     def __init__(self, root, commit=C, used=12.0, runtime="rt-a", fail=None, replay=(True, {}), repin=False,
-                 analyse=None, adopt_not=None, adopt_reason="header differs: ['torch']"):
+                 analyse=None, adopt_not=None, adopt_reason="header differs: ['torch']", sigs=None, halt_on=None,
+                 repin_for=None, adopt_verdicts=None):
         """`fail`: unit id -> a status (for good) or a list of statuses (one per run; then done); `adopt_not`: unit ids
-        a re-pin does not adopt (they then load as not done until they run again)."""
+        a re-pin does not adopt (they then load as not done until they run again); `sigs`: unit id -> its error
+        signature; `halt_on`: unit ids whose failure halts the runner (D130); `adopt_verdicts`: unit id -> a replay
+        verdict for a re-pin after AP. Like the runner, a run skips done units and failed ones not marked `retry`."""
         self.root, self.used, self.fail = Path(root), used, dict(fail or {})
+        self.sigs, self.halt_on, self.adopt_verdicts = dict(sigs or {}), set(halt_on or ()), dict(adopt_verdicts or {})
+        self.retry_marked: set[str] = set()
+        self._halts: dict[str, str] = {}
+        self.archived: list[str] = []
+        self.exports: list[int] = []
         self.calls: list[tuple[str, int, bool]] = []
         self.marks: list[tuple] = []
         self.adopt_not, self.lost, self.adopt_reason = set(adopt_not or ()), set(), adopt_reason
@@ -165,29 +185,65 @@ class TestChainFake:
                                    lambda: self.used() if callable(self.used) else self.used, lambda: {},
                                    lambda s: dict(FE), log=self.logs.append,
                                    runtime=runtime, s34_replay=lambda: replay, analyse=analyse or fake_analyse,
-                                   signatures=lambda ph, ids: {"ValueError: boom": len(ids)},
-                                   mark=lambda *a, **k: self.marks.append(a),
-                                   adopt=self.adopt if adopt_not is not None else None)
+                                   signatures=self.signatures, mark=self.mark,
+                                   adopt=self.adopt if (adopt_not is not None or adopt_verdicts) else None,
+                                   halts=lambda: dict(self._halts), archive=self.archive,
+                                   export_s=self.export_s, repin_for=repin_for)
+
+    def signatures(self, ph, ids):
+        out = {}
+        for u in ids:
+            out[self.sigs.get(u, "ValueError: boom")] = out.get(self.sigs.get(u, "ValueError: boom"), 0) + 1
+        return out
+
+    def mark(self, phase, uid, status, **k):
+        self.marks.append((phase, uid, status))
+        if status == "retry":
+            self.retry_marked.add(uid)
+        elif status == "failed":
+            self.state[uid] = "failed"
+            self.retry_marked.discard(uid)
+
+    def archive(self, u, reason):
+        self.archived.append(u.unit_id)
+        self.state.pop(u.unit_id, None)
+
+    def export_s(self, tiers, accepted):
+        self.exports.append(sum(map(len, tiers)))
+        return {"s_exported": sum(self.state.get(u.unit_id) == "done" for t in tiers for u in t)}
 
     def adopt(self, phase, u):
+        if self.state.get(u.unit_id) != "done":
+            return None, None, None
+        if u.unit_id in self.adopt_verdicts:
+            return C, "sha", self.adopt_verdicts[u.unit_id]
         if u.unit_id in self.adopt_not:
             self.lost.add(u.unit_id)                      # not adopted: loads as not done until it runs again
             return C, "sha", self.adopt_reason
         return C, "sha", True
 
-    def run_units(self, phase, units, meta, retry=False, load_only=False):
+    def run_units(self, phase, units, meta, retry=False, load_only=False, continue_after_halt=True):
         if not load_only:
             self.calls.append((phase, len(units), retry))
-        out = []
+            self._halts = {}
+        out, halted = [], False
         for u in units:
+            uid = u.unit_id
             if load_only:
-                st = "not_done" if u.unit_id in self.lost else self.state.get(u.unit_id, "not_done")
+                st = "not_done" if uid in self.lost else self.state.get(uid, "not_done")
+            elif halted or (self.state.get(uid) == "done" and uid not in self.lost) or (
+                    self.state.get(uid) == "failed" and uid not in self.retry_marked and not retry):
+                st = self.state.get(uid, "not_done")       # not run: done, failed without a retry, or after a halt
             else:
-                st = self.fail.get(u.unit_id)
+                st = self.fail.get(uid)
                 if isinstance(st, list):
                     st = st.pop(0) if st else None
-                self.lost.discard(u.unit_id)
-                self.state[u.unit_id] = st or "done"
+                self.lost.discard(uid)
+                self.retry_marked.discard(uid)
+                self.state[uid] = st or "done"
+                if st == "failed" and uid in self.halt_on:
+                    self._halts[uid] = self.sigs.get(uid, "ValueError: boom")
+                    halted = not continue_after_halt
             st = None if st == "done" else st
             out.append({"unit": u.to_json(), "status": st} if st else {"unit": u.to_json(), "run": {}})
         return out
@@ -410,7 +466,9 @@ def test_handover_check(tmp_path, no_d188):
     assert h["tier1_committed"] is True and h["used"] == round(60 - reserve + 0.2, 3)
 
 
-def test_w_gate_then_ap_and_s_not_implemented(tmp_path, no_d188, monkeypatch):
+def test_w_gate_then_ap_then_s(tmp_path, no_d188, monkeypatch):
+    """D212: W holds until the S code is in; then H again, W, AP, the 11 tiers and G (updated when S arrived: this
+    test used to expect a ChainHalt at S)."""
     seen = {}
 
     def analyse(blocks, accepted):
@@ -425,11 +483,12 @@ def test_w_gate_then_ap_and_s_not_implemented(tmp_path, no_d188, monkeypatch):
     assert not any(e["step"] == "AP" for e in f.chain.entries)
     monkeypatch.setattr(S35, "S_IMPLEMENTED", True)
     f.answer(action="rerun")
-    with pytest.raises(S34.ChainHalt, match="D212"):      # AP ran; S arrives with its code
-        f.run()
+    assert f.run() == "done"
     ap = [e for e in f.chain.entries if e["step"] == "AP"][0]
     assert ap["primary_hash"] == "h" * 64 and seen["n"] == 101
-    assert [e["step"] for e in f.chain.entries][-4:] == ["U", "H", "W", "AP"]       # W returns to H (review H1)
+    steps = [e["step"] for e in f.chain.entries]
+    assert steps[steps.index("AP") - 3:steps.index("AP") + 1] == ["U", "H", "W", "AP"]     # W returns to H (review H1)
+    assert steps[steps.index("AP") + 1:] == ["S"] * 11 + ["G"] and f.exports == [70]
 
 
 # -------------------------------------------------------------------------------------------------- the bundle (15)
@@ -916,10 +975,11 @@ def real_platform(root, commit=C, logs=None):
     return S35.TestPlatform(root, run, commit, lambda u: (PerUnitScripted(TOK, "memory"), TOK), log=logs.append)
 
 
-def real_chain(root, commit=C, repin=False, logs=None):
+def real_chain(root, commit=C, repin=False, logs=None, runtime=None, repin_for=None):
     pf = real_platform(root, commit, logs)
     sec = Sections(Path(root) / "s35" / "chain.json", stamp={"commit": commit, "nb_version": commit[:4]}, repin=repin)
-    return pf.make_chain(sec, "rt-" + commit[:1], log=(logs.append if logs is not None else lambda m: None)), pf
+    return pf.make_chain(sec, runtime or "rt-" + commit[:1], log=(logs.append if logs is not None else lambda m: None),
+                         repin_for=repin_for), pf
 
 
 def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch):
@@ -931,7 +991,6 @@ def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch):
     assert [e["step"] for e in ch.entries] == ["P", "T", "T", "T", "T", "H", "W"]
     p = ch.entries[0]
     assert ch.freeze()["d188"]["s34_replay_ok"] is True and ch.freeze()["d188"]["s34_replay"]["units"] == 0
-    print("\n".join(map(str, logs)))
     assert not any(m and "ETA" in str(m) for m in logs)                  # D189: no runner progress line
     assert not any(m and IDS.search(str(m)) for m in logs)                # D215: no unit id in any output line
     blocks = ch.blocks()
@@ -957,7 +1016,7 @@ def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch):
     # D212 -> AP (the S code 'added'): primary.json, its hash, the export
     monkeypatch.setattr(S35, "S_IMPLEMENTED", True)
     ch.apply_user_decision({"answers": ch.entries[-1]["n"], "action": "rerun"}, S34.log_fingerprint(ch.entries))
-    with pytest.raises(S34.ChainHalt, match="D212"):
+    with pytest.raises(S34.ChainRetry, match="halted"):    # S: tier 1's SP units fail here (see the S test below)
         ch.run()
     ap = [e for e in ch.entries if e["step"] == "AP"][0]
     assert ap["n_units"] == 45 and ap["n_done"] == 45 and ap["exported"] == 45
@@ -971,6 +1030,38 @@ def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch):
     again = report.primary(units)
     assert report.primary_hash(again) == ap["primary_hash"] and not report.float_mismatches(prim, again)
     assert prim["rq1"] and prim["rq3"]                    # computed on the 5 dev streams and 6 dev seeds
+    # S on the real runner (section 33). Tier 1's SP units use seeds outside SP's pool (dev seeds only here), so they
+    # fail for real: two in a row with one signature halt the runner - D199, the start gate, D201, the end and G
+    sh = halts(ch.entries)
+    assert len(sh) == 1 and sh[0][0]["tier"] == 1 and sh[0][0]["d201"] is False and len(sh[0][2]) == 2
+    sig, halted = sh[0][1], set(sh[0][2])
+    t1 = ch.tiers()[0]
+    assert [u.kind for u in t1] == ["rq1"] * 9 + ["sp"] * 6 and all(pf.run.is_done(u) for u in t1[:9])
+    assert pf.run.failed_units("s35-S-t01") == halted                    # the halted units, marked failed
+    ch, pf = real_chain(tmp_path, D2, runtime="rt-2")    # session 2, a fresh runtime: the start gate
+    with pytest.raises(S34.ChainPause):
+        ch.run()
+    g = ch.entries[-1]
+    assert g["step"] == "GATE" and g["signatures"] == [sig]
+    ch.apply_user_decision({"answers": g["n"], "action": "no_fix", "signature": sig}, S34.log_fingerprint(ch.entries))
+    with pytest.raises(S34.ChainRetry, match="halted"):    # the retries fail again, with the marked signature
+        ch.run()
+    acc = accepted(ch.entries)
+    assert set(acc) == halted and all("D199" in w[0] for w in acc.values())
+    assert halts(ch.entries)[-1][0]["d201"] is True                       # two S sessions in a row
+    ch, pf = real_chain(tmp_path, D2, runtime="rt-3")    # session 3: D201 - one attempt each, then S ends
+    assert ch.run() == "done"
+    s_e = [e for e in ch.entries if e["step"] == "S"]
+    assert s_e[0]["tier"] == 1 and s_e[0]["accepted_failed"] == 6 and s_e[1]["skipped"] == list(range(2, 12))
+    assert s_e[1]["end"].startswith("D201") and ch.entries[-1]["step"] == "G" and ch.entries[-1]["s_exported"] == 9
+    idx = json.loads((tmp_path / "s35" / "export" / "S" / "units.json").read_text())
+    assert len(idx) == sum(map(len, ch.tiers())) and sum(x["status"] == "done" for x in idx) == 9 and sum(
+        x["status"] == "failed" for x in idx) == 6
+    b = S35.blinded_bundle(ch.S.data, "done", D2, ch.progress(), {}, settled=ch.settled_ids())
+    assert not IDS.search(json.dumps(b)) and b["progress"]["s_end"].startswith("D201")
+    out = S35.close_out(tmp_path)                        # section 16's close-out (no runtime) gives the same export
+    assert out["s_exported"] == 9 and json.loads((tmp_path / "s35" / "closeout.json").read_text())["s_units"] == len(idx)
+    assert [e.get("used") is not None for e in b["log"] if e["step"] == "G"] == [True]
 
 
 def test_ap_counts_accepted_failed_as_d186_placeholders(tmp_path, dev_seeds):
@@ -1072,3 +1163,520 @@ def test_notebook_06_static_checks():
     assert 'e["step"] == "AP"' in analysis
     assert "blinded_bundle" in end and "summarise" not in end and "gpu_hours" not in end
     assert 'session_id="s35"' in code[5]
+    # S (section 33): REPIN_FOR reaches the chain; the settings check knows the new settings; epochs after AP are
+    # allowed automatically; the S export at G; the close-out cell runs only when CLOSE_OUT is set
+    assert "repin_for=REPIN_FOR if REPIN else None" in chain and '"REPIN_FOR", "CLOSE_OUT"' in setup
+    assert "allowed automatically after AP" in code[5] and "S.zip" in analysis
+    close = code[9]
+    assert close.splitlines()[2] == "if CLOSE_OUT:" and "S35.close_out(ROOT)" in close and "pip" not in close
+    assert "REPIN_FOR = None" in code[0] and "CLOSE_OUT = False" in code[0]
+
+
+# ================================================================================ S, the descriptive tiers (section 33)
+TIERS = S35.s_tiers(SET, CFG)
+T1 = [u.unit_id for u in TIERS[0]]
+D3 = "e" * 40
+
+
+def halts(entries):
+    """(entry, signature, units) per halt in the SF records."""
+    return [(e, sig, us) for e in entries if e["step"] == "SF" for sig, us in e.get("halts", {}).items()]
+
+
+def accepted(entries):
+    """{unit: the SF record's 'why' list} for every unit accepted as failed in an SF record."""
+    return {u: e["why"] for e in entries if e["step"] == "SF" for u in e.get("accepted", [])}
+
+
+def ids_of(f, step, key="units"):
+    return [u for e in f.chain.entries if e["step"] == step for u in e.get(key, [])]
+
+
+def test_s_runs_every_tier_then_g(tmp_path, no_d188, s_on):
+    f = fake(tmp_path)
+    assert f.run() == "done"
+    steps = [e["step"] for e in f.chain.entries]
+    assert steps[steps.index("AP"):] == ["AP"] + ["S"] * 11 + ["G"]
+    s_e = [e for e in f.chain.entries if e["step"] == "S"]
+    assert [e["tier"] for e in s_e] == list(range(1, 12)) and s_e[-1]["last"] and f.exports == [70]
+    assert f.chain.entries[-1]["s_exported"] == 70 and f.chain.entries[-1]["used"] == 12.0
+    assert [c[0] for c in f.calls if c[0].startswith("s35-S")] == [f"s35-S-t{k:02d}" for k in range(1, 12)]
+    assert f.chain.settled_ids() >= set(T1) and f.chain.progress()["units_left"] == 0
+
+
+def test_s_budget_ends_s_at_a_tier_boundary_but_tier1_is_committed(tmp_path, no_d188, s_on):
+    """D184: before each tier, used + projected > budget ends S there (no pause, no user choice after AP); tier 1 is
+    exempt once the hand-over check committed it (D198)."""
+    f = fake(tmp_path)
+    f.used = lambda: 59.0 if any(e["step"] == "AP" for e in f.chain.entries) else 12.0     # after the hand-over
+    assert f.run() == "done"
+    s_e = [e for e in f.chain.entries if e["step"] == "S"]
+    assert s_e[0]["tier"] == 1 and not s_e[0].get("skipped")          # 59 h + tier 1 > 60, but it is committed
+    assert s_e[1]["skipped"] == list(range(2, 12)) and s_e[1]["end"].startswith("budget") and s_e[1]["last"]
+    assert not any(c[0] == "s35-S-t02" for c in f.calls) and f.chain.entries[-1]["step"] == "G"
+
+
+def test_s_budget_without_the_tier1_commitment(tmp_path, no_d188, s_on):
+    f = fake(tmp_path)
+    real = f.chain._do_H
+
+    def no_commit():                                      # suppose the hand-over had not committed tier 1
+        real()
+        f.chain.entries[-1]["tier1_committed"] = False
+    f.chain._do_H = no_commit
+    f.used = lambda: 58.0 if any(e["step"] == "AP" for e in f.chain.entries) else 12.0     # after the hand-over
+    assert f.run() == "done"
+    s_e = [e for e in f.chain.entries if e["step"] == "S"]
+    assert len(s_e) == 1 and s_e[0]["skipped"] == list(range(1, 12)) and s_e[0]["end"].startswith("budget")
+    assert f.exports == []                                # nothing ran in S: no S export
+
+
+def test_s_retry_rule_sx_gate_no_fix_then_accepted(tmp_path, no_d188, s_on):
+    """Section 14: a first failure is retried once in a fresh runtime; failing again is an SX (one more retry after the
+    start gate); Claude's no_fix passes the gate; a third failure is accepted as failed (SA)."""
+    u = T1[4]
+    f = fake(tmp_path, fail={u: "failed"}, sigs={u: "KeyError: x"})
+    with pytest.raises(S34.ChainRetry, match="1 units not done"):
+        f.run()
+    with pytest.raises(S34.ChainRetry, match="fresh runtime"):            # the same runtime: nothing runs
+        f.run()
+    f.chain.runtime = "rt-b"
+    with pytest.raises(S34.ChainRetry, match="1 units not done"):
+        f.run()
+    sx = [e for e in f.chain.entries if e["step"] == "SF" and e["again"]]
+    assert len(sx) == 1 and sx[0]["again"] == [u] and sx[0]["again_sigs"] == {"KeyError: x": 1}
+    f.chain.runtime = "rt-c"
+    g = run_until_pause(f)
+    assert g["step"] == "GATE" and g["signatures"] == ["KeyError: x"]
+    with pytest.raises(ValueError, match="no_fix"):
+        f.answer(action="rerun")
+    with pytest.raises(ValueError, match="signature"):
+        f.answer(action="no_fix", signature="other")
+    f.answer(action="no_fix", signature="KeyError: x")
+    assert f.run() == "done"
+    assert accepted(f.chain.entries) == {u: ["failed after the extra retry"]}
+    assert f.marks.count(("s35-S-t01", u, "retry")) == 2 and ("s35-S-t01", u, "failed") in f.marks
+    t1 = [e for e in f.chain.entries if e["step"] == "S"][0]
+    assert t1["accepted_failed"] == 1 and f.chain.s_accepted() == {u}
+
+
+def test_d199_a_halt_ends_the_session_and_marks_its_signature(tmp_path, no_d188, s_on):
+    """D199: a halt ends the session (the rest of the tier waits); its signature is marked, so a later unit failing
+    with it is accepted as failed after its first failure; the gate needs a record first."""
+    a, b, c = T1[1], T1[2], T1[7]
+    f = fake(tmp_path, fail={a: "failed", b: "failed", c: "failed"}, halt_on={b},
+             sigs={a: "RuntimeError: z", b: "RuntimeError: z", c: "RuntimeError: z"})
+    with pytest.raises(S34.ChainRetry, match="halted"):
+        f.run()
+    sh = halts(f.chain.entries)
+    assert len(sh) == 1 and sh[0][1] == "RuntimeError: z" and sh[0][2] == [b] and not sh[0][0]["d201"]
+    assert f.state.get(c) is None                         # not run: the session ended at the halt
+    f.chain.runtime = "rt-b"
+    assert run_until_pause(f)["step"] == "GATE"
+    f.answer(action="no_fix", signature="RuntimeError: z")
+    f.halt_on = set()
+    assert f.run() == "done"
+    sa = accepted(f.chain.entries)
+    assert set(sa) == {a, b, c} and all("D199" in w[0] for w in sa.values())       # each after one more failure
+    assert not any(m == ("s35-S-t01", c, "retry") for m in f.marks)                 # c: first failure, no retry
+
+
+def test_d201_two_halts_in_a_row_end_s_after_the_tier(tmp_path, no_d188, s_on):
+    us = T1[:6]
+    f = fake(tmp_path, fail={u: "failed" for u in us}, halt_on=set(us[:4]), sigs={u: "OSError: q" for u in us})
+    with pytest.raises(S34.ChainRetry, match="halted"):
+        f.run()
+    f.chain.runtime = "rt-b"
+    assert run_until_pause(f)["step"] == "GATE"
+    f.answer(action="no_fix", signature="OSError: q")
+    with pytest.raises(S34.ChainRetry, match="halted"):
+        f.run()
+    assert [e["d201"] for e, _, _ in halts(f.chain.entries)] == [False, True]
+    f.chain.runtime = "rt-c"
+    assert f.run() == "done"                              # D201: the rest of tier 1, one attempt each, no halt ends it
+    s_e = [e for e in f.chain.entries if e["step"] == "S"]
+    assert s_e[0]["tier"] == 1 and s_e[0]["accepted_failed"] == 6
+    assert s_e[1]["skipped"] == list(range(2, 12)) and s_e[1]["end"].startswith("D201")
+    assert not any(c[0] == "s35-S-t02" for c in f.calls)
+
+
+def test_verify_mismatch_after_ap(tmp_path, no_d188, s_on):
+    """Section 14, Z after AP with no re-pin: a T unit is a deviation only; an S unit re-runs once at the next tier's
+    start (counted in its check); a second mismatch keeps it failed."""
+    f = fake(tmp_path)
+    f.used = lambda: 12.0
+    real_do_s = f.chain._do_S
+    t_u, s_u = S35.t_blocks(SET, CFG)[0][0].unit_id, T1[3]
+    n = {"k": 0}
+
+    def do_s():
+        n["k"] += 1
+        if n["k"] == 2:                                   # after tier 1: the session-end checks found mismatches
+            f.chain.S.save("verified", {t_u: {"verify_replay": False, "key": "a"},
+                                        s_u: {"verify_replay": False, "key": "b"}})
+        if n["k"] == 3:                                   # the re-run mismatches again
+            f.chain.S.save("verified", {t_u: {"verify_replay": False, "key": "a"},
+                                        s_u: {"verify_replay": False, "key": "c"}})
+        real_do_s()
+    f.chain._do_S = do_s
+    assert f.run() == "done"
+    vm = [e for e in f.chain.entries if e["step"] == "VM"]
+    assert vm[0]["t_deviation"] == [t_u] and vm[0]["s_rerun"] == [s_u] and vm[0]["s_failed"] == []
+    assert vm[1]["t_deviation"] == [] and vm[1]["s_failed"] == [s_u]
+    assert f.archived == [s_u, s_u] and f.chain.s_accepted() == {s_u}
+    assert [c[0] for c in f.calls if c[0].startswith("s35-S")][:3] == ["s35-S-t01", "s35-S-t01", "s35-S-t02"]
+
+
+# ------------------------------------------------------------------------------------------ re-pins after AP (D192)
+def to_tier2_with_x(tmp_path, sig="KeyError: x"):
+    """A chain whose tier-1 unit T1[4] was accepted as failed with `sig` (three failures), stopped in tier 2."""
+    u = T1[4]
+    v = TIERS[1][0].unit_id
+    f = fake(tmp_path, fail={u: "failed", v: "failed"}, sigs={u: sig, v: "OSError: other"})
+    for rt in ("rt-a", "rt-b"):
+        f.chain.runtime = rt
+        with pytest.raises(S34.ChainRetry):
+            f.run()
+    f.chain.runtime = "rt-c"
+    assert run_until_pause(f)["step"] == "GATE"
+    f.answer(action="no_fix", signature=sig)
+    with pytest.raises(S34.ChainRetry):                   # tier 1 done (u accepted); tier 2's v fails once
+        f.run()
+    assert f.chain.s_accepted() == {u}
+    return f, u, v
+
+
+def repin(tmp_path, f, commit, rf, runtime="rt-r", **kw):
+    g = TestChainFake(tmp_path, commit=commit, repin=True, runtime=runtime, adopt_not=set(), repin_for=rf, **kw)
+    g.state, g.fail, g.sigs, g.marks = dict(f.state), dict(f.fail), dict(f.sigs), list(f.marks)
+    g.retry_marked = set(f.retry_marked)
+    return g
+
+
+def test_repin_after_ap_needs_repin_for_and_then_a_revert(tmp_path, no_d188, s_on):
+    f, u, v = to_tier2_with_x(tmp_path)
+    plans = {p.name: p.read_bytes() for p in (tmp_path / "plans").glob("*.json")}
+    g = repin(tmp_path, f, D2, None)
+    p = run_until_pause(g)
+    assert p["step"] == "RF" and "REPIN_FOR is missing" in p["reasons"][0] and p["commit"] == D2
+    assert {q.name: q.read_bytes() for q in (tmp_path / "plans").glob("*.json")} == plans      # nothing written
+    assert not g.calls
+    assert run_until_pause(g)["n"] == p["n"]             # it stays refused at this commit
+    h = repin(tmp_path, g, D3, "KeyError: x")             # not a revert: refused again
+    q = run_until_pause(h)
+    assert q["step"] == "RF" and any("revert" in r for r in q["reasons"])
+    k = repin(tmp_path, h, "f" * 40, S35.REVERT)
+    with pytest.raises(S34.ChainRetry, match="s35-S-t02"):    # the revert: no unit re-runs; S continues (v's retry)
+        k.run()
+    rp = [e for e in k.chain.entries if e["step"] == "RP"][0]
+    assert rp["for"] == "revert" and rp["revert_of"] == D3
+    assert rp["revert_for"] == []                         # D220: both refusals were procedural - no attempt used
+    assert "reruns" not in rp and u in k.chain.s_accepted()
+    assert R.read_plan(tmp_path, "s35-T-b01")["frozen_commit"] == C                       # T never re-planned
+    assert R.read_plan(tmp_path, "s35-S-t03")["frozen_commit"] == "f" * 40
+    assert not any(e["step"] == "Z" for e in k.chain.entries)          # the protocol is the accepted one: no Z
+    assert k.chain.S.data["freeze_addenda"][-1]["commit"] == "f" * 40
+
+
+def test_a_fix_repin_reruns_the_signatures_units_once(tmp_path, no_d188, s_on, monkeypatch):
+    """An adopted fix for a signature (D202): the S units accepted as failed with it re-run once, at the next tier's
+    start (after its check, section 14); the Z is answered automatically; a second fix for it is refused (D202)."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    real = S35.protocol_sources
+
+    def fixed(root=None):
+        out = real(root)
+        out["stage3/agent/memory.py"] += "\n\ndef fixed():\n    return 1\n"
+        return out
+    monkeypatch.setattr(S35, "protocol_sources", fixed)
+    g = repin(tmp_path, f, D2, "KeyError: x")
+    g.fail.pop(u)                                         # the fix works for u; v's cause went away too
+    g.fail.pop(v)
+    assert g.run() == "done"
+    rp = [e for e in g.chain.entries if e["step"] == "RP"][0]
+    assert rp["for"] == "KeyError: x" and rp["reruns"] == [u] and u not in g.chain.s_accepted()
+    z = [e for e in g.chain.entries if e["step"] == "Z"][-1]
+    assert z["auto"] and not z.get("pause") and "stage3/agent/memory.py:fixed" in z["changed"]["changed_code"]
+    runs = [c[0] for c in g.calls if c[0].startswith("s35-S")]
+    assert runs[:3] == ["s35-S-t02", "s35-S-t01", "s35-S-t03"]           # u re-runs at tier 3's start
+    assert g.state[u] == "done" and g.chain.S.data["s_due"]["s35-S-t03"] == [u]
+    assert g.chain.entries[-1]["step"] == "G"
+    h = repin(tmp_path, g, D3, "KeyError: x")             # after G nothing is evaluated (review L5)
+    assert h.run() == "done"
+
+
+def test_a_second_fix_for_a_signature_is_refused(tmp_path, no_d188, s_on, monkeypatch):
+    f, u, v = to_tier2_with_x(tmp_path)
+    g = repin(tmp_path, f, D2, "KeyError: x")             # an adopted fix (no protocol change here)
+    with pytest.raises(S34.ChainRetry):                   # tier 2's v still fails (its own rule)
+        g.run()
+    assert [e["for"] for e in g.chain.entries if e["step"] == "RP"] == ["KeyError: x"]
+    h = repin(tmp_path, g, D3, "KeyError: x", runtime="rt-q")
+    q = run_until_pause(h)
+    assert q["step"] == "RF" and any("D202" in r for r in q["reasons"]) and not q["procedural"]
+
+
+@pytest.mark.parametrize("path,why", [("stage3/analysis/stats.py", "frozen analysis"),
+                                      ("stage3/s35.py", "D203"), ("stage3/s34_platform.py", "D203")])
+def test_repin_after_ap_hash_rules_and_d203(tmp_path, no_d188, s_on, monkeypatch, path, why):
+    f, u, v = to_tier2_with_x(tmp_path)
+    real = S35.protocol_sources
+
+    def changed(root=None):
+        out = real(root)
+        out[path] += "\n\ndef extra():\n    return 1\n"
+        return out
+    monkeypatch.setattr(S35, "protocol_sources", changed)
+    g = repin(tmp_path, f, D2, "KeyError: x")
+    p = run_until_pause(g)
+    assert p["step"] == "RF" and any(why in r for r in p["reasons"]) and not p["stall"]
+
+
+def test_repin_after_ap_d197_replay_mismatch_refuses(tmp_path, no_d188, s_on):
+    f, u, v = to_tier2_with_x(tmp_path)
+    t_u = S35.t_blocks(SET, CFG)[2][1].unit_id
+    g = repin(tmp_path, f, D2, "KeyError: x", adopt_verdicts={t_u: False})
+    p = run_until_pause(g)
+    assert p["step"] == "RF" and any(r.startswith("D197: 1 finished") for r in p["reasons"])
+    assert R.read_plan(tmp_path, "s35-S-t01")["frozen_commit"] == C
+
+
+def test_repin_after_ap_transient_replay_error_waits(tmp_path, no_d188, s_on):
+    f, u, v = to_tier2_with_x(tmp_path)
+    t_u = S35.t_blocks(SET, CFG)[2][1].unit_id
+    g = repin(tmp_path, f, D2, "KeyError: x", adopt_verdicts={t_u: "OSError: [Errno 5]"})
+    with pytest.raises(S34.ChainRetry, match="D197 check"):
+        g.run()
+    assert R.read_plan(tmp_path, "s35-S-t01")["frozen_commit"] == C and not g.calls
+    h = repin(tmp_path, g, D2, None, runtime="rt-other")           # same commit, the next session: REPIN_FOR kept
+    h.chain.S.data.setdefault("repin_for", {})
+    h.adopt_verdicts = {t_u: "OSError: [Errno 5]"}
+    p = run_until_pause(h)                                # still failing in a fresh runtime: a D197 refusal
+    assert p["step"] == "RF" and p["for"] == "KeyError: x"
+
+
+def test_a_refused_stall_fix_stops_s_after_the_revert(tmp_path, no_d188, s_on, monkeypatch):
+    f, u, v = to_tier2_with_x(tmp_path)
+    real = S35.protocol_sources
+
+    def changed(root=None):
+        out = real(root)
+        out["stage3/agent/loop.py"] += "\n\ndef extra():\n    return 1\n"
+        return out
+    monkeypatch.setattr(S35, "protocol_sources", changed)
+    g = repin(tmp_path, f, D2, "stall:pip")
+    p = run_until_pause(g)
+    assert p["step"] == "RF" and p["stall"] and any("D194" in r for r in p["reasons"])
+    monkeypatch.setattr(S35, "protocol_sources", real)
+    h = repin(tmp_path, g, D3, S35.REVERT)
+    assert h.run() == "done"
+    s_e = [e for e in h.chain.entries if e["step"] == "S"]
+    assert s_e[-1]["skipped"] == list(range(2, 12)) and s_e[-1]["end"].startswith("stall")
+
+
+def test_an_env_only_stall_fix_is_accepted(tmp_path, no_d188, s_on):
+    f, u, v = to_tier2_with_x(tmp_path)
+    g = repin(tmp_path, f, D2, "stall:pip")               # no protocol file changed (e.g. llm/t4.py, D216)
+    with pytest.raises((S34.ChainRetry, S34.ChainPause)):
+        g.run()
+    rp = [e for e in g.chain.entries if e["step"] == "RP"]
+    assert rp and rp[0]["for"] == "stall:pip" and not any(e["step"] == "RF" for e in g.chain.entries)
+
+
+def test_backend_change_after_ap_is_accepted_automatically(tmp_path, no_d188, s_on):
+    f, u, v = to_tier2_with_x(tmp_path)
+    FE["backend_sha256"], FE["backend"] = "b2", {"x": 2}
+    try:
+        g = TestChainFake(tmp_path, runtime="rt-n")
+        g.state, g.fail, g.sigs = dict(f.state), dict(f.fail), dict(f.sigs)
+        g.chain.backend_extra = lambda: {"backend": {"x": 2}, "backend_sha256": "b2"}
+        with pytest.raises((S34.ChainRetry, S34.ChainPause)):
+            g.run()
+        z = [e for e in g.chain.entries if e["step"] == "Z"]
+        assert z and z[-1]["auto"] and z[-1]["changed"]["backend_sha256"] == ["b", "b2"] and not z[-1].get("pause")
+    finally:
+        FE["backend_sha256"], FE["backend"] = "b", {"x": 1}
+
+
+def test_s_bundle_and_progress_stay_blind(tmp_path, no_d188, s_on):
+    f, u, v = to_tier2_with_x(tmp_path)
+    prog = f.chain.progress()
+    assert prog["in_progress"] == "tier 2 of 11" and prog["tiers_done"] == 1 and "next_tier_fits" not in prog
+    b = S35.blinded_bundle(f.chain.S.data, "RETRY", C, prog, {}, settled=f.chain.settled_ids())
+    text = json.dumps(b)
+    assert u not in text and v not in text and not IDS.search(text)
+    for e in b["log"]:
+        assert set(e) <= set(S35.KEEP) | set(S35.COUNTED) | {"changed", "halts"} | set(S35.HOURS.get(e["step"], ()))
+        if e["step"] in ("S", "SF", "GATE", "AP", "W"):
+            assert "used" not in e                        # D200: no hours in S until its end
+        assert "sig_of" not in e and "runtime" not in e and "keys" not in e
+    sf = [e for e in b["log"] if e["step"] == "SF" and e["accepted"]][0]
+    assert sf["accepted"] == 1 and sf["accepted_sigs"] == {"KeyError: x": 1}
+    assert set(prog) <= {"tiers_done", "tiers", "units_done", "units_accepted_failed", "units_left", "in_progress",
+                         "eta_hours_frozen_model", "s_end", "open_signatures", "next_tier_fits"}
+
+
+def test_the_d212_repin_changes_only_the_chain_and_notebook_06():
+    """The re-pin that adds S (D212) must change nothing but `s35.py` and notebook 06 against the frozen commit the T
+    sessions run (s35-freeze, 22caee6): no analysis module, no S3.4 protocol file, no other protocol data. So its Z
+    names exactly those, and every finished T unit replays identically (no behaviour module changed)."""
+    import subprocess
+    repo = Path(__file__).resolve().parents[1]
+    if subprocess.run(["git", "cat-file", "-e", "22caee6^{commit}"], cwd=repo).returncode:
+        pytest.skip("the frozen commit 22caee6 is not in this checkout")
+    before = S34.protocol_detail(S35.sources_at("22caee6"))
+    now = S34.protocol_detail(S35.protocol_sources())
+    diff = sorted(k for k in set(before) | set(now) if before.get(k) != now.get(k))
+    files = {k.split(":")[0] for k in diff}
+    assert files <= {"stage3/s35.py", "notebooks/06_s35.ipynb"}, files
+    assert "stage3/s35.py:<module>" in diff                # S_IMPLEMENTED: True
+
+
+# ------------------------------------------------------------------------------- the S-part review's findings (r6)
+def test_h1_a_crash_after_the_rp_record_finishes_the_adoption(tmp_path, no_d188, s_on, monkeypatch):
+    """Review H1: a crash between the RP record and the S plan writes; the next session finishes the writes and does
+    not decide the re-pin again (no RF at an accepted commit)."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    real, n = R.write_plan, {"k": 0}
+
+    def flaky(*a, **k):
+        n["k"] += 1
+        if n["k"] == 1:
+            raise OSError("Drive went away")
+        return real(*a, **k)
+    monkeypatch.setattr(R, "write_plan", flaky)
+    g = repin(tmp_path, f, D2, "KeyError: x")
+    with pytest.raises(OSError):
+        g.run()
+    assert [e["step"] for e in g.chain.entries if e["step"] in ("RP", "RF")] == ["RP"]
+    h = repin(tmp_path, g, D2, None, runtime="rt-h")
+    h.chain.S.data.get("stamp")                           # same commit: no new re-pin, the writes finish
+    with pytest.raises(S34.ChainRetry, match="s35-S-t02"):
+        h.run()
+    assert [e["step"] for e in h.chain.entries if e["step"] in ("RP", "RF")] == ["RP"]
+    assert all(R.read_plan(tmp_path, f"s35-S-t{k:02d}")["frozen_commit"] == D2 for k in range(1, 12))
+
+
+def test_m1_a_halt_while_rerunning_an_earlier_tier_records_the_current_tier(tmp_path, no_d188, s_on):
+    f, u, v = to_tier2_with_x(tmp_path)
+    g = repin(tmp_path, f, D2, "KeyError: x")
+    g.fail.pop(v)
+    g.halt_on = {u}                                       # the fix did not work: u fails and halts in its re-run
+    with pytest.raises(S34.ChainRetry, match="halted"):
+        g.run()
+    sf = [e for e in g.chain.entries if e["step"] == "SF"][-1]
+    assert sf["phase"] == "s35-S-t01" and sf["tier"] == 3 and sf["halts"] == {"KeyError: x": [u]}
+    assert sf["accepted"] == [u] and sf["why"] == ["re-run once"]
+
+
+def test_m2_a_refused_stall_fix_survives_a_refused_revert(tmp_path, no_d188, s_on, monkeypatch):
+    f, u, v = to_tier2_with_x(tmp_path)
+    real = S35.protocol_sources
+
+    def changed(root=None):
+        out = real(root)
+        out["stage3/agent/loop.py"] += "\n\ndef extra():\n    return 1\n"
+        return out
+    monkeypatch.setattr(S35, "protocol_sources", changed)
+    g = repin(tmp_path, f, D2, "stall:pip")
+    assert run_until_pause(g)["stall"] is True
+    h = repin(tmp_path, g, D3, S35.REVERT)                # a bad revert: the change is still there
+    q = run_until_pause(h)
+    assert q["step"] == "RF" and any("a revert must equal" in r for r in q["reasons"])
+    monkeypatch.setattr(S35, "protocol_sources", real)
+    k = repin(tmp_path, h, "f" * 40, S35.REVERT)
+    assert k.run() == "done"
+    rp = [e for e in k.chain.entries if e["step"] == "RP"][-1]
+    assert rp["revert_stall"] is True                     # the stall refusal still counts (D194)
+    assert [e for e in k.chain.entries if e["step"] == "S"][-1]["end"].startswith("stall")
+
+
+def test_m3_a_revert_passes_d197_trivially(tmp_path, no_d188, s_on):
+    """Section 12: a revert's files equal the accepted ones, so D197 passes trivially - even when finished units can
+    no longer be replayed (e.g. after an accepted backend change)."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    g = repin(tmp_path, f, D2, None)                      # refused (REPIN_FOR missing)
+    assert run_until_pause(g)["step"] == "RF"
+    t_u = S35.t_blocks(SET, CFG)[0][0].unit_id
+    h = repin(tmp_path, g, D3, S35.REVERT, adopt_verdicts={t_u: "header differs: ['llama_cpp']"})
+    with pytest.raises(S34.ChainRetry, match="s35-S-t02"):
+        h.run()
+    assert [e["for"] for e in h.chain.entries if e["step"] == "RP"] == ["revert"]
+
+
+def test_l1_due_reruns_interrupted_continue_in_the_tiers_next_session(tmp_path, no_d188, s_on):
+    f = fake(tmp_path)
+    f.used = lambda: 12.0
+    s1, s2 = T1[0], T1[1]
+    real_do_s, n = f.chain._do_S, {"k": 0}
+
+    def do_s():
+        n["k"] += 1
+        if n["k"] == 2:                                   # after tier 1: both mismatch -> re-run once, at tier 2
+            f.chain.S.save("verified", {s1: {"verify_replay": False, "key": "a"},
+                                        s2: {"verify_replay": False, "key": "b"}})
+            f.fail[s1], f.sigs[s1], f.halt_on = "failed", "ZeroDivisionError: q", {s1}
+        real_do_s()
+    f.chain._do_S = do_s
+    with pytest.raises(S34.ChainRetry, match="halted"):   # s1's re-run halts: s2 is not reached
+        f.run()
+    assert f.state.get(s2) is None and f.chain.S.data["s_due"]["s35-S-t02"] == sorted([s1, s2])
+    f.chain.runtime = "rt-b"
+    assert run_until_pause(f)["step"] == "GATE"
+    f.answer(action="no_fix", signature="ZeroDivisionError: q")
+    assert f.run() == "done"
+    assert f.state[s2] == "done"                          # run in tier 2's next session, before tier 2's units
+    i = [c[0] for c in f.calls].index("s35-S-t02")
+    assert [c[0] for c in f.calls][i - 1] == "s35-S-t01"
+
+
+def test_l3_a_stale_decision_at_a_gate_is_ignored(tmp_path, no_d188, s_on):
+    """Review L3: a USER_DECISION left in cell 0 from an earlier pause (here the blind 'extend') is recognised as
+    already recorded at a later start-gate pause: nothing raises, nothing new is recorded."""
+    u = T1[4]
+    f = fake(tmp_path, used=55.0, fail={u: "failed"}, sigs={u: "KeyError: x"})
+    assert run_until_pause(f)["step"] == "B"
+    d0 = {"answers": f.chain.entries[-1]["n"], "action": "extend", "add_hours": 10}
+    f.chain.apply_user_decision(d0, S34.log_fingerprint(f.chain.entries))
+    for rt in ("rt-a", "rt-b"):
+        f.chain.runtime = rt
+        with pytest.raises(S34.ChainRetry):
+            f.run()
+    f.chain.runtime = "rt-c"
+    g = run_until_pause(f)
+    assert g["step"] == "GATE"
+    got = f.chain.apply_user_decision(d0, S34.log_fingerprint(f.chain.entries))
+    assert got["decision"]["action"] == "extend" and f.chain.entries[-1]["n"] == g["n"]
+
+
+def test_d223_d201_accepts_units_that_already_failed(tmp_path, no_d188, s_on):
+    """D223: in D201 mode a unit that already failed (waiting for its retry) is accepted without another run."""
+    us = T1[:6]
+    f = fake(tmp_path, fail={u: "failed" for u in us}, halt_on={us[0]},
+             sigs={**{u: "OSError: q" for u in us}, us[1]: "KeyError: other"})
+    with pytest.raises(S34.ChainRetry, match="halted"):   # session 1: us[0] fails and halts
+        f.run()
+    f.chain.runtime, f.halt_on = "rt-b", {us[2]}
+    run_until_pause(f)
+    f.answer(action="no_fix", signature="OSError: q")
+    with pytest.raises(S34.ChainRetry, match="halted"):   # session 2: us[1] fails (another signature), us[2] halts
+        f.run()
+    assert halts(f.chain.entries)[-1][0]["d201"] is True
+    waiting = {u for u in us if f.state.get(u) == "failed"} - f.chain.s_accepted()
+    assert waiting == {us[1]}
+    f.chain.runtime = "rt-c"
+    n_marks = len(f.marks)
+    assert f.run() == "done"
+    assert accepted(f.chain.entries)[us[1]] == ["D201: already attempted"]
+    assert not any(m[2] == "retry" and m[1] == us[1] for m in f.marks[n_marks:])     # not run again
+
+
+def test_d222_archive_discards_the_result_and_its_cache(tmp_path):
+    u = R.Unit("s35-S-t01", "rq1", "dev", "rq1", 1900, "C0", n_tasks=3)
+    R.write_plan(tmp_path, u.phase, [u], 1, frozen_commit=C, blind=True)
+    pf = real_platform(tmp_path)
+    pf.run_units(u.phase, [u], None)
+    assert pf.run.is_done(u) and pf.run.cache_path(u).exists()
+    pf.archive(u, "verify_mismatch_after_ap")
+    assert not pf.run.result_path(u).exists() and not pf.run.cache_path(u).exists() and not pf.run.is_done(u)
+    pf.archive(u, "verify_mismatch_after_ap")             # idempotent

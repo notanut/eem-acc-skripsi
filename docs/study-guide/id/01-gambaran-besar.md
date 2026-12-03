@@ -29,7 +29,7 @@ Kombinasinya diukur dengan eksperimen faktorial (RQ3).
 
 | RQ | Pertanyaan | Cara menjawab | Status (2026-12-01) |
 |----|------------|---------------|---------------------|
-| RQ1 | Apakah EEM membantu pulih dari error kontrak API sepanjang rangkaian tugas? | Satu agen LLM, stream 20 tugas dengan drift, kondisi C0 (tanpa memori), C1 (reflection RAG), C2 (EEM), ... | Pilot dan seleksi selesai (S3.4); **fase uji segera berjalan** (S3.5) |
+| RQ1 | Apakah EEM membantu pulih dari error kontrak API sepanjang rangkaian tugas? | Satu agen LLM, stream 20 tugas dengan drift, kondisi C0 (tanpa memori), C1 (reflection RAG), C2 (EEM), ... | Pilot dan seleksi selesai (S3.4); **fase uji sedang berjalan** (S3.5; belum ada hasil) |
 | RQ2 | Apakah ACC melindungi API saat konkurensi tinggi? | Server simulasi + agen terskrip (bukan LLM), banyak seed | **Selesai**: hasil di `HANDOFF.md` bagian 8 |
 | RQ3 | Bagaimana EEM dan ACC bekerja bersama saat drift dan overload terjadi bersamaan? | 4 agen LLM + 32 agen latar terskrip pada server yang terbebani, {C0, C2} x {tanpa window, ACC} | Wiring sudah dicek; fase uji menunggu |
 | RQ4 | Seberapa sensitif hasil terhadap hiperparameter? | ACC: grid dev RQ2 (243 konfigurasi). EEM: sweep seleksi S3.4 | ACC selesai, seleksi EEM selesai |

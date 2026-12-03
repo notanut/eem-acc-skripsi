@@ -98,7 +98,7 @@ Mesin yang perlu diketahui: log rantai yang hanya-tulis-sekali dengan fingerprin
 untuk menjawab jeda; re-pin ke commit tertentu dan **adopsi lewat replay** (unit yang sudah selesai hanya dipertahankan
 kalau replay-nya identik di bawah kode baru); jeda `Z` setiap kali kode perilaku yang dibekukan berubah.
 
-## 6. S3.5: freeze, blinding, dan rantai uji (segera berjalan)
+## 6. S3.5: freeze, blinding, dan rantai uji (sedang berjalan)
 
 1. **Part 1 - analisis ditulis dan dibekukan lebih dulu.** Semua kode di atas sudah dites unit, di-dry-run pada unit
    sintetis dan pada payload dev S3.4 yang nyata, di-commit, lalu dipublikasikan sebagai GitHub release
@@ -106,12 +106,19 @@ kalau replay-nya identik di bawah kode baru); jeda `Z` setiap kali kode perilaku
 2. **Part 2 - rantainya** (`s35.TestChain`, notebook 06):
    - **P** preflight: input S3.4 dicek terhadap file bukti, freeze, rencana (plan);
    - **T** blok primer `s35-T-b01..b08` (selang-seling D63) dengan cek anggaran per blok;
-   - **H** cek anggaran serah terima; **W** jeda setelah H: kode untuk S **belum dibuat** (`S_IMPLEMENTED = False`
-     di `s35.py`); kode itu ditambahkan selama T, saat hasil masih di-blind, lewat re-pin yang disetujui pemilik
-     skripsi (D212), dan W menahan AP sampai saat itu;
+   - **H** cek anggaran serah terima; **W** gerbang setelah H yang menahan AP sampai kode untuk S dibekukan. Kode itu
+     ditulis selama T, saat hasil masih di-blind, dan masuk lewat re-pin yang disetujui pemilik skripsi (D212);
    - **AP** analisis primer: `primary.json` + hash kanoniknya, diekspor agar bisa direproduksi secara independen;
-   - **S** tier deskriptif `s35-S-t01..t11` sampai aturan anggaran menghentikannya (aturannya sudah dikunci, kodenya
-     menyusul).
+   - **S** tier deskriptif `s35-S-t01..t11`, satu cek anggaran per tier (spesifikasi bagian 33). Setelah AP setiap
+     jawaban otomatis atau wajib, karena hasil primer sudah terlihat:
+     - unit yang gagal dicoba ulang sekali di runtime baru; gagal kedua kali (`SX`) dapat satu percobaan lagi setelah
+       "gerbang mulai"; gagal ketiga kali diterima sebagai gagal (`SA`);
+     - runner yang berhenti (halt) mengakhiri sesi dan menandai signature error-nya (D199); signature yang sama
+       menghentikan dua sesi berturut-turut membuat S berakhir setelah tier yang sedang berjalan (D201);
+     - perbaikan kode setelah AP harus menyebut apa yang diperbaiki (`REPIN_FOR`), tidak boleh menyentuh analisis,
+       data protokol, atau kode rantai (D203), dan setiap unit yang sudah selesai harus tetap replay identik (D197);
+       kalau tidak, perbaikan itu ditolak dan di-revert;
+   - **G** akhir: ekspor S dan jumlah GPU-jam yang terpakai.
 3. **Blinding** (D64, D189): selama T dan S berjalan, tampilan live dan bundle hanya menunjukkan progres, anggaran,
    epoch, dan status canary, tidak pernah sukses per kondisi. Tidak ada analisis sela. Berhenti lebih awal hanya karena
    perhitungan anggaran (D179).

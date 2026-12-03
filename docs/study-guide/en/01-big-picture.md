@@ -29,7 +29,7 @@ factorial experiment (RQ3).
 
 | RQ | Question | How it is answered | Status (2026-12-01) |
 |----|----------|--------------------|---------------------|
-| RQ1 | Does EEM improve recovery from API-contract errors over a stream of tasks? | One LLM agent, 20-task streams with drift, conditions C0 (no memory), C1 (reflection RAG), C2 (EEM), ... | Pilot and selection done (S3.4); **test phase about to run** (S3.5) |
+| RQ1 | Does EEM improve recovery from API-contract errors over a stream of tasks? | One LLM agent, 20-task streams with drift, conditions C0 (no memory), C1 (reflection RAG), C2 (EEM), ... | Pilot and selection done (S3.4); **test phase running** (S3.5; no results yet) |
 | RQ2 | Does ACC protect the API under concurrency? | Simulated server + scripted (non-LLM) agents, many seeds | **Done**: results in `HANDOFF.md` section 8 |
 | RQ3 | How do EEM and ACC combine when drift and overload happen together? | 4 LLM agents + 32 scripted background agents on a loaded server, {C0, C2} x {no window, ACC} | Wiring checked; test phase pending |
 | RQ4 | How sensitive are results to hyperparameters? | ACC: the RQ2 dev grid (243 configs). EEM: the S3.4 selection sweep | ACC done, EEM selection done |

@@ -95,7 +95,7 @@ Machinery worth knowing: a write-once chain log with a fingerprint; `USER_DECISI
 pauses; re-pinning to a fixed commit and **adoption by replay** (finished units are kept only if they replay
 identically under the new code); a `Z` pause whenever frozen behaviour code changed.
 
-## 6. S3.5: freeze, blinding and the test chain (about to run)
+## 6. S3.5: freeze, blinding and the test chain (running)
 
 1. **Part 1 - the analysis is written and frozen first.** All the code above was unit-tested, dry-run on synthetic
    units and on real S3.4 dev payloads, committed and published as the GitHub release **`s35-freeze`** before any
@@ -103,11 +103,19 @@ identically under the new code); a `Z` pause whenever frozen behaviour code chan
 2. **Part 2 - the chain** (`s35.TestChain`, notebook 06):
    - **P** preflight: S3.4 inputs checked against the evidence file, freeze, plans;
    - **T** primary blocks `s35-T-b01..b08` (D63 interleaving) with a budget check per block;
-   - **H** hand-over budget check; **W** a pause after H: the code for S is **not built yet** (`S_IMPLEMENTED = False`
-     in `s35.py`); it is added during T, while results are still blind, through a re-pin the user accepts (D212), and
-     W blocks AP until then;
+   - **H** hand-over budget check; **W** a gate after H that held AP until the code for S was frozen. That code was
+     written during T, while results were still blind, and enters through a re-pin the user accepts (D212);
    - **AP** primary analysis: `primary.json` + its canonical hash, exported so it can be reproduced independently;
-   - **S** descriptive tiers `s35-S-t01..t11` until the budget rule ends them (rules fixed now, code added later).
+   - **S** descriptive tiers `s35-S-t01..t11`, one budget check per tier (spec section 33). After AP every answer is
+     automatic or mandatory, because the primary results are already visible:
+     - a failed unit is retried once in a fresh runtime; a second failure (`SX`) gets one more retry after the
+       "start gate"; a third is accepted as failed (`SA`);
+     - a runner halt ends the session and marks its error signature (D199); the same signature halting two sessions
+       in a row ends S after the current tier (D201);
+     - a code fix after AP must name what it fixes (`REPIN_FOR`), may not touch the analysis, protocol data or chain
+       code (D203), and every finished unit must still replay identically (D197); otherwise it is refused and
+       reverted;
+   - **G** the end: the S export and the GPU-hours used.
 3. **Blinding** (D64, D189): while T and S run, the live view and bundles show only progress, budget, epoch and canary
    status, never success by condition. No interim analysis. Early stop only by budget accounting (D179).
 4. **No decision after unblinding may depend on results** (D192): T is final at AP; later fixes are allowed only for

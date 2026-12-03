@@ -35,7 +35,12 @@ RETRY line: the next session retries them in a fresh runtime), or when it is don
 
 **Settings (cell 0)** change only when the chat says so."""
 
-SETTINGS = NB5.SETTINGS.replace("(spec section 11)", "(s35 spec section 14)")
+SETTINGS = NB5.SETTINGS.replace("(spec section 11)", "(s35 spec section 14)").replace(
+    "RELEASE_RUNTIME = True ",
+    "REPIN_FOR = None              # after AP, with REPIN: what the re-pin fixes - an error signature, 'stall:<cause>' or "
+    "'revert' (section 12)\nCLOSE_OUT = False             # True only when the chat says so: then run cell 0 and the last "
+    "cell alone (section 16)\nRELEASE_RUNTIME = True ")
+assert "REPIN_FOR = None" in SETTINGS and "CLOSE_OUT = False" in SETTINGS
 
 BLIND_RULE = """
 print("BLINDING (D64, D195): during the test phase do not open anything under stage3/s35 or stage3/units on Drive, "
@@ -49,7 +54,10 @@ def setup_cell() -> str:
             ('"notebooks" / "05_s34.ipynb"', '"notebooks" / "06_s35.ipynb"'),
             ("the S3.4 chain's pinned commit", "the S3.5 chain's pinned commit"),
             ('OUT = ROOT / "s34"', 'OUT = ROOT / "s35"'),
-            ('"the S3.4 chain was started at another commit', '"the S3.5 chain was started at another commit')]
+            ('"the S3.4 chain was started at another commit', '"the S3.5 chain was started at another commit'),
+            ('_SETTING_NAMES = ("USER_DECISION", "EXPECT_LOG", "REPIN", "RELEASE_RUNTIME")',
+             '_SETTING_NAMES = ("USER_DECISION", "EXPECT_LOG", "REPIN", "REPIN_FOR", "CLOSE_OUT", "RELEASE_RUNTIME")'),
+            ("# cell 0: only the four settings may change", "# cell 0: only the settings may change")]
     for a, b in reps:
         assert a in s, a
         s = s.replace(a, b)
@@ -67,6 +75,13 @@ def open_cell() -> str:
                   '''        from eem_acc.stage3 import s35 as S35
         SES, STOP = None, f"the runtime did not start: {S35.show_error(e, ROOT)}"   # D215'''),
                  ('print(f">>> PAUSE: {STOP}: the chain', 'print(f">>> PAUSE: {S35.redact(STOP)}: the chain'),
+                 ('        S.append("allowed_epochs", SES.epoch)\n',
+                  '        S.append("allowed_epochs", SES.epoch)\n'
+                  '    if SES.epoch != 0 and SES.epoch not in S.data.get("allowed_epochs", []) and any(\n'
+                  '            e["step"] == "AP" for e in S.data.get("log", [])):   # section 14: after AP, automatic\n'
+                  '        S.append("allowed_epochs", SES.epoch)\n'
+                  '        S.append("auto_epochs", {"epoch": SES.epoch, "runtime": SES.runtime})\n'
+                  '        print(">>> the canary started a new epoch: allowed automatically after AP (section 14) <<<")\n'),
                  ('STOP = None                                              # a reason to stop',
                   'from eem_acc.stage3 import s35 as S35\nSTOP = None                                              # a reason to stop')):
         assert a in s, a
@@ -90,7 +105,7 @@ if STOP:
     CHAIN_STATE = f"PAUSE: {STOP}"
 else:
     PF = S35.TestPlatform(ROOT, RUN, REPO_COMMIT, replay_tools, verified=S.data.get("verified"))
-    CH = PF.make_chain(S, SES.runtime)                   # the chain's inputs are frozen in s35.py
+    CH = PF.make_chain(S, SES.runtime, repin_for=REPIN_FOR if REPIN else None)   # inputs frozen in s35.py
     try:
         if USER_DECISION and USER_DECISION.get("action") != "allow_epoch":
             CH.apply_user_decision(USER_DECISION, EXPECT_LOG)
@@ -106,7 +121,7 @@ else:
         CHAIN_STATE = "INTERRUPTED (the units already finished are kept; Run all continues the chain)"
 print(">>>", S35.redact(CHAIN_STATE), "<<<")
 if CH is not None and CH.freeze() is not None:
-    print("progress (as of the last completed block, D189):", CH.progress())"""
+    print("progress (as of the last completed block or tier, D189, D195):", CH.progress())"""
 
 ANALYSIS = """# 8) The primary results: only once the chain has recorded AP (spec section 16); before that nothing is shown
 from eem_acc.stage3 import s35 as S35
@@ -121,6 +136,9 @@ try:                                                     # never skip the bundle
             from google.colab import files
             LOCAL_T = shutil.copy(ROOT / "s35" / "export" / "T.zip", "/content/s35_export_T.zip")
             files.download(LOCAL_T)                      # upload it to the chat with the bundle
+            if any(e["step"] == "G" for e in S.data.get("log", [])) and (ROOT / "s35" / "export" / "S.zip").exists():
+                LOCAL_S = shutil.copy(ROOT / "s35" / "export" / "S.zip", "/content/s35_export_S.zip")
+                files.download(LOCAL_S)                  # S's end (section 16): the descriptive export
 except Exception as e:
     print(">>>", S35.show_error(e, ROOT), "<<<")      # D215: type and redacted message; traceback on Drive
     print(">>> the export was not downloaded; it is on Drive: stage3/s35/export/T.zip <<<")"""
@@ -176,14 +194,34 @@ if IN_COLAB and RELEASE_RUNTIME and FLUSHED:
     runtime.unassign()"""
 
 
+CLOSE = """# 10) Close-out (section 16): ONLY when the chat says so. Set CLOSE_OUT = True in cell 0, then run cell 0 and this
+# cell alone (no GPU, nothing installed): the S export and the GPU-hours at S's end, from Drive as they stand
+if CLOSE_OUT:
+    import json, os, subprocess, sys
+    from pathlib import Path
+    from google.colab import drive, files
+    drive.mount("/content/drive")
+    REPO_DIR, ROOT = "/content/eem-acc-skripsi", Path("/content/drive/MyDrive/Skripsi") / "stage3"
+    PINNED = json.loads((ROOT / "s35" / CHAIN_FILE).read_text())["stamp"]["commit"]
+    if not os.path.isdir(os.path.join(REPO_DIR, ".git")):
+        subprocess.run(["git", "clone", "-q", "https://github.com/notanut/eem-acc-skripsi.git", REPO_DIR], check=True)
+    subprocess.run(["git", "fetch", "-q", "origin"], cwd=REPO_DIR, check=True)
+    subprocess.run(["git", "checkout", "-q", "--detach", PINNED], cwd=REPO_DIR, check=True)
+    sys.path.insert(0, os.path.join(REPO_DIR, "src"))
+    from eem_acc.stage3 import s35 as S35
+    print("close-out:", S35.close_out(ROOT))
+    files.download(str(ROOT / "s35" / "export" / "S.zip"))
+    files.download(str(ROOT / "s35" / "closeout.json"))"""
+
+
 def build() -> dict:
     wheel = NB4.s30_cell("Install llama-cpp-python")
     setup, opn = setup_cell(), open_cell()
-    others = [MD_INTRO, setup, wheel, NB4.MODEL, NB4.LOAD, opn, CHAIN, ANALYSIS, END]
+    others = [MD_INTRO, setup, wheel, NB4.MODEL, NB4.LOAD, opn, CHAIN, ANALYSIS, END, CLOSE]
     nb_version = hashlib.sha256(json.dumps([SETTINGS] + others).encode()).hexdigest()[:12]
     cells = [NB4.cell(MD_INTRO, "markdown"), NB4.cell(SETTINGS.replace("@NB_VERSION@", nb_version)), NB4.cell(setup),
              NB4.cell(wheel), NB4.cell(NB4.MODEL), NB4.cell(NB4.LOAD), NB4.cell(opn), NB4.cell(CHAIN),
-             NB4.cell(ANALYSIS), NB4.cell(END)]
+             NB4.cell(ANALYSIS), NB4.cell(END), NB4.cell(CLOSE)]
     return {"cells": cells, "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4", "provenance": []},
                                          "kernelspec": {"display_name": "Python 3", "name": "python3"},
                                          "language_info": {"name": "python"}},

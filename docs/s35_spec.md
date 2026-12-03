@@ -1,6 +1,6 @@
 # S3.5 spec: frozen analysis and the blinded, interleaved test phase (RQ1 and RQ3 tests, descriptive arms)
 
-_r5, 2026-11-30: r4 plus the Part 2 code (sections 30-32; user decisions D212-D219). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
+_r6, 2026-12-03: r5 plus the S part's code (section 33; D212). r5, 2026-11-30: r4 plus the Part 2 code (sections 30-32; user decisions D212-D219). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
 (S3.5-S3.7) of `docs/stage3_design.md`, on the S3.4 machinery in `docs/s34_spec.md` r11. User decisions are
 D179-D181 (section 2). The user delegated every other choice in this round ("just do anything you recommend",
 2026-11-27); those choices are marked **[delegated]** for the user to confirm or change._
@@ -69,6 +69,12 @@ against `docs/evidence/s34_chain_2026-11-27.json`:
 | D217 | (2026-11-30, Part 2 second opinion M1) A finished T unit the re-pin cannot verify | never re-run silently. A Drive / I/O error leaves that T plan unchanged and asks for a fresh runtime (`ChainRetry`); nothing re-runs. Still failing there, or `header differs`, it is counted in the `Z` as unverifiable, so it re-runs only on `accept`, reported as a deviation |
 | D218 | (2026-11-30, Part 2 second opinion M2) Re-runs that become due after a block's check | checked before they run: their projection plus the block's unfinished units (`B` with `recheck`); before the hand-over, the re-runs still due are checked before H's sweep |
 | D219 | (2026-11-30, Part 2 second opinion, decision) A blind `stop` | means no more GPU for the test phase: re-runs still due stay not done, H runs nothing, AP's complete-stream rule leaves the affected streams out (reported), S does not run |
+| D220 | (2026-12-03, S-part review) A re-pin refused only on procedure (REPIN_FOR missing, a revert pending, nothing to revert) | does not use D202's one fix attempt; only a refusal on the merits (D197, D203, the hash rules) does, and only such a refusal counts as the gate's record when it is reverted |
+| D221 | (2026-12-03, S-part review) Finished units that cannot be replayed after an automatically accepted backend change | D197 stays strict: every later fix re-pin is refused until the backend is restored (Colab's "Runtime version"); a stated limitation. A revert passes D197 trivially |
+| D222 | (2026-12-03, S-part review) How an S unit is re-run after a verify mismatch | fresh: its result and cache are discarded; a second mismatch keeps it failed |
+| D223 | (2026-12-03, S-part review) D201's "one attempt per unit" for units already failed | accepted as failed at once, not run again; only units never attempted still run |
+| D224 | (2026-12-03, S-part review) A fix re-pin while the last tier runs | as section 14: its re-runs wait for a next tier's start, so with none left they are not run (reported) |
+| D225 | (2026-12-03, S-part review) The number of sessions per tier, visible in the bundles | a stated remaining leak (section 15): a coarse per-arm timing, no outcome |
 | D193 | (2026-11-28, second opinion M1) Tier 1 (R, AN, A2, SP: "reduced but never dropped") | its projected cost is reserved during T: T's budget check counts it as already spent, so a shortfall pauses while still blind |
 
 **[delegated]** (r2 applies the review's changes):
@@ -648,6 +654,8 @@ index.
 - **Remaining leaks, stated:**
   - the user can see the clock while cells run, which is a rough per-session timing. It shows no per-unit or
     per-condition figure;
+  - (D225) the bundles show how many sessions each S tier took. Most tiers are single-arm, so that is a coarse
+    per-arm timing; it shows no outcome;
   - the hours shown at `B` pauses (D200) are the only intermediate figures. A `B` pause during T falls at a block
     boundary, so in the rare case of several pauses, their differences could give a rough block cost. C0-C3 always
     appear together, so the primary comparison's cost cannot be separated;
@@ -1220,6 +1228,151 @@ What r5 adds or makes precise. Where it differs from the text above, this sectio
     that changes in the same commit, e.g. a close-out cell for S.
   - That commit must not touch `analysis/*.py` or anything behind `FREEZE_HASHES`.
   - D216 now also names `llm/embed_setup.py`.
+
+## 33. The S part's code (r6, 2026-12-03; D212)
+
+Written during T, while every result was still blind (T at block 5 of 8), and entered through the D212 re-pin. It
+implements the S rules fixed in sections 12-16 (D185, D192-D203). Where those rules needed a reading, the reading is
+listed under "Interpretations" below, for review.
+
+**The commit's scope.** Against the frozen commit 22caee6 (`s35-freeze`), it changes only `stage3/s35.py` and
+notebook 06. No analysis module changes, no S3.4 protocol file, no other protocol data, and no frozen hash. A test
+(`test_the_d212_repin_changes_only_the_chain_and_notebook_06`) checks this with git. So the re-pin's `Z` names these
+two files only, and every finished T unit replays identically. The T steps (P, T, H) are unchanged. W now passes,
+because `S_IMPLEMENTED` is true.
+
+**Steps after AP:** S, one log entry per tier, then G.
+
+- **At the start of each `_do_S` call:**
+  1. **End rules.**
+     - After the revert of a refused stall fix, S stops for good (D194).
+     - After the tier during which D201 was triggered, S ends.
+     - In both cases the remaining tiers are recorded as skipped, with the reason.
+  2. **The start gate (section 12).** If an error signature has had a first halt or `SX` in S, and has no adopted
+     fix re-pin, no recorded `no_fix` and no revert, the chain records a `GATE` pause (a fix pause).
+     - A fix re-pin clears it.
+     - So does Claude's `USER_DECISION {"action": "no_fix", "signature": ...}`.
+  3. **Verify mismatches after AP** (section 14, "Z (after AP, no re-pin)"), read from the session-end checks saved
+     in `chain.json`:
+     - a T unit is recorded as a deviation (`VM.t_deviation`);
+     - an S unit's result is archived, and the unit re-runs once (`VM.s_rerun`);
+     - a second mismatch is archived and accepted as failed (`SA`).
+  4. **The tier's budget check, once, at its start (D184):**
+     - used + projected(tier) + the projection of the re-runs due in earlier tiers (no extra `setup_s`) > budget ->
+       S ends at this boundary, recorded as a skipped `S` with `end: budget`. There is no pause and no user choice.
+     - Tier 1 is exempt once the hand-over committed it (D198).
+  5. **The re-runs due in earlier tiers:** units neither done nor accepted as failed, i.e. after a fix re-pin or a
+     verify mismatch. They run before the tier's own units.
+  6. **The tier's units, under the S retry rule** (next list).
+- **The S retry rule** (`_s_units`; section 14's X-in-S row, D199, D201):
+  - **Retries:** never `retry_failed`. The chain marks every failed unit not accepted with `retry`, except one that
+    failed in this runtime, which waits for a fresh runtime (`ChainRetry`).
+  - **Each failure counts per unit and runtime:**
+    - the first failure: retried in a fresh runtime;
+    - the second: an `SX`, which opens the gate for its signature. One more retry follows once the gate is passed;
+    - the third: accepted as failed (`SA`, "failed after the extra retry").
+  - **Accepted after the first failure:**
+    - in D201 mode;
+    - a unit due to "re-run once" (after a fix re-pin, or a verify mismatch);
+    - a unit failing with a signature that D199 has marked.
+  - **A halt (D130 or "diverged twice"):**
+    - in S the runner call stops at the halt (`continue_after_halt` False). The halted units are marked `failed`
+      with their signature;
+    - the chain records `SH` and ends the session. `SH` carries `d201: true` when the same signature has halted
+      every one of the last two S sessions (`s_sessions`, counted since the last adopted fix for it).
+  - **D201 mode:** the rest of the tier runs with one attempt per unit. The runner continues after halts, and halts
+    end nothing. Then S ends.
+- **Re-pins after AP** (`_adopt_after_ap`; D192, D194, D197, D202, D203):
+  - A re-pin is evaluated when the S plans are at another commit. T plans never move after AP.
+  - REPIN_FOR (a new notebook setting) is kept in `chain.json` per commit.
+  - **Refused (an `RF` pause; nothing written, no unit runs) when:**
+    - REPIN_FOR is missing;
+    - a refused re-pin is pending and this one is not a revert, or a revert has nothing to revert;
+    - a revert's protocol files or frozen hashes differ from the last accepted ones;
+    - it changes an analysis module (hash rule);
+    - it changes protocol data or a frozen hash other than the backend (hash rule);
+    - it changes chain code outside `MECHANICS` (D203);
+    - it is a stall fix (`stall:<cause>`) that changes any non-mechanics protocol code (D194);
+    - it names a signature not recorded in S, or one whose one fix attempt is used (D202);
+    - D197: after all the rules above, every finished unit of every plan, T and S, is replayed (`adopt`).
+      - Units recorded as verify mismatches are excluded.
+      - Any unit that does not replay identically refuses the re-pin, including `header differs`.
+      - A Drive / I/O error first asks for a fresh runtime (`ChainRetry`; D217's rule).
+  - **Accepted:** an `RP` entry, then adoption records and new versions for the S plans. Then the `Z` is answered
+    automatically: an addendum with `auto: true`, and a `Z` entry with no pause.
+    - **A fix for a signature:** the S units accepted as failed with it are re-run once. They are taken out of the
+      accepted set, with their failure counts reset. Its D199 mark and halt count are cleared.
+    - **A revert:** it re-runs nothing and clears nothing; it counts as the gate's record for the refused signature.
+      If the refused re-pin was a stall fix, S stops for good.
+- **A backend change without a re-pin after AP:** accepted automatically (an auto `Z` and addendum); the epochs
+  decide about outputs. **Epochs after AP:** notebook 06 allows a new epoch automatically and records it
+  (`auto_epochs`).
+- **G:** the S export (`s35/export/S/`, `units.json` with every S unit's status, `S.zip`) and the GPU-hours at S's
+  end (D200). Notebook cell 8 also downloads `S.zip` once G is recorded.
+- **The close-out (section 16):** a new setting, `CLOSE_OUT`, and a last cell. When the chat says so, the user sets
+  it and runs cell 0 and the last cell alone. No GPU is needed and nothing is installed: the cell clones the repo at
+  the chain's commit and calls `s35.close_out`, which writes the S export and `s35/closeout.json` with the hours.
+- **Blinding (D195, D200).**
+  - Progress is given per tier, as of the last completed tier, with a yes/no for whether the next tier fits (only at
+    a tier boundary) and an ETA from the frozen model.
+  - GPU-hours appear in S only on G.
+  - In the bundle, the new log keys are whitelisted, and unit lists become counts: `SA` and `SH` units, `RP`
+    re-runs, `VM` lists.
+  - The verify and audit totals cover the units of completed blocks and tiers.
+
+**After the fresh-context review of this code** (1 High, 4 Medium, 5 Low; all applied) and the user's decisions
+D220-D225:
+
+- **One record per run.** Each run of a tier's units writes one `SF` record. It holds:
+  - the failures (`failed`, with the runtime);
+  - the units accepted as failed (`accepted`, with `why` and `accepted_sigs`);
+  - the units due one more retry after the gate (`again`, with `again_sigs`);
+  - the halts (`halts`: signature -> units) and the D201 flag;
+  - `sig_of`.
+
+  Every count, mark and gate is derived from the log, so a crash cannot split a failure from its consequence
+  (review L2). The same holds for `VM`, which keeps the keys it handled. In the bundle, unit lists are counts and
+  `halts` is signature -> count; `sig_of`, `runtime` and `keys` are never kept.
+- **Re-pin edge cases:**
+  - H1: an accepted re-pin is never decided again; after a crash, the next session finishes its writes.
+  - M3: a revert skips D197 ("passes trivially").
+  - M2: a revert covers every refusal since the last adopted re-pin. It stops S for good if any refusal on the
+    merits was a stall fix. Only refusals on the merits count for the gate and D202 (D220).
+  - L5: after G, nothing is evaluated.
+- **Tiers:**
+  - M1: an `SF` from re-running an earlier tier records the tier in progress, so D201 cannot skip it.
+  - L1: the re-runs counted at a tier's start (`s_due`) run in every session of that tier until settled.
+- **Archiving (D222):** a verify mismatch discards the result and its cache, so the unit runs again fresh.
+- **D201 mode (D223):** units that already failed are accepted at once. A bug found by the new test is fixed: they
+  were counted again as new failures.
+- **Mutation check:** 33 mutants of the S rules, all killed (run against a copy with `PYTHONPATH`; the four git-based
+  tests are left out there).
+- **Notebook:**
+  - L3: a stale `USER_DECISION` at a gate is ignored, as in S3.4.
+  - L4: "next tier fits" counts the re-runs due.
+  - The notebook passes `REPIN_FOR` only together with `REPIN`.
+
+**Interpretations (for review; each is a reading of a fixed rule, not a new rule):**
+
+1. **"X during S: one more retry, then accept_failed":** a second failure is the `X` (`SX`). The extra retry runs
+   after the start gate, and a third failure is accepted.
+2. **The start gate** needs one record per signature, ever: later halts or `SX` with that signature open no new gate.
+3. **D199's "later S units failing with it":** the units halted in the session that marks a signature keep the normal
+   retry. Units failing with a marked signature afterwards are accepted after their first failure.
+4. **D201's "one attempt per unit":** every failure in D201 mode is accepted at once.
+5. **The S budget check runs once per tier, at its start.** Re-runs of earlier tiers wait for the next tier's start.
+   Section 14 says re-runs happen "before the next tier's budget check and count with that tier's cost"; the code
+   reads this as: they run right after that tier's check, which counts them. There is no recheck within a tier, so
+   the cost of the tier in progress is bounded by that tier.
+6. **A unit that cannot be replayed at a fix re-pin (`header differs`) fails D197** (D221). After an automatically
+   accepted backend change, every later fix re-pin is refused until the backend is restored (Colab's "Runtime
+   version" setting). This is a stated limitation. A revert is never blocked by it, because it skips D197.
+7. **D202's "one fix attempt per signature":** a second fix re-pin for a signature that already had an adopted fix, or a
+   revert of a refusal on the merits, is refused. A `no_fix` record does not use the attempt, and neither does a
+   procedural refusal (D220).
+8. **A revert** must equal the last accepted protocol files exactly, mechanics included, and the frozen hashes.
+9. **A verify mismatch** is `verify_replay` False only. An error text, such as Drive or I/O, is "not verified" and is
+   checked again next session.
 
 ## References
 
