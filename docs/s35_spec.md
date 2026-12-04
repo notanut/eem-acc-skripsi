@@ -1,6 +1,6 @@
 # S3.5 spec: frozen analysis and the blinded, interleaved test phase (RQ1 and RQ3 tests, descriptive arms)
 
-_r8, 2026-12-04: r7 plus the user's third opinion on the S part's code (section 35; D228-D229). r7, 2026-12-03: r6 plus the user's second opinion on the S part's code (section 34; D226-D227). r6, 2026-12-03: r5 plus the S part's code (section 33; D212). r5, 2026-11-30: r4 plus the Part 2 code (sections 30-32; user decisions D212-D219). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
+_r9, 2026-12-04: r8 plus the user's fourth opinion (section 35, last part; D230-D231). r8, 2026-12-04: r7 plus the user's third opinion on the S part's code (section 35; D228-D229). r7, 2026-12-03: r6 plus the user's second opinion on the S part's code (section 34; D226-D227). r6, 2026-12-03: r5 plus the S part's code (section 33; D212). r5, 2026-11-30: r4 plus the Part 2 code (sections 30-32; user decisions D212-D219). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
 (S3.5-S3.7) of `docs/stage3_design.md`, on the S3.4 machinery in `docs/s34_spec.md` r11. User decisions are
 D179-D181 (section 2). The user delegated every other choice in this round ("just do anything you recommend",
 2026-11-27); those choices are marked **[delegated]** for the user to confirm or change._
@@ -79,6 +79,8 @@ against `docs/evidence/s34_chain_2026-11-27.json`:
 | D227 | (2026-12-03, S-part second opinion M1) When a stall exists | the chain records a stall (`ST`) when an S session cannot start a unit: the runtime did not start or the D146 kernel probe stopped it (the notebook's `STOP` after AP), or an error that is no chain rule while the chain cell sets up the chain (the vocabulary load, the platform) or inside the chain's run, before any S unit finished or failed in that runtime. Never a stall: a stray `USER_DECISION` / `EXPECT_LOG` error (before the run), an interrupt (D229), another runtime holding the lease, an error while a re-pin is judged, an error in a runtime where an S unit already finished or failed. What an open stall decides: see D228 |
 | D228 | (2026-12-04, S-part third opinion H1) What a recorded stall decides | a stall fix (`REPIN_FOR = 'stall:<cause>'`) needs no recorded stall: it is judged as usual (D194, the hash rules, D203, D197), since the real stalls (an install, the wheel, the model, the GPU) fail in setup cells and are never recorded. An open stall only decides what a refusal on the merits means: S stops for good (D194); without one the refusal is procedural (D220) and S continues. An unfixable stall that was never recorded ends with the close-out (stated) |
 | D229 | (2026-12-04, S-part third opinion M1) An interrupt | never a stall, in any cell or path: one click is no evidence that S cannot go on |
+| D230 | (2026-12-04, S-part fourth opinion Low) A re-pin other than the revert while a revert is mandatory | not judged at all: its refusal is procedural whatever else is wrong with it (no D202 attempt used; S never stopped by it) |
+| D231 | (2026-12-04, S-part fourth opinion) Hardening "a refused stall fix stops S only after stalls in two runtimes" | not added: one recorded stall suffices; the remaining ways to open a stall (deliberate sabotage) are stated in section 35 |
 | D193 | (2026-11-28, second opinion M1) Tier 1 (R, AN, A2, SP: "reduced but never dropped") | its projected cost is reserved during T: T's budget check counts it as already spent, so a shortfall pauses while still blind |
 
 **[delegated]** (r2 applies the review's changes):
@@ -1516,6 +1518,26 @@ stall, and a behaviour-changing "stall fix" after one is procedural (D229); a fi
 attempt; a stray decision settles the cut-off run before any re-pin is judged. Changed (rule changes, stated): the
 D227 "no stall is open" test now expects a D194 refusal that is procedural (renamed); the stall-recording test
 records an error instead of an interrupt.
+
+**Fourth opinion (on 29a8563): nothing blocks the re-pin; one Low and two residuals.**
+
+- **Low → D230: an out-of-order re-pin was judged on its merits.** While a revert was mandatory, a re-pin other
+  than the revert got "the re-pin to ... was refused" but was still judged, and a merits reason made the refusal
+  count: it used up the signature's D202 attempt, or, as a stall fix with a stall open, ended S. Now such a re-pin
+  is not judged at all; its refusal is procedural (user decision, recommended).
+- **Residuals, stated (D231; the optional two-runtime hardening is not added):**
+  - **Deliberate sabotage can still open a stall:** an extra cell that breaks the runtime (filling GPU memory before
+    the session start, deleting the local model copy before the chain cell). These go through the module-level
+    `note_stall` (no progress-runtime guard). A behaviour-changing stall fix refused after that would end S. This is
+    tampering, visible in the notebook, and the commitment in section 12 rules it out.
+  - **Non-protocol files can change after AP through `stall:<cause>`** (D228): `t4.py`, `fsio.py`,
+    `embed_setup.py`, `requirements.txt`. They cannot quietly change S units: the sampling settings live in the
+    protocol file `llama_backend.py`, the load parameters are in each cache header, and a requirements change that
+    moves the backend fails D197 ("header differs"). What remains is deliberate tampering with `Sections` or
+    `T4Session` in such a commit, visible in git history.
+
+**Tests (fourth opinion):** D230 for a signature fix and for a stall fix with a stall open (2 cases); its mutant is
+killed.
 
 ## References
 

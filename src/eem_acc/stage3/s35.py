@@ -1140,9 +1140,9 @@ class TestChain(S34.Chain):
             why.append("REPIN_FOR is missing: after AP a re-pin names what it fixes (an error signature, "
                        "'stall:<cause>', or 'revert')")
             return why
-        if pending and rf != REVERT:
-            why.append(f"the re-pin to {pending[-1]['commit'][:7]} was refused: the way out is a revert commit with "
-                       "REPIN_FOR = 'revert' (mandatory)")
+        if pending and rf != REVERT:              # D230: not judged at all, so procedural (no attempt, no stop)
+            return [f"the re-pin to {pending[-1]['commit'][:7]} was refused: the way out is a revert commit with "
+                    "REPIN_FOR = 'revert' (mandatory)"]
         if rf == REVERT and not pending:
             why.append("REPIN_FOR = 'revert', but no refused re-pin is pending")
         base, snap, snap_sha = self._accepted_state()

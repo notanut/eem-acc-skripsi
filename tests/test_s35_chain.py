@@ -2284,3 +2284,40 @@ def test_a_refusal_with_no_signature_and_a_merits_reason_is_procedural(tmp_path,
     with pytest.raises((S34.ChainRetry, S34.ChainPause)):
         h.run()
     assert [e for e in h.chain.entries if e["step"] == "RP"][-1]["revert_for"] == []
+
+
+# ------------------------------------------------------------------ the 4th opinion (on 29a8563): D230
+@pytest.mark.parametrize("stall", [False, True])
+def test_d230_an_out_of_order_repin_is_procedural(tmp_path, no_d188, s_on, monkeypatch, stall):
+    """D230: while a revert is mandatory, any other re-pin is not judged at all: its refusal is procedural even if it
+    also has merits problems - no D202 attempt is used (the revert lists nothing) and, with a stall open, S does not
+    stop."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    sig = "KeyError: x"
+    assert sig in f.chain._s_signatures()
+    if stall:
+        open_stall(f)                                     # a stall is open (no pause may be open when it is recorded)
+    g = repin(tmp_path, f, D2, None)                      # REPIN_FOR forgotten: a procedural refusal, revert pending
+    assert run_until_pause(g)["procedural"]
+    assert g.chain._open_stall() is stall
+    real = S35.protocol_sources
+
+    def changed(root=None):
+        out = real(root)
+        out["stage3/agent/loop.py"] += "\n\ndef extra():\n    return 1\n"     # a behaviour module (D194)
+        out["stage3/s35.py"] += "\n\ndef extra():\n    return 1\n"            # chain code (D203)
+        return out
+    monkeypatch.setattr(S35, "protocol_sources", changed)
+    h = repin(tmp_path, g, D3, "stall:x" if stall else sig, runtime="rt-o")
+    p = run_until_pause(h)
+    assert p["step"] == "RF" and p["procedural"] and len(p["reasons"]) == 1
+    assert p["reasons"][0].startswith("the re-pin to") and "stops for good" not in p["pause"]
+    monkeypatch.setattr(S35, "protocol_sources", real)
+    k = repin(tmp_path, h, "f" * 40, S35.REVERT, runtime="rt-p")
+    try:
+        k.run()
+    except (S34.ChainRetry, S34.ChainPause):
+        pass
+    rp = [e for e in k.chain.entries if e["step"] == "RP"][-1]
+    assert rp["for"] == "revert" and rp["revert_for"] == [] and rp["revert_stall"] is False
+    assert not any(e["step"] == "S" and e.get("end") == "stall" for e in k.chain.entries)

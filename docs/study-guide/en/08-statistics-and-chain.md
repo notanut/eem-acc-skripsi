@@ -119,7 +119,8 @@ identically under the new code); a `Z` pause whenever frozen behaviour code chan
      - a "stall" (S cannot go on, e.g. a broken install) may get an environment-only fix (`REPIN_FOR = 'stall:...'`)
        at any time (D228). If that fix is refused, S stops for good only when the chain recorded the stall itself
        (`ST`: the runtime did not start, or an error before any unit ran); an interrupt never counts (D229). So
-       nobody can end S at will after seeing results;
+       nobody can end S at will after seeing results. While a revert is due, any other re-pin is simply refused
+       without being judged, so it costs nothing (D230);
    - **G** the end: the S export and the GPU-hours used.
 3. **Blinding** (D64, D189): while T and S run, the live view and bundles show only progress, budget, epoch and canary
    status, never success by condition. No interim analysis. Early stop only by budget accounting (D179).

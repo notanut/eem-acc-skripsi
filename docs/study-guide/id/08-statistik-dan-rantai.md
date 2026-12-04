@@ -123,7 +123,7 @@ kalau replay-nya identik di bawah kode baru); jeda `Z` setiap kali kode perilaku
        lingkungan (`REPIN_FOR = 'stall:...'`, D228). Kalau perbaikan itu ditolak, S berhenti permanen hanya bila
        rantai sendiri mencatat stall-nya (`ST`: runtime gagal mulai, atau error sebelum unit mana pun berjalan);
        interupsi tidak pernah dihitung (D229). Jadi tidak ada yang bisa menghentikan S sesuka hati setelah melihat
-       hasil;
+       hasil. Selama revert wajib, re-pin lain langsung ditolak tanpa dinilai, jadi tidak memakan apa pun (D230);
    - **G** akhir: ekspor S dan jumlah GPU-jam yang terpakai.
 3. **Blinding** (D64, D189): selama T dan S berjalan, tampilan live dan bundle hanya menunjukkan progres, anggaran,
    epoch, dan status canary, tidak pernah sukses per kondisi. Tidak ada analisis sela. Berhenti lebih awal hanya karena
