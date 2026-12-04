@@ -119,9 +119,11 @@ kalau replay-nya identik di bawah kode baru); jeda `Z` setiap kali kode perilaku
        data protokol, atau kode rantai (D203), dan setiap unit yang sudah selesai harus tetap replay identik (D197);
        kalau tidak, perbaikan itu ditolak dan di-revert. Revert tidak menjalankan ulang apa pun: unit selesai yang
        tidak replay identik di commit revert tetap disimpan dan diekspor sebagai `kept_unverified` (D226);
-     - "stall" (sesi yang sama sekali tidak bisa memulai unit, mis. instalasi rusak) dicatat oleh rantai (`ST`); hanya
-       saat itu perbaikan khusus lingkungan boleh menyebut stall (D227), sehingga tidak ada yang bisa menghentikan S
-       sesuka hati setelah melihat hasil;
+     - "stall" (S tidak bisa berlanjut, mis. instalasi rusak) boleh diperbaiki kapan saja dengan perbaikan khusus
+       lingkungan (`REPIN_FOR = 'stall:...'`, D228). Kalau perbaikan itu ditolak, S berhenti permanen hanya bila
+       rantai sendiri mencatat stall-nya (`ST`: runtime gagal mulai, atau error sebelum unit mana pun berjalan);
+       interupsi tidak pernah dihitung (D229). Jadi tidak ada yang bisa menghentikan S sesuka hati setelah melihat
+       hasil;
    - **G** akhir: ekspor S dan jumlah GPU-jam yang terpakai.
 3. **Blinding** (D64, D189): selama T dan S berjalan, tampilan live dan bundle hanya menunjukkan progres, anggaran,
    epoch, dan status canary, tidak pernah sukses per kondisi. Tidak ada analisis sela. Berhenti lebih awal hanya karena

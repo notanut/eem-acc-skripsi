@@ -257,7 +257,7 @@ class TestChain(S34.Chain):
         self.export_s, self.repin_for = export_s, repin_for
         self._s_progressed = False         # D227: an S unit finished or failed in this session (then no stall)
         self._running = False              # D227: run() started (errors before it, e.g. a stray decision, are no stall)
-        self._s_announced = False          # D227: this session started a run of S units (an interrupt there may be one)
+        self._repin_error = False          # 3rd-round review H-a: the error came while a re-pin was judged
 
     # ------------------------------------------------------------------------------------------------ state
     def freeze(self) -> dict | None:
@@ -625,25 +625,31 @@ class TestChain(S34.Chain):
         """D227: an S unit finished or failed in this session: no stall now, and an earlier one is closed."""
         self._s_progressed = True
         self.S.save("s_progress_at", len(self.entries))
+        self.S.save("s_progress_runtime", self.runtime)
 
     def note_stall(self, error: BaseException | None) -> bool:
-        """D227 (2nd opinion M1): the notebook calls this when the session ended by an error (or an interrupt) that is
-        no chain rule: a stall is recorded if no S unit finished or failed in this session."""
-        if self._s_progressed or not self._running:
-            return False                           # delta review M-1: a stray USER_DECISION / EXPECT_LOG is no stall
-        if isinstance(error, KeyboardInterrupt):
-            if not self._s_announced:              # only a hang inside a run of S units, not a click before it
-                return False
-            return note_stall(self.S, "interrupt", error)
-        return note_stall(self.S, "error", error)
+        """D227: the notebook calls this when the session ended by an error that is no chain rule: a stall is recorded
+        if it came inside the chain's run and no S unit finished or failed in this session. An interrupt is never a
+        stall (D229)."""
+        if (self._s_progressed or not self._running or self._repin_error
+                or self.S.data.get("s_progress_runtime") == self.runtime):
+            return False   # delta review M-1: a stray USER_DECISION / EXPECT_LOG is no stall; 3rd-round review: nor an
+            #                error while a re-pin is judged (H-a), nor one in a runtime where an S unit already
+            #                finished or failed (M-a: the chain cell re-run after an interrupt)
+        return note_stall(self.S, "error", error)  # note_stall refuses an interrupt (D229)
 
     def run(self, max_actions: int = 1000) -> str:
         """S3.4's run, after settling a run of S units cut off in an earlier session (delta review L2: before any
         re-pin is judged, so its signatures count)."""
         self._running = True
+        self._settle_if_pending()
+        return super().run(max_actions)
+
+    def _settle_if_pending(self) -> None:
+        """L2: after AP, with no pause open, a cut-off run of S units is settled before anything judges a re-pin
+        (`run()`, and `apply_user_decision`, whose S3.4 rule adopts a re-pin first; 3rd opinion L1)."""
         if self._ap_done() and self.S.data.get("s_pending") and not (self.entries and self.entries[-1].get("pause")):
             self._settle_pending()
-        return super().run(max_actions)
 
     def s_accepted(self) -> set[str]:
         return s_accepted(self.entries)
@@ -840,7 +846,6 @@ class TestChain(S34.Chain):
                 self.mark(phase, u, "retry")
                 before[u] = "retry"                # delta review L1: failing again is progress, not a stall
         self._note_s_session()
-        self._s_announced = True
         self.S.save("s_pending", {"phase": phase, "j": j, "k": k, "runtime": self.runtime, "n": len(self.entries),
                                   "d201": d201})
         try:
@@ -914,7 +919,7 @@ class TestChain(S34.Chain):
             return
         if any(e["step"] == "SF" and e["phase"] == p["phase"] and e["runtime"] == p["runtime"] and e["n"] >= p["n"]
                for e in self.entries):
-            self.S.save("s_pending", None)         # recorded; `_s_units` re-applies its marks
+            self.S.save("s_pending", None)         # already recorded (a failure leaves its unit `failed`)
             return
         units = self.tiers()[p["j"]]
         self._settle(p["phase"], units, p["k"], self._statuses_of(units), p.get("halts", {}), p["runtime"],
@@ -995,6 +1000,7 @@ class TestChain(S34.Chain):
         """The S3.5 answers: `Q` accept (D188), `B` stop / extend (D184, D196), `X` accept_failed (D186), `GATE` no_fix
         (Claude's written finding, section 12). Everything else (`Z` accept, `X` / `Q` / `W` rerun, a Z-pre-empted
         answer) is S3.4's rule."""
+        self._settle_if_pending()
         p = self.entries[-1] if self.entries else {}
         act = d.get("action")
         if any(e.get("user_decision") == d for e in self.entries):
@@ -1050,7 +1056,13 @@ class TestChain(S34.Chain):
         if not cur or self.adopt is None:
             return []
         if self._ap_done():                        # D192: after AP, the S rules (section 12)
-            return self._adopt_after_ap(cur)
+            try:
+                return self._adopt_after_ap(cur)
+            except (ChainPause, ChainRetry, ChainHalt):
+                raise
+            except BaseException:                  # 3rd-round review H-a: a crash while a re-pin is judged is
+                self._repin_error = True           # no stall (a malformed setting must not open one)
+                raise
         todo = [pf for pf in sorted((self.root / "plans").glob("s35-*.json"))
                 if R.read_plan(self.root, pf.stem).get("frozen_commit") not in (None, cur)]
         done, wait = [], []
@@ -1122,12 +1134,12 @@ class TestChain(S34.Chain):
         """Section 12 after AP: REPIN_FOR, the pending revert, the hash rules, D203, D194 and D202. Returns the reasons
         to refuse (empty: the re-pin goes on to D197)."""
         why, pending = [], self._pending_refusals()
-        if rf is None:
+        if rf is not None and not isinstance(rf, str):   # 3rd-round review H-a: a malformed value is refused
+            return [f"REPIN_FOR must be a text, not {type(rf).__name__}: after AP a re-pin names what it fixes"]
+        if rf is None or not rf.strip():          # 3rd-round review H-b: a blank value names nothing
             why.append("REPIN_FOR is missing: after AP a re-pin names what it fixes (an error signature, "
                        "'stall:<cause>', or 'revert')")
-        if rf and rf.startswith(STALL) and not self._open_stall():
-            return ["no stall is open (D227): REPIN_FOR = 'stall:<cause>' needs a stall the chain recorded (an S "
-                    "session that could not start a unit); nothing else is decided"]   # procedural only (D220)
+            return why
         if pending and rf != REVERT:
             why.append(f"the re-pin to {pending[-1]['commit'][:7]} was refused: the way out is a revert commit with "
                        "REPIN_FOR = 'revert' (mandatory)")
@@ -1157,14 +1169,14 @@ class TestChain(S34.Chain):
             why.append(f"D194: a stall fix may change no behaviour module ({', '.join(code[:6])})")
         if rf and rf not in (REVERT,) and not rf.startswith(STALL):
             if rf not in self._s_signatures():
-                why.append(f"REPIN_FOR {rf!r} is no error signature recorded in S")
+                why.append(f"no error signature recorded in S: REPIN_FOR {rf!r}")   # procedural (3rd opinion L1)
             elif any(e["step"] == "RP" and (e.get("for") == rf or rf in e.get("revert_for", []))
                      for e in self.entries):
                 why.append(f"D202: the one fix attempt for {rf!r} is used")
         return why
 
-    PROCEDURAL = ("REPIN_FOR is missing", "the re-pin to", "REPIN_FOR = 'revert', but",
-                  "no stall is open")      # D220, D227: not on the merits
+    PROCEDURAL = ("REPIN_FOR is missing", "REPIN_FOR must be a text", "the re-pin to",
+                  "REPIN_FOR = 'revert', but")   # D220: not on the merits
 
     def _adopt_after_ap(self, cur: str) -> list[dict]:
         """D192, D194, D197, D202, D203 (section 12): T is never re-planned; a re-pin moves the S plans only, and only
@@ -1240,8 +1252,13 @@ class TestChain(S34.Chain):
                 raise ChainRetry(f"revert: {len(wait)} finished units could not be replayed (a Drive / I/O error); "
                                  "nothing runs - the next session repeats the check in a fresh runtime (D217)")
         if why:
-            stall = bool(rf and rf.startswith(STALL))
-            procedural = all(r.startswith(self.PROCEDURAL) for r in why)
+            stall = isinstance(rf, str) and rf.startswith(STALL)
+            # D220: a refusal that is no merits judgement uses no D202 attempt and stops nothing. 3rd opinion L1: a
+            # fix named before its signature was recorded attempted nothing. D228: a refused stall fix stops S only
+            # if a stall is open (S really cannot go on); otherwise S continues.
+            procedural = (all(r.startswith(self.PROCEDURAL) for r in why)
+                          or any(r.startswith("no error signature recorded in S") for r in why)
+                          or (stall and not self._open_stall()))
             self.record({"step": "RF", "before": "S", "fix": True, "for": rf, "reasons": why, "stall": stall,
                          "procedural": procedural,
                          "pause": f"re-pin to {cur[:7]} refused ({'; '.join(why)}): no unit runs at this commit; "
@@ -1526,20 +1543,21 @@ def stall_due(log: list[dict]) -> bool:
 
 
 def note_stall(S, kind: str, error: BaseException | None = None) -> bool:
-    """D227 (2nd opinion M1): an `ST` log entry when an S session cannot start a unit - the runtime did not start
-    (`kind` 'start'), or the session ended by an error or an interrupt that is no chain rule before any S unit finished
-    or failed ('error', 'interrupt'). Only while a stall is open does a re-pin with REPIN_FOR = 'stall:<cause>' count
-    as a stall fix (D194). Never raises: the bundle cell must still run."""
-    if isinstance(error, (ChainPause, ChainRetry, ChainHalt)) or type(error).__name__ in NO_STALL:
-        return False
+    """D227: an `ST` log entry when an S session cannot start a unit - the runtime did not start or the kernel probe
+    stopped it (`kind` 'start'), or an error that is no chain rule ended the chain's run before any S unit finished or
+    failed ('error'). Never an interrupt (D229). D228: a stall fix needs no recorded stall; an open stall only makes
+    a stall fix refused on the merits stop S for good (D194). Never raises: the bundle cell must still run."""
+    if (isinstance(error, (ChainPause, ChainRetry, ChainHalt, KeyboardInterrupt))
+            or type(error).__name__ in NO_STALL):
+        return False                             # D229: an interrupt is never a stall (one click is no evidence)
     try:
         log = S.data.get("log", [])
         if not stall_due(log):
             return False
         S.append("log", {"n": len(log), "step": "ST", "kind": kind,
                          "error_type": type(error).__name__ if error is not None else None})
-        print(">>> recorded as a stall (D194, D227): a re-pin with REPIN_FOR = 'stall:<cause>' may fix the "
-              "environment <<<")
+        print(">>> recorded as a stall (D194, D227): an environment-only re-pin with REPIN_FOR = 'stall:<cause>' "
+              "may fix it; refused on the merits, S stops for good <<<")
         return True
     except Exception as x:                       # noqa: BLE001 - reported, never raised
         print(">>> the stall could not be recorded:", type(x).__name__, "<<<")

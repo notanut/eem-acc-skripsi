@@ -1,6 +1,6 @@
 # S3.5 spec: frozen analysis and the blinded, interleaved test phase (RQ1 and RQ3 tests, descriptive arms)
 
-_r7, 2026-12-03: r6 plus the user's second opinion on the S part's code (section 34; D226-D227). r6, 2026-12-03: r5 plus the S part's code (section 33; D212). r5, 2026-11-30: r4 plus the Part 2 code (sections 30-32; user decisions D212-D219). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
+_r8, 2026-12-04: r7 plus the user's third opinion on the S part's code (section 35; D228-D229). r7, 2026-12-03: r6 plus the user's second opinion on the S part's code (section 34; D226-D227). r6, 2026-12-03: r5 plus the S part's code (section 33; D212). r5, 2026-11-30: r4 plus the Part 2 code (sections 30-32; user decisions D212-D219). r4, 2026-11-28: r3 plus the user's second opinion on r3 (section 23; user decisions D197-D200) and a fresh-context review of that delta (section 24; D201-D202); r4 also takes in the user's second opinion on r4 (section 25; D203). r3 was r2 plus the BMBP09 worked examples, the user's second opinion on r2 (section 21) and a fresh-context review of that delta (section 22); user decisions D192-D196. r2 was r1 plus the fresh-context review of r1 (section 19). It implements design sections 7-9 and 10
 (S3.5-S3.7) of `docs/stage3_design.md`, on the S3.4 machinery in `docs/s34_spec.md` r11. User decisions are
 D179-D181 (section 2). The user delegated every other choice in this round ("just do anything you recommend",
 2026-11-27); those choices are marked **[delegated]** for the user to confirm or change._
@@ -76,7 +76,9 @@ against `docs/evidence/s34_chain_2026-11-27.json`:
 | D224 | (2026-12-03, S-part review) A fix re-pin while the last tier runs | as section 14: its re-runs wait for a next tier's start, so with none left they are not run (reported) |
 | D225 | (2026-12-03, S-part review) The number of sessions per tier, visible in the bundles | a stated remaining leak (section 15): a coarse per-arm timing, no outcome |
 | D226 | (2026-12-03, S-part second opinion H1) A finished S unit that does not replay at a revert commit (a header difference after a backend change, a divergence) | kept: never re-run, listed in `RP.kept`, exported with its stored payload and the status `kept_unverified` (a reported deviation); a Drive / I/O error waits once for a fresh runtime (D217). Kept units are left out of later D197 comparisons and verify mismatches; once kept, always kept (a later re-pin does not adopt them) |
-| D227 | (2026-12-03, S-part second opinion M1) When a stall exists | the chain records a stall (`ST`) when an S session cannot start a unit: the runtime did not start or the D146 kernel probe stopped it (the notebook's `STOP` after AP), or, inside the chain's run, an error that is no chain rule before any S unit finished or failed, or an interrupt of a started run of S units with no unit finished or failed. Never a stall: a stray `USER_DECISION` / `EXPECT_LOG` error (before the run), an interrupt before any S run, another runtime holding the lease. `REPIN_FOR = 'stall:<cause>'` counts only while a stall is open; otherwise it is refused on procedure (D220), so S continues |
+| D227 | (2026-12-03, S-part second opinion M1) When a stall exists | the chain records a stall (`ST`) when an S session cannot start a unit: the runtime did not start or the D146 kernel probe stopped it (the notebook's `STOP` after AP), or an error that is no chain rule while the chain cell sets up the chain (the vocabulary load, the platform) or inside the chain's run, before any S unit finished or failed in that runtime. Never a stall: a stray `USER_DECISION` / `EXPECT_LOG` error (before the run), an interrupt (D229), another runtime holding the lease, an error while a re-pin is judged, an error in a runtime where an S unit already finished or failed. What an open stall decides: see D228 |
+| D228 | (2026-12-04, S-part third opinion H1) What a recorded stall decides | a stall fix (`REPIN_FOR = 'stall:<cause>'`) needs no recorded stall: it is judged as usual (D194, the hash rules, D203, D197), since the real stalls (an install, the wheel, the model, the GPU) fail in setup cells and are never recorded. An open stall only decides what a refusal on the merits means: S stops for good (D194); without one the refusal is procedural (D220) and S continues. An unfixable stall that was never recorded ends with the close-out (stated) |
+| D229 | (2026-12-04, S-part third opinion M1) An interrupt | never a stall, in any cell or path: one click is no evidence that S cannot go on |
 | D193 | (2026-11-28, second opinion M1) Tier 1 (R, AN, A2, SP: "reduced but never dropped") | its projected cost is reserved during T: T's budget check counts it as already spent, so a shortfall pauses while still blind |
 
 **[delegated]** (r2 applies the review's changes):
@@ -525,15 +527,21 @@ index.
       - **D202:** for an `X` after AP, one fix attempt per error signature is mandatory whenever a fix that passes
         D197 exists.
       - **What a stall is (D227; 2nd opinion M1):** the chain records `ST` when an S session cannot start a unit:
-        the runtime did not start (`STOP` after AP), or the session ended by an error or interrupt that is no chain
-        rule (`ChainPause`, `ChainRetry`, `ChainHalt`) before any S unit finished or failed. A stall is open until
-        an S unit finishes or fails, a tier is recorded, or a re-pin is adopted. Never a stall: an error before the
-        chain's run (a stray decision), an interrupt before a run of S units starts, a held lease (D227).
-        `REPIN_FOR = 'stall:<cause>'`
-        with no open stall is refused on procedure (D220): it uses nothing and does not stop S.
+        the runtime did not start or the kernel probe stopped it (`STOP` after AP), or an error that is no chain
+        rule (`ChainPause`, `ChainRetry`, `ChainHalt`) came while the chain cell set up the chain or inside its run,
+        before any S unit finished or failed in that runtime. A stall is open until an S unit finishes or fails, a
+        tier is recorded, or a re-pin is adopted. Never a stall: a stray decision, an interrupt (D229), a held lease,
+        an error while a re-pin is judged.
+      - **REPIN_FOR after AP is a non-empty text** (3rd-round review H-a, H-b): a non-text or blank value is a
+        procedural refusal, like a missing one.
+      - **What a recorded stall decides (D228; 3rd opinion H1):** nothing about acceptance. A stall fix needs no
+        recorded stall and is judged by the rules below (the setup cells' failures are never recorded). An open
+        stall only makes a refusal on the merits stop S for good (D194); without one, the refusal is procedural
+        (D220) and S continues.
       - **D194:** a stall fix must not change a behaviour module. One attempt per stall cause is mandatory whenever
-        an environment-only fix exists (r3 second opinion L2). **If the stall fix is refused for any reason**
-        (a behaviour change, D197, D203 or a hash rule), **S stops for good, and this is reported** (r4 review H1).
+        an environment-only fix exists (r3 second opinion L2). **If the stall fix is refused on the merits while a
+        stall is open** (a behaviour change, D197, D203 or a hash rule), **S stops for good, and this is reported**
+        (r4 review H1; D228).
         - Notebook 06 is protocol data, so a stall fix in its cells is refused.
         - For a Colab image change, the escape that changes no code is Colab's "Runtime version" setting: choose
           the version the freeze recorded (r4 second opinion L2).
@@ -1445,10 +1453,8 @@ fixed rule. The findings, each checked against the code before fixing:
   (`run()` settles first). Both showed up as surviving mutants.
 
 **Remaining human choices after AP, stated (the reviewer's question 4):** whether a fix exists (D202 rests on
-Claude's honest finding); which signature `REPIN_FOR` names; when a fix lands (D224); and, with D227, a stall the
-user provokes (for example a non-T4 runtime). The last one only opens the stall rule; a stall fix that changes
-behaviour is refused and then stops S (D194), so provoking one is a choice to stop S, which the commitment in
-section 12 rules out.
+Claude's honest finding); which signature `REPIN_FOR` names; and when a fix lands (D224). (Section 35 corrects the
+stall residual first stated here: a non-T4 runtime fails in cell 1, before any stall can be recorded.)
 
 **Tests:** 20 new chain test functions (21 cases) over both rounds: D226 keep (header difference, divergence),
 wait-then-keep, not compared later, kept stays kept, the export, the crash after the revert record; D227 procedural
@@ -1458,6 +1464,58 @@ run settled as its own runtime, settled before a re-pin is judged; a retried uni
 of another commit are no mismatch. Changed: three earlier stall tests record a stall first (they predate D227); two
 stall tests mark the chain's run as started (M-1); the bundle test expects the new `kept` total; the review-H1 crash
 test also checks the adoption record is written once. Mutation check: see HANDOFF for the count.
+
+## 35. The user's third opinion on the S part's code (2026-12-04, commit 71a43fb): 1 High, 1 Medium, 2 Low; applied
+
+The reviewer confirmed D226, L1, L2 and the T path hold in every crash window they checked, and the blinding is
+clean; D227 failed in both directions. Each finding was checked against the code first.
+
+- **H1 → D228: the real stalls were never recorded.** An install, the llama-cpp wheel, the model check and the GPU
+  load fail in notebook cells 1-4, and Run all stops there, so no `ST` was ever written and every environment fix
+  was refused ("no stall is open"). Now a stall fix needs no recorded stall: it is judged as usual, and an accepted
+  one is harmless (environment-only, D197 replays every finished unit). An open stall only decides what a refusal on
+  the merits means: S stops for good (D194); without one, the refusal is procedural (D220) and S continues. Stated
+  limit: a stall that no environment fix can solve and that was never recorded does not stop S through D194; S then
+  ends with the close-out (`CLOSE_OUT`, no `G`), as after a blind stop without GPU (D219).
+- **M1 → D229: one click still opened a stall.** An interrupt before the chain object existed went through the
+  module-level path, which had no guard; one inside a started S run is just as easy (no unit finishes for minutes).
+  Now an interrupt is never a stall, in any path; the notebook no longer reports one. A hang that needs an
+  environment fix still gets it (D228); only the "S stops" penalty needs a recorded stall.
+- **L1: a fix named before its signature was recorded used up the signature's attempt.** "no error signature
+  recorded in S" was a refusal on the merits, so the revert listed the signature in `revert_for` and the real fix
+  was later refused under D202. Now such a refusal is procedural (it attempted nothing). And because S3.4's
+  `apply_user_decision` adopts a re-pin before its "not paused" error, a cut-off run is settled at its start too
+  (`_settle_if_pending`, also used by `run()`); a stray decision then fails on its stale `EXPECT_LOG` before any
+  re-pin is judged.
+- **L2:** a stale comment in `_settle_pending` (the re-apply it named was removed) is corrected.
+- **Residual corrected:** section 34 named "a non-T4 runtime" as a stall a user could provoke; it fails in cell 1
+  before any stall can be recorded. The remaining ways to open a stall need tampering (deleting Drive files so the
+  run fails, breaking the GPU on purpose); with D228 a stall still only decides whether a refused stall fix stops S.
+
+**Fresh-context review of this delta (2 High, 1 Medium, 3 Low; applied):** the two Highs were older than the delta
+but disproved "the remaining ways need tampering".
+
+- **H-a: a malformed REPIN_FOR opened a stall.** A non-text value (say `1`) crashed `_repin_rules` inside the
+  chain's run, which was recorded as a stall; it was saved, so every later session crashed the same way. Then a
+  behaviour-changing "stall fix" was refused on the merits with a stall open, and the revert ended S. Now a non-text
+  REPIN_FOR is a procedural refusal, and any crash while a re-pin is judged is no stall.
+- **H-b: `REPIN_FOR = ''` named nothing and could be accepted** (only `None` counted as missing): any number of
+  behaviour changes with no signature, no D202 attempt and no D194 limit. Now a blank value is missing.
+- **M-a: the progress guard was per chain object.** Re-running the chain cell in the same runtime (as the notebook
+  says after an interrupt) started a fresh object; an error there could be recorded as a stall although units had
+  run. Now the runtime of the last progress is saved, and no stall is recorded in it.
+- **L-a / L-b (spec):** the D227 row no longer lists an interrupt; errors while the chain cell sets up the chain
+  (vocabulary load, platform) are stated as stalls (environment errors, not cheap to provoke).
+- **L-c (tests):** the D229 test is no longer vacuous (a fresh session where an error would be a stall); the
+  notebook check covers the whole `except KeyboardInterrupt` block; added: a refusal with both "no error signature"
+  and a merits reason (procedural, no attempt), malformed / blank REPIN_FOR (5 cases), a crash while judging, no
+  stall in a runtime that already ran a unit.
+
+**Tests:** new: an environment-only stall fix with no recorded stall is accepted (D228); an interrupt is never a
+stall, and a behaviour-changing "stall fix" after one is procedural (D229); a fix named before its signature uses no
+attempt; a stray decision settles the cut-off run before any re-pin is judged. Changed (rule changes, stated): the
+D227 "no stall is open" test now expects a D194 refusal that is procedural (renamed); the stall-recording test
+records an error instead of an interrupt.
 
 ## References
 

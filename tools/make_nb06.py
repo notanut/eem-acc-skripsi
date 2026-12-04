@@ -124,8 +124,7 @@ else:
         CHAIN_STATE = f"ERROR: {type(e).__name__}: {e}"
         stall(e, "error")                                # a chain rule (ChainHalt) is never a stall
     except KeyboardInterrupt as e:
-        CHAIN_STATE = "INTERRUPTED (the units already finished are kept; Run all continues the chain)"
-        stall(e, "interrupt")
+        CHAIN_STATE = "INTERRUPTED (the units already finished are kept; Run all continues the chain)"   # D229: no stall
 print(">>>", S35.redact(CHAIN_STATE), "<<<")
 if CH is not None and CH.freeze() is not None:
     print("progress (as of the last completed block or tier, D189, D195):", CH.progress())"""

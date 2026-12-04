@@ -1762,9 +1762,10 @@ def test_d226_kept_units_are_not_compared_by_a_later_fix(tmp_path, no_d188, s_on
     assert [e["for"] for e in k.chain.entries if e["step"] == "RP"] == ["revert", "OSError: other"]
 
 
-def test_d227_stall_without_a_recorded_stall_is_procedural_and_s_continues(tmp_path, no_d188, s_on, monkeypatch):
-    """2nd opinion M1: REPIN_FOR = 'stall:...' with no stall recorded is refused on procedure (D220): the revert after
-    it does not stop S, so a human cannot end S at will."""
+def test_d228_a_refused_stall_fix_without_an_open_stall_is_procedural(tmp_path, no_d188, s_on, monkeypatch):
+    """2nd opinion M1 / D228: a stall fix refused on the merits (D194) while no stall is open is procedural (D220):
+    the revert after it does not stop S, so a human cannot end S at will. (Rule changed by D228: it is judged as
+    usual, no longer refused for the missing stall alone.)"""
     f, u, v = to_tier2_with_x(tmp_path)
     assert not f.chain._open_stall()
     real = S35.protocol_sources
@@ -1776,8 +1777,8 @@ def test_d227_stall_without_a_recorded_stall_is_procedural_and_s_continues(tmp_p
     monkeypatch.setattr(S35, "protocol_sources", changed)
     g = repin(tmp_path, f, D2, "stall:pip")
     p = run_until_pause(g)
-    assert p["step"] == "RF" and p["procedural"] and p["reasons"][0].startswith("no stall is open")
-    assert len(p["reasons"]) == 1 and "stops for good" not in p["pause"]
+    assert p["step"] == "RF" and p["procedural"] and p["stall"]
+    assert [r[:5] for r in p["reasons"]] == ["D194:"] and "stops for good" not in p["pause"]
     monkeypatch.setattr(S35, "protocol_sources", real)
     h = repin(tmp_path, g, D3, S35.REVERT)
     h.fail.pop(v)
@@ -1801,13 +1802,14 @@ def test_d227_when_a_stall_is_recorded_and_when_it_closes(tmp_path, no_d188, s_o
     g2.fail = {}
     g2.state = dict(g.state)
     g2.chain.mark = g.chain.mark
-    g2.chain._running = g2.chain._s_announced = True    # a hang inside a run of S units, interrupted (M-1)
-    assert g2.chain.note_stall(KeyboardInterrupt()) and g2.chain._open_stall()
+    g2.chain._running = True                              # an environment error inside the chain's run
+    assert not g2.chain.note_stall(KeyboardInterrupt())   # D229: an interrupt never is (rule changed)
+    assert g2.chain.note_stall(ImportError("llama_cpp")) and g2.chain._open_stall()
     st = g2.chain.entries[-1]
-    assert st["step"] == "ST" and st["kind"] == "interrupt" and st["error_type"] == "KeyboardInterrupt"
+    assert st["step"] == "ST" and st["kind"] == "error" and st["error_type"] == "ImportError"
     assert g2.chain.next_step() == "S"
     b = S35.blinded_bundle(g2.chain.S.data, "x", C, {}, {})
-    assert b["log"][-1] == {"n": st["n"], "step": "ST", "kind": "interrupt", "error_type": "KeyboardInterrupt"}
+    assert b["log"][-1] == {"n": st["n"], "step": "ST", "kind": "error", "error_type": "ImportError"}
     g2.retry_marked = set(g.retry_marked)
     with pytest.raises(S34.ChainRetry):                   # the next session runs units: the stall closes
         g2.chain.runtime = "rt-3"
@@ -2039,7 +2041,7 @@ def test_m1_a_stray_decision_a_click_or_a_held_lease_is_no_stall(tmp_path, no_d1
     assert not g.chain.note_stall(e.value)
     assert not g.chain.note_stall(KeyboardInterrupt())    # no run started
     g.chain._running = True
-    assert not g.chain.note_stall(KeyboardInterrupt())    # run() started, but no S units were announced
+    assert not g.chain.note_stall(KeyboardInterrupt())    # run() started: an interrupt still is none (D229)
     lease = type("LeaseHeld", (RuntimeError,), {})("runtime x holds the lease")
     assert not S35.note_stall(g.chain.S, "start", lease) and not g.chain.note_stall(lease)
     assert not any(e["step"] == "ST" for e in g.chain.entries)
@@ -2117,3 +2119,168 @@ def test_l3_a_kept_unit_stays_kept_when_a_later_fix_replays_it(tmp_path, no_d188
         pass
     assert w in k.chain.kept()
     assert all(w not in a["adopted"] for a in k.chain.S.data["adoptions"] if a["to"] == D3)
+
+
+
+# ------------------------------------------------------------- the 3rd opinion (on 71a43fb): D228, D229, L1, L2
+def test_d228_an_env_only_stall_fix_needs_no_recorded_stall(tmp_path, no_d188, s_on):
+    """3rd opinion H1: real stalls (an install, the wheel, the model, the GPU) fail in setup cells and are never
+    recorded; their environment-only fix is accepted all the same (D197 still checks every replay)."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    assert not f.chain._open_stall()
+    g = repin(tmp_path, f, D2, "stall:pip")
+    g.fail.pop(v)
+    assert g.run() == "done"
+    assert [e["for"] for e in g.chain.entries if e["step"] == "RP"] == ["stall:pip"]
+    assert not any(e["step"] == "RF" for e in g.chain.entries)
+
+
+def test_d229_an_interrupt_is_never_a_stall(tmp_path, no_d188, s_on, monkeypatch):
+    """3rd opinion M1: an interrupt before the chain exists (the module path) or inside a run records no stall, so a
+    behaviour-changing 'stall fix' after it is procedural and S continues."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    assert not S35.note_stall(f.chain.S, "interrupt", KeyboardInterrupt())
+    q = TestChainFake(tmp_path, runtime="rt-q")           # a new session: no progress, the run started
+    q.chain._running = True
+    assert not q.chain.note_stall(KeyboardInterrupt())    # D229 (not vacuous: an error here would be a stall)
+    assert not any(e["step"] == "ST" for e in q.chain.entries)
+    assert q.chain.note_stall(ImportError("llama_cpp")) and q.chain.entries[-1]["kind"] == "error"
+    q.chain.S.append("log", {"n": len(q.chain.entries), "step": "U", "next": "S"})   # close it for what follows
+    q.chain.S.save("s_progress_at", len(q.chain.entries))
+    assert not f.chain._open_stall()
+    real = S35.protocol_sources
+
+    def changed(root=None):
+        out = real(root)
+        out["stage3/agent/loop.py"] += "\n\ndef extra():\n    return 1\n"
+        return out
+    monkeypatch.setattr(S35, "protocol_sources", changed)
+    g = repin(tmp_path, f, D2, "stall:x")
+    p = run_until_pause(g)
+    assert p["step"] == "RF" and p["procedural"] and "stops for good" not in p["pause"]
+    nb6 = (Path(__file__).resolve().parents[1] / "tools" / "make_nb06.py").read_text()
+    block = nb6.split("except KeyboardInterrupt")[1].split("\nprint(")[0]        # the whole except block
+    assert "CHAIN_STATE" in block and "stall(" not in block
+
+
+def test_l1_a_fix_named_before_its_signature_is_recorded_uses_no_attempt(tmp_path, no_d188, s_on):
+    """3rd opinion L1: a fix for a signature not yet recorded in S (a first failure only) is refused on procedure: the
+    revert does not list it, so the real fix later is not refused under D202."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    sig = "OSError: other"
+    assert sig not in f.chain._s_signatures()
+    g = repin(tmp_path, f, D2, sig)
+    p = run_until_pause(g)
+    assert p["step"] == "RF" and p["procedural"] and p["reasons"][0].startswith("no error signature recorded")
+    h = repin(tmp_path, g, D3, S35.REVERT)
+    with pytest.raises((S34.ChainRetry, S34.ChainPause)):
+        h.run()                                           # v fails again: SX, the start gate
+    assert [e for e in h.chain.entries if e["step"] == "RP"][-1]["revert_for"] == []
+    assert sig in h.chain._s_signatures()
+    k = repin(tmp_path, h, "f" * 40, sig, runtime="rt-z")   # D3 is "e" * 40
+    k.fail.pop(v, None)
+    try:
+        k.run()
+    except (S34.ChainRetry, S34.ChainPause):
+        pass
+    assert [e["for"] for e in k.chain.entries if e["step"] == "RP"][-1] == sig
+    assert not any(e["step"] == "RF" and e["commit"] == "f" * 40 for e in k.chain.entries)
+
+
+def test_l1_a_stray_decision_settles_the_cut_off_run_before_the_repin(tmp_path, no_d188, s_on):
+    """3rd opinion L1: S3.4's apply_user_decision judges a re-pin before its 'not paused' error, so a cut-off run is
+    settled first there too; the fix for the signature first seen in that run is accepted."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    w = T2[3]
+    g = TestChainFake(tmp_path, runtime="rt-d", fail={v: "failed", w: ["failed", "failed"]},
+                      sigs={v: "OSError: other", w: "IndexError: new"}, halt_on={w})
+    g.state, g.retry_marked = dict(f.state), set(f.retry_marked)
+    g.state.pop(w)
+    real, n = g.chain.signatures, {"k": 0}
+
+    def flaky(phase, ids):
+        n["k"] += 1
+        if n["k"] == 1:
+            raise OSError("Drive went away")
+        return real(phase, ids)
+    g.chain.signatures = flaky
+    with pytest.raises(OSError):
+        g.run()
+    h = repin(tmp_path, g, D2, "IndexError: new", runtime="rt-e")
+    with pytest.raises(ValueError):                       # a stray USER_DECISION (the chain is not paused)
+        h.answer(action="no_fix", signature="x")
+    assert h.chain.S.data["s_pending"] is None            # settled first: its halt signature is recorded
+    assert "IndexError: new" in h.chain._s_signatures()
+    assert not any(e["step"] in ("RF", "RP") and e["commit"] == D2 for e in h.chain.entries)   # not judged before
+    try:
+        h.run()
+    except (S34.ChainRetry, S34.ChainPause):
+        pass
+    assert not any(e["step"] == "RF" and e["commit"] == D2 for e in h.chain.entries)
+    assert [e["for"] for e in h.chain.entries if e["step"] == "RP"] == ["IndexError: new"]
+
+
+
+# ------------------------------------------------------------- the fresh-context review of the 3rd-opinion delta
+@pytest.mark.parametrize("bad", [1, 0, [], "", "   "])
+def test_a_malformed_or_blank_repin_for_is_a_procedural_refusal(tmp_path, no_d188, s_on, bad):
+    """3rd-round review H-a / H-b: REPIN_FOR must be a non-empty text. A non-text value or a blank one is refused on
+    procedure (no crash that could be recorded as a stall, no re-pin that names nothing), and S continues."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    g = repin(tmp_path, f, D2, bad)
+    p = run_until_pause(g)
+    assert p["step"] == "RF" and p["procedural"] and not p["stall"] and len(p["reasons"]) == 1
+    assert p["reasons"][0].startswith("REPIN_FOR must be a text" if not isinstance(bad, str) else "REPIN_FOR is missing")
+    assert not any(e["step"] in ("ST", "RP") for e in g.chain.entries)
+    h = repin(tmp_path, g, D3, S35.REVERT)
+    h.fail.pop(v)
+    assert h.run() == "done"
+    assert [e for e in h.chain.entries if e["step"] == "RP"][-1]["revert_stall"] is False
+    assert len([e for e in h.chain.entries if e["step"] == "S"]) == 11
+
+
+def test_an_error_while_a_repin_is_judged_is_no_stall(tmp_path, no_d188, s_on, monkeypatch):
+    """3rd-round review H-a, second guard: any crash inside the re-pin judgement (here a bug in the rules) is not
+    recorded as a stall."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    g = repin(tmp_path, f, D2, "stall:x")
+
+    def boom(*a, **k):
+        raise AttributeError("bug")
+    monkeypatch.setattr(S35.TestChain, "_repin_rules", boom)
+    with pytest.raises(AttributeError):
+        g.run()
+    assert not g.chain.note_stall(AttributeError("bug")) and not g.chain._open_stall()
+
+
+def test_no_stall_in_a_runtime_where_an_s_unit_already_ran(tmp_path, no_d188, s_on):
+    """3rd-round review M-a: the chain cell re-run in the same runtime (after an interrupt) builds a new chain object;
+    a unit already finished or failed in that runtime, so an error there is no stall. Another runtime can stall."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    same = TestChainFake(tmp_path, runtime=f.chain.runtime)
+    same.chain._running = True
+    assert not same.chain._s_progressed and not same.chain.note_stall(OSError("half-written manifest"))
+    other = TestChainFake(tmp_path, runtime="rt-other")
+    other.chain._running = True
+    assert other.chain.note_stall(OSError("pip broke"))
+
+
+def test_a_refusal_with_no_signature_and_a_merits_reason_is_procedural(tmp_path, no_d188, s_on, monkeypatch):
+    """3rd opinion L1 with a merits reason too: a fix for an unrecorded signature attempted nothing, so even a
+    behaviour change in it uses no D202 attempt (the revert lists nothing)."""
+    f, u, v = to_tier2_with_x(tmp_path)
+    real = S35.protocol_sources
+
+    def changed(root=None):
+        out = real(root)
+        out["stage3/s35.py"] += "\n\ndef extra():\n    return 1\n"
+        return out
+    monkeypatch.setattr(S35, "protocol_sources", changed)
+    g = repin(tmp_path, f, D2, "OSError: other")
+    p = run_until_pause(g)
+    assert p["procedural"] and any(r.startswith("D203") for r in p["reasons"])
+    monkeypatch.setattr(S35, "protocol_sources", real)
+    h = repin(tmp_path, g, D3, S35.REVERT)
+    with pytest.raises((S34.ChainRetry, S34.ChainPause)):
+        h.run()
+    assert [e for e in h.chain.entries if e["step"] == "RP"][-1]["revert_for"] == []
