@@ -113,6 +113,7 @@ def test_docx_text_carries_patch_r8(built):
     for needle in ["at most one dispatched API call", "invalid-format observation", "Outcome update.",
                    "Last working change", "Possibly outdated.", "deterministic, rule-based parser",
                    "typed placeholder", "OutcomeUpdate(M, Action_t, Args_t)", "applying AIMD concurrency control",
-                   "Breakwater [37]", "chosen on development data"]:
+                   "Breakwater [37]", "chosen on development data", "does not already explain",
+                   "validator does (Section IV)", "Context overflow", "email_address"]:
         assert needle in txt, needle
     assert "extending adaptive transaction management paradigms" not in txt and "set in Stage 3" not in txt

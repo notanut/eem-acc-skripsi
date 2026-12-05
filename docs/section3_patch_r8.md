@@ -65,3 +65,52 @@ Checked against the frozen code (`memory.py`, `loop.py`, `parser.py`, `scrub.py`
   - "S3.4 EEM selection" (not the pilot); documentation responses are shown in full; the full note budget and the
     context limit are in the authors' notes;
   - "latency (or queueing-delay) target".
+
+## The user's second opinion on r8 (2026-12-05, commit 4330d8c): 0 High, 3 Medium, 7 Low; applied
+
+Every claim was checked against the code first (all held). User decisions: move the fine print of step 4 out of
+III-B (into `docs/section4_eem_details.md`, for Section IV or an appendix); add a real note line from the dev runs
+(taken from the S3.4 dev pilot already uploaded for the S3.5 dry run: unit `s34-B-r1-rq1-s1002-C2`, note 2).
+
+- **M1:** a type item is recorded only when the successful value does not match the documented type. III-B now
+  states the rule once ("only differences that the documented schema does not already explain are recorded") and
+  lists the item kinds under it.
+- **M2:** the leak claims were too strong. "Identifier" means keys named `id`/`*_id` only; outcome lines are not
+  scrubbed and are safe only because the server rejects unknown keys and allows only schema-defined values for a new
+  field (our validator; stated, with the consequence if it did not hold); the trigger arguments are used only for
+  the comparison (never shown, not embedded); the audit covers k_t, reflections and outcome lines.
+- **M3:** the parser is written for our suite's error formats; unrecognised formats give "unknown"; same authors as
+  the formats = a threat to validity; the business-rule message is value-free in our suite; k_t is scrubbed too.
+- **Lows:** the error is the server's own, truncated (not "never hidden"); the value conditions moved out with the
+  fine print; the re-check sentence now speaks of the re-check only; scrub exceptions moved out (numbers below 100,
+  short strings, operation names, status words); $\theta_t$ for the generation at step $t$; a step can contain two
+  generations; the context-overflow exit (III-A and Algorithm 1 line 5); the possibly-outdated mark is shown to the
+  agents.
+- **Algorithm 1:** prompt construction split (lines 4-5, context overflow); line 11 comment (this operation; docs
+  responses record learned identifiers); line 14 scrubs k_t; line 15 notes a missing reflection; the text's line
+  reference updated (line 11).
+- **References:** [20] HiveMind is an arXiv preprint (arXiv:2604.17111, 18 Apr 2026; checked) - added to the
+  required edits.
+- Not changed: the reviewer found III-C fair to [20] and [37] and no result claim in Section III.
+
+### Fresh-context check of that delta (0 High, 4 Medium, 11 Low; applied)
+
+- **M1:** the item list missed the "value" item (a new value of an undocumented key the error named).
+- **M2:** the enumeration item was the wrong way round; it is now "a documented enumeration value replaced by an
+  undocumented one".
+- **M3:** the value sentence was false for remaps, whose old value comes from the failed call. It now reads: no value
+  for renamed, removed or type-changed keys or for `id`/`*_id` keys; a new value only if absent from the failed
+  call; the only old value recorded is a remap's documented enumeration value.
+- **M4:** the audit is narrower than "leftover task values": it searches for the stream's entity values verbatim.
+  `section4_eem_details.md` gives its exact coverage.
+- **Lows:**
+  - the validator sentence covers enumeration fields too;
+  - "documented schema" replaces "documentation", since a correction that follows a documentation response *is*
+    recorded;
+  - Schema_Received for moved or unknown operations;
+  - the context-overflow wording;
+  - "a later call in the same task" replaces "the next call": the dev log shows the close two steps after the
+    error;
+  - in `section4_eem_details.md`: merge marking, item values, the remap condition, the note budget, the timing for a
+    skipped reflection, and small wording fixes.
+
