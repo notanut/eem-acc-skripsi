@@ -115,7 +115,8 @@ _Note:_ "to our knowledge" rests on the search of 2026-11-21; it is repeated bef
   reflections with a fixed k, not a reimplementation of MemToolAgent).
 - **ACC:** applies an established mechanism, AIMD concurrency control against a latency target [20], [37], to the
   agents' tool-API traffic, which [20] and [21] do not regulate. It differs from client-side adaptive rate limiting
-  of HTTP APIs [17], which adapts a token-bucket rate on 429 responses only, by limiting concurrency and using
+  of HTTP APIs [17], whose ATB algorithm adapts a token-bucket rate on 429 responses only (its AATB variant adds
+  aggregated telemetry), by limiting concurrency and using
   latency as well as overload signals. The claimed contribution is the pre-registered
   comparison against tuned static limits (RQ2) and the joint evaluation with EEM (RQ3). kappa is a design choice
   justified in Section III-C, not a contribution; Breakwater [37] likewise sets its delay target below the SLO
