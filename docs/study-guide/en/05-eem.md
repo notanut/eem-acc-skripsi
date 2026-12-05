@@ -2,7 +2,8 @@
 
 > Level: intermediate to advanced. Code: `stage3/agent/parser.py` (k_t), `stage3/agent/memory.py` (the store),
 > `stage3/apisuite/leakcheck.py` (the outcome line), `stage3/agent/scrub.py`, `stage3/agent/prompts.py`.
-> Paper: Section III-B. Design: `docs/stage3_design.md` section 6, `docs/s32_spec.md`.
+> Paper: Section III-B (since patch r8, 2026-12-05, it also describes the deterministic parser, the scrub and the
+> outcome update as step 4; `docs/section3_patch_r8.md`). Design: `docs/stage3_design.md` section 6, `docs/s32_spec.md`.
 
 ## 1. The idea in three stages
 

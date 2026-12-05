@@ -2,7 +2,8 @@
 
 > Level: menengah sampai lanjut. Kode: `stage3/agent/parser.py` (k_t), `stage3/agent/memory.py` (store),
 > `stage3/apisuite/leakcheck.py` (baris outcome), `stage3/agent/scrub.py`, `stage3/agent/prompts.py`.
-> Paper: Section III-B. Desain: `docs/stage3_design.md` bagian 6, `docs/s32_spec.md`.
+> Paper: Section III-B (sejak patch r8, 2026-12-05, juga menjelaskan parser deterministik, scrub, dan outcome
+> update sebagai langkah 4; `docs/section3_patch_r8.md`). Desain: `docs/stage3_design.md` bagian 6, `docs/s32_spec.md`.
 
 ## 1. Idenya dalam tiga tahap
 

@@ -97,7 +97,22 @@ def test_docx_text_carries_patch_r7(built):
     txt = subprocess.run(["pandoc", str(out), "-t", "plain", "--wrap=none"], capture_output=True, text=True,
                          check=True).stdout
     for needle in ["504 (Gateway Timeout)", "Algorithm 2: DispatchWithRetry", "Hyndman", "overload rate",
-                   "no latency sample", "a 4xx other than 429, or a 500", "whereas a 504", "408, 500 and 502 are retried and count as attempts of the control interval", "set in Stage 3"]:
+                   "no latency sample", "a 4xx other than 429, or a 500", "whereas a 504", "408, 500 and 502 are retried and count as attempts of the control interval"]:
         assert needle in txt, needle
     assert "throttle rate" not in txt and "(throttled)" not in txt
     assert "429, 503, or time out" not in txt
+
+
+def test_docx_text_carries_patch_r8(built):
+    """Section III patch r8 (docs/section3_patch_r8.md). The r7 needle "set in Stage 3" (EEM parameters) was replaced
+    by r8: they are now chosen on development data."""
+    import subprocess
+    _, out = built
+    txt = subprocess.run(["pandoc", str(out), "-t", "plain", "--wrap=none"], capture_output=True, text=True,
+                         check=True).stdout
+    for needle in ["at most one dispatched API call", "invalid-format observation", "Outcome update.",
+                   "Last working change", "Possibly outdated.", "deterministic, rule-based parser",
+                   "typed placeholder", "OutcomeUpdate(M, Action_t, Args_t)", "applying AIMD concurrency control",
+                   "Breakwater [37]", "chosen on development data"]:
+        assert needle in txt, needle
+    assert "extending adaptive transaction management paradigms" not in txt and "set in Stage 3" not in txt
