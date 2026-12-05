@@ -146,5 +146,5 @@ Section III-C now also cites [20] (HiveMind, already in the paper's reference li
 3. **Introduction, last sentence:** "By unifying ... the proposed system achieves high task completion rates while ensuring underlying infrastructure stability" is an unverified outcome claim; rephrase as the goal (e.g. "aims to achieve ...") until Section IV supports it.
 4. **Introduction, "(ATCC)":** ATCC is the name of method [18], not an abbreviation of "adaptive concurrency control"; reword.
 5. **Section III opening line:** "four tightly coupled modules" -> "four modules deployed together" (done in the text above).
-6. **Related Works / Introduction citations:** every cited work's claims must be verified against the source before submission (not done yet; Chapter IV will only cite verified papers).
+6. **Related Works / Introduction citations:** every cited work's claims must be verified against the source before submission (references [1]-[30] checked 2026-12-05, findings and corrected entries in `docs/reference_check.md`; Chapter IV will only cite verified papers).
 7. **Reference [20] (HiveMind):** an arXiv preprint (arXiv:2604.17111, 18 Apr 2026); its reference entry must say so.

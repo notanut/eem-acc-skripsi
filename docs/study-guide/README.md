@@ -41,6 +41,7 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | 2026-12-04 | the S-part third-opinion fixes (D228, D229) | Chapter 08 section 6: a stall fix needs no recorded stall; an interrupt is never a stall / Bab 08 bagian 6: perbaikan stall tidak perlu stall tercatat; interupsi bukan stall |
 | 2026-12-04 | the S-part fourth-opinion fix (D230) | Chapter 08 section 6: a re-pin made while a revert is due is not judged / Bab 08 bagian 6: re-pin saat revert wajib tidak dinilai |
 | 2026-12-05 | Section III patch r8 (paper text) | Chapter 05 header: Section III-B now describes the parser, scrub and outcome update / Header Bab 05: Section III-B kini menjelaskan parser, scrub, dan outcome update |
+| 2026-12-05 | Reference check of [1]-[30] (paper references only) | No guide change: the guide does not cite these references / Tidak ada perubahan guide: guide tidak mengutip referensi ini |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 test results do not exist yet; the guide never invents them.

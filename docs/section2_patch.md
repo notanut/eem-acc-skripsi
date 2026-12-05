@@ -159,5 +159,5 @@ _Note:_ "to our knowledge" rests on the search of 2026-11-21; it is repeated bef
   pp. 299–314.
 
 _Notes on references:_ [36] uses the author list and order of the NeurIPS proceedings page; arXiv:2506.07398 lists
-"Guancheng Wan" and a different order. [17] (already in the proposal) may have a conference version (IEEE CCNC 2026,
-reported by the internal review, not checked here); check IEEE Xplore and cite the published version if it exists.
+"Guancheng Wan" and a different order. [17] (already in the proposal) was published at IEEE CCNC 2026 (checked
+2026-12-05; full entry in `docs/reference_check.md`).
