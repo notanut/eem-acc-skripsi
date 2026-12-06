@@ -171,11 +171,20 @@ references ([RFC5681], [HF96], [SRE-SLO]); [18] appears only in its authors' not
 ACC was already replaced in r8 by [20], [37]. [8] for putting retrieved notes into the prompt is acceptable
 (Renze and Guven feed the reflection back into the prompt). No further change.
 
+Added 2026-12-06 (user's second opinion on the wording patch):
+
+- (20) **"runtime policy enforcement frameworks [30] govern Model Context Protocol (MCP) compliance".** [30] is a
+  policy enforcement point at the tool-call boundary against indirect prompt injection. Fixed by W14 of
+  `docs/section12_wording_patch.md`.
+- (21) **"Admission controllers such as DRACO [15] and dynamic overload balancers [16] stabilize backend
+  microservice tiers during demand surges".** DRACO is evaluated on a virtualized IP Multimedia Subsystem and a
+  distributed fileserver, not microservices. Fixed by W13.
+
 ## 3. Open items for the user
 
 - [6], [11]: click the two DOIs once (neither check could open IEEE Xplore; ScienceDirect was read by the second
   opinion only) and use the title spelling shown there.
-- Decide whether to apply items 1–19 now (a Section I/II wording patch) or together with the Section II patch r4,
+- Decide whether to apply items 1–21 now (a Section I/II wording patch) or together with the Section II patch r4,
   which still awaits review (D45).
 - Years that change with the published versions: [11] 2025 → 2026; [24] 2024 → 2025; [4] "Dec. 2024" (an arXiv
   revision date) → 2024 (AAAI).
