@@ -1,6 +1,6 @@
-# Sections I and II wording patch, revision 2, 2026-12-06
+# Sections I and II wording patch, revision 3, 2026-12-06
 
-_Draft for the user's review (r2: r1 plus the user's second opinion of 2026-12-06; record at the end). It applies the claim findings of `docs/reference_check.md` (items 1–21) and the
+_Draft for the user's review (r3: r2 plus the user's second opinion on r2; record at the end). It applies the claim findings of `docs/reference_check.md` (items 1–21) and the
 open Introduction edits listed in `docs/section3_revised.md` ("Required edits elsewhere in the paper", 1–4). Each
 change gives the exact proposal text (Old) and the replacement (New). Reference numbers are the proposal's; the
 corrected reference entries themselves are in `docs/reference_check.md`, Section 1._
@@ -85,11 +85,9 @@ answering (LoCoMo, DialSim), not on API lessons, and [10], [11] do not evaluate 
 >    the server's capacity, latency rises and the server throttles or rejects calls. Multi-agent frameworks such as
 >    DynTaskMAS [12] execute a task graph's subtasks asynchronously and in parallel across agents, and uncoordinated
 >    agents that share a rate-limited endpoint fail under contention [20].
->    On the server side, TopFull [14] controls overload to protect the Service Level Objectives (SLOs) of
->    microservices, DRACO [15] performs selective admission control of requests in large-scale multi-tier systems,
->    and BLOC [16] balances load in microservices using overload-control feedback. On the client side, the basic
->    algorithm of a client-side HTTP API rate limiter, ATB [17], adapts a client's request rate to HTTP 429 responses
->    only. A limiter that ignores rising latency lets an agent's task slow down unnoticed, because an agent's next call
+>    Overload control protects the Service Level Objectives (SLOs) of microservices and multi-tier systems
+>    [14]–[16]. On the client side, the ATB rate limiter for HTTP APIs [17] adapts each client's request rate to HTTP
+>    429 responses only. A limiter that ignores rising latency lets an agent's task slow down unnoticed, because an agent's next call
 >    often depends on the result of the previous one. Recent work adapts database concurrency control to agents' SQL
 >    transactions [18], lets agents repair their plans after conflicting writes to shared state [19], and applies
 >    OS-style scheduling to agents' resources [20]–[22]. Whether a client-side window adapted to latency and overload
@@ -97,8 +95,9 @@ answering (LoCoMo, DialSim), not on API lessons, and [10], [11] do not evaluate 
 >    of RQ3.
 
 _Why:_ [13] is a modelling framework and says nothing about call rates; [20] shows contention, not "high-frequency"
-calls. [14]–[16] do not mention agents. [17] does not mention LLM agents; the clause after the semicolon is our own
-argument and sits in its own uncited sentence, so it is not read as a claim of [17]; it names the difference that
+calls. [14]–[16] do not mention agents; they are cited as a group here and described one by one in II-C (TopFull
+sentence, W13), so the Introduction does not repeat W13. [17] does not mention LLM agents; the latency argument is
+our own and sits in its own uncited sentence, so it is not read as a claim of [17]; it names the difference that
 matters for ACC: the signal (429 only vs. latency too). It says "ATB" because the AATB variant uses aggregated
 telemetry, whose content was not checked. The last sentence closes the challenge with its question (RQ2, RQ3), as
 challenge 1 closes with RQ1; it does not claim the gap is new (W5 credits HiveMind with AIMD). [12] is one framework, so it is named, and is
@@ -129,13 +128,14 @@ calls to LLM providers; the New text says "endpoint" and "calls", not "tool APIs
 
 **New:**
 > - An Adaptive Concurrency Controller (ACC) that limits the number of API calls in flight for all agents together,
->   retries included (the concurrency window), and retries transient failures with backoff. Like HiveMind [20] for
->   agents' LLM calls, it adapts the window by additive-increase/multiplicative-decrease (AIMD), to measured latency
->   relative to a target at or below the API's latency SLO and to overload signals (HTTP 429, 503 and 504 responses
->   and timeouts).
+>   retries included (the concurrency window). Like HiveMind [20] for agents' LLM calls, it adapts the window with
+>   additive-increase/multiplicative-decrease (AIMD) in response to measured latency, relative to a target at or
+>   below the API's latency SLO, and to overload signals (HTTP 429, 503 and 504 responses and timeouts).
 
 _Why:_ in Section III-C (r8) ACC controls one global window of outstanding attempts; it sets no dispatch rate and
-no per-worker window. "Retries included" because gateway retries also occupy the window. The controller's target
+no per-worker window. "Retries included" because gateway retries also occupy the window. The retry policy itself is
+not credited to ACC: the ACC-off condition keeps the same retries (`docs/stage3_design.md`, RQ3: "ACC off = no
+window (same retries)"), so a reader must not attribute retry benefits to ACC. The controller's target
 is κ·L_target with 0 < κ ≤ 1, hence "at or below the SLO". AIMD is spelled out here because this is its first use in
 the paper, and HiveMind is credited here so that the Introduction does not present AIMD on latency as new, with or
 without r4.
@@ -149,10 +149,12 @@ without r4.
 **New:**
 > We ask whether EEM improves recovery from errors caused by API interface changes (RQ1), whether ACC protects a shared API under
 > concurrency (RQ2), how the two combine when interface drift and overload occur together (RQ3), and how sensitive
-> the results are to hyperparameters (RQ4).
+> the results are to hyperparameters (RQ4). Section II reviews related work, Section III describes the method,
+> Section IV reports the results, and Section V concludes.
 
 _Why:_ the Old sentence states a result. The New one defines RQ1–RQ4 (as in `docs/stage3_design.md`), which W2
-refers to, and claims no result. Replace it with the actual finding after Section IV (and align it with the
+refers to, and claims no result; it recaps the questions that W2 and W3 pose inline. The outline sentence ends the
+Introduction on the paper's structure. Replace it with the actual finding after Section IV (and align it with the
 contribution claims of `section2_patch.md` R7 if r4 is accepted).
 
 ### W12. EEM bullet (consistency with Section III-B)
@@ -163,16 +165,16 @@ contribution claims of `section2_patch.md` R7 if r4 is accepted).
 
 **New:**
 > - An Execution Experience Memory (EEM) that turns non-transient errors of the agents' API calls into a structured
->   key and a short verbal reflection, stores them as a note in a memory shared by all agents, and, once that agent's
->   later call to the operation succeeds, records the differences from the failed call that the documented schema
->   does not explain; it retrieves relevant notes into the agents' prompts.
+>   key and a short verbal reflection, stores them as a note in a memory shared by all agents, and, once the same
+>   agent's later call to that operation succeeds within the task, records the differences from the failed call that
+>   the documented schema does not explain; it retrieves relevant notes into the agents' prompts.
 
 _Why:_ in Section III-B (r8) EEM handles only errors the gateway does not retry, parses them with rules (no
 tracebacks), shares one store across agents and adds a deterministic outcome update. The outcome update stores
 only the differences the documented schema does not explain, not the successful call (no task values), and errors
 of the documentation tool produce no note (hence no "each").
 
-_Optional (W4):_ "unified" can stay; if a reader asks why, the reason is the division of work in Section III: ACC's
+_Optional (W4):_ "unified" can stay; if a reader asks why, the reason is the division of work in Section III: the
 gateway retries transient errors, and EEM learns only from the errors it does not retry. A clause saying so can be
 added to W4 if the supervisor questions "unified".
 
@@ -191,8 +193,7 @@ added to W4 if the supervisor questions "unified".
 
 _Check before use:_ the wording for [2] follows the Springer page as read by the fresh-context check (framework
 components; sections on tool retrieval and tool planning); the second opinion's "multimodal interaction" was not
-confirmed. [24] was confirmed; the module split of [7] is the survey's well-known framework but its text was not
-re-read here.
+confirmed. [24] and the module split of [7] (profiling, memory, planning and action modules) were confirmed.
 
 ### W8. II-B, "Verbal Reinforcement & Reflection" bullet (items 9, 18)
 
@@ -310,3 +311,9 @@ _Why:_ [30] is a defence against indirect prompt injection at the tool-call boun
   waits"), ATB introduced as the basic algorithm, a closing RQ2/RQ3 question; W11 makes no claim about AATB's
   telemetry; W5 split in two, "the API's latency SLO"; W12 wording follows III-B step 4 (same agent); W14 citation
   placement; W6 "errors caused by API interface changes"; fuller "Not changed" list; Low count in the record.
+- User's second opinion on r2 (2026-12-06): 0 High, 1 Medium, 7 Low, all applied (the W4 note now says "the gateway", not "ACC's gateway"): W3 cites [14]–[16] as a group
+  instead of repeating W13 (and no longer puts BLOC "on the server side"); W5 no longer credits ACC with the retry
+  policy, which the ACC-off condition shares (checked: `stage3_design.md` RQ3 row), and its comma is fixed; W12 "the
+  same agent's ... within the task" (checked: writers keyed by (agent, task) in `memory.py`); W3 "client-side" once;
+  W6 gets an outline sentence; W7 note updated ([7] confirmed). Optional and not applied: citing [32] a second time
+  in W2.

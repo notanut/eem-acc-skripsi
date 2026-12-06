@@ -18,4 +18,6 @@ Please check only the r2 changes:
 7. W3 now ends with the question of RQ2/RQ3, and its latency argument is a separate uncited sentence. Fair?
 8. Anything else that reads worse than r1.
 
+(r3, 2026-12-06: applies the second opinion on r2; see the review record at the end of the patch.)
+
 Please give findings with severity (High/Medium/Low), location (W-number), evidence and a suggested fix.
