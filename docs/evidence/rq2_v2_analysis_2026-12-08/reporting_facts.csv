@@ -1,0 +1,7 @@
+fact,value
+tuning budget (dev configurations),"ACC 243, fixed W 12, token bucket 15"
+frozen ACC kappa*(1+eps),0.840 (band within the SLO iff <= 1)
+feasible dev ACC configs by kappa,{0.8: 56}
+top-5 feasible dev ACC score spread,0.9521 - 0.9478
+best-scoring fixed W on dev (infeasible),"fixed_w24: score 0.934, mean SLO 0.217, mean overload 0.332, feasible cells 2/8"
+client timeouts on test (all runs),5027 of 23366998 attempts

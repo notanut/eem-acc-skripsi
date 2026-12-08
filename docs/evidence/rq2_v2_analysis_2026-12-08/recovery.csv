@@ -1,0 +1,55 @@
+scenario,M,method,tag,n_seeds,median_incl_censored_s,median_incl_censored_is_lower_bound,recovered,no_degradation,censored,no_reference,median_recovery_s,max_recovery_s
+CAP-burst,8,ACC (frozen),acc_a0.25_b0.25_e0.05_n32_k0.8,10,0.0,False,5,5,0,0,0.0,5.0
+CAP-burst,8,ACC (kappa = 1 ablation),acc_a0.25_b0.25_e0.05_n32_k1,10,2.0,False,8,2,0,0,2.0,5.0
+CAP-burst,8,"ACC (best kappa = 1, dev: infeasible, 5/8)",acc_a0.75_b0.5_e0.05_n32_k1,10,0.5,False,8,2,0,0,0.5,5.0
+CAP-burst,8,Fixed W=12 (secondary global; best for CAP-drop),fixed_w12,10,11.0,False,10,0,0,0,11.0,12.0
+CAP-burst,8,Fixed W=20 (best for RATE-steady),fixed_w20,10,3.0,False,5,5,0,0,3.0,5.0
+CAP-burst,8,Fixed W=24 (best for CAP-burst),fixed_w24,10,,False,0,10,0,0,,
+CAP-burst,8,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",fixed_w4,10,60.0,True,0,0,10,0,,
+CAP-burst,8,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",tb_r15,10,60.0,True,0,0,10,0,,
+CAP-burst,8,Token bucket 33/s (secondary global),tb_r33,10,31.0,False,10,0,0,0,31.0,33.0
+CAP-burst,32,ACC (frozen),acc_a0.25_b0.25_e0.05_n32_k0.8,10,5.0,False,10,0,0,0,5.0,6.0
+CAP-burst,32,ACC (kappa = 1 ablation),acc_a0.25_b0.25_e0.05_n32_k1,10,6.0,False,10,0,0,0,6.0,6.0
+CAP-burst,32,"ACC (best kappa = 1, dev: infeasible, 5/8)",acc_a0.75_b0.5_e0.05_n32_k1,10,6.0,False,10,0,0,0,6.0,11.0
+CAP-burst,32,Fixed W=12 (secondary global; best for CAP-drop),fixed_w12,10,14.0,False,10,0,0,0,14.0,14.0
+CAP-burst,32,Fixed W=20 (best for RATE-steady),fixed_w20,10,6.0,False,10,0,0,0,6.0,6.0
+CAP-burst,32,Fixed W=24 (best for CAP-burst),fixed_w24,10,5.0,False,10,0,0,0,5.0,5.0
+CAP-burst,32,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",fixed_w4,10,60.0,True,0,0,10,0,,
+CAP-burst,32,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",tb_r15,10,60.0,True,0,0,10,0,,
+CAP-burst,32,Token bucket 33/s (secondary global),tb_r33,10,34.0,False,10,0,0,0,34.0,36.0
+CAP-burst,96,ACC (frozen),acc_a0.25_b0.25_e0.05_n32_k0.8,10,6.5,False,10,0,0,0,6.5,7.0
+CAP-burst,96,ACC (kappa = 1 ablation),acc_a0.25_b0.25_e0.05_n32_k1,10,28.0,False,7,0,3,0,18.0,53.0
+CAP-burst,96,"ACC (best kappa = 1, dev: infeasible, 5/8)",acc_a0.75_b0.5_e0.05_n32_k1,10,11.0,False,10,0,0,0,11.0,28.0
+CAP-burst,96,Fixed W=12 (secondary global; best for CAP-drop),fixed_w12,10,17.5,False,10,0,0,0,17.5,19.0
+CAP-burst,96,Fixed W=20 (best for RATE-steady),fixed_w20,10,8.0,False,10,0,0,0,8.0,8.0
+CAP-burst,96,Fixed W=24 (best for CAP-burst),fixed_w24,10,6.0,False,10,0,0,0,6.0,6.0
+CAP-burst,96,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",fixed_w4,10,55.0,False,10,0,0,0,55.0,55.0
+CAP-burst,96,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",tb_r15,10,53.0,False,9,0,1,0,52.0,55.0
+CAP-burst,96,Token bucket 33/s (secondary global),tb_r33,10,39.0,False,10,0,0,0,39.0,41.0
+CAP-drop,8,ACC (frozen),acc_a0.25_b0.25_e0.05_n32_k0.8,10,0.0,False,1,9,0,0,0.0,0.0
+CAP-drop,8,ACC (kappa = 1 ablation),acc_a0.25_b0.25_e0.05_n32_k1,10,0.0,False,1,9,0,0,0.0,0.0
+CAP-drop,8,"ACC (best kappa = 1, dev: infeasible, 5/8)",acc_a0.75_b0.5_e0.05_n32_k1,10,0.0,False,1,9,0,0,0.0,0.0
+CAP-drop,8,Fixed W=12 (secondary global; best for CAP-drop),fixed_w12,10,0.0,False,1,9,0,0,0.0,0.0
+CAP-drop,8,Fixed W=20 (best for RATE-steady),fixed_w20,10,0.0,False,1,9,0,0,0.0,0.0
+CAP-drop,8,Fixed W=24 (best for CAP-burst),fixed_w24,10,0.0,False,1,9,0,0,0.0,0.0
+CAP-drop,8,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",fixed_w4,10,5.0,False,1,9,0,0,5.0,5.0
+CAP-drop,8,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",tb_r15,10,,False,0,10,0,0,,
+CAP-drop,8,Token bucket 33/s (secondary global),tb_r33,10,0.0,False,1,9,0,0,0.0,0.0
+CAP-drop,32,ACC (frozen),acc_a0.25_b0.25_e0.05_n32_k0.8,10,9.0,False,10,0,0,0,9.0,10.0
+CAP-drop,32,ACC (kappa = 1 ablation),acc_a0.25_b0.25_e0.05_n32_k1,10,8.0,False,10,0,0,0,8.0,9.0
+CAP-drop,32,"ACC (best kappa = 1, dev: infeasible, 5/8)",acc_a0.75_b0.5_e0.05_n32_k1,10,8.0,False,10,0,0,0,8.0,9.0
+CAP-drop,32,Fixed W=12 (secondary global; best for CAP-drop),fixed_w12,10,4.5,False,10,0,0,0,4.5,5.0
+CAP-drop,32,Fixed W=20 (best for RATE-steady),fixed_w20,10,5.0,False,10,0,0,0,5.0,5.0
+CAP-drop,32,Fixed W=24 (best for CAP-burst),fixed_w24,10,5.0,False,10,0,0,0,5.0,5.0
+CAP-drop,32,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",fixed_w4,10,,False,0,10,0,0,,
+CAP-drop,32,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",tb_r15,10,,False,0,10,0,0,,
+CAP-drop,32,Token bucket 33/s (secondary global),tb_r33,10,5.0,False,2,8,0,0,5.0,5.0
+CAP-drop,96,ACC (frozen),acc_a0.25_b0.25_e0.05_n32_k0.8,10,10.0,False,10,0,0,0,10.0,10.0
+CAP-drop,96,ACC (kappa = 1 ablation),acc_a0.25_b0.25_e0.05_n32_k1,10,7.0,False,9,0,1,0,7.0,9.0
+CAP-drop,96,"ACC (best kappa = 1, dev: infeasible, 5/8)",acc_a0.75_b0.5_e0.05_n32_k1,10,8.0,False,10,0,0,0,8.0,9.0
+CAP-drop,96,Fixed W=12 (secondary global; best for CAP-drop),fixed_w12,10,4.5,False,10,0,0,0,4.5,5.0
+CAP-drop,96,Fixed W=20 (best for RATE-steady),fixed_w20,10,5.0,False,10,0,0,0,5.0,5.0
+CAP-drop,96,Fixed W=24 (best for CAP-burst),fixed_w24,10,5.0,False,10,0,0,0,5.0,5.0
+CAP-drop,96,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",fixed_w4,10,,False,0,10,0,0,,
+CAP-drop,96,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",tb_r15,10,,False,0,10,0,0,,
+CAP-drop,96,Token bucket 33/s (secondary global),tb_r33,10,5.0,False,5,5,0,0,5.0,5.0
