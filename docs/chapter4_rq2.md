@@ -139,7 +139,8 @@ rate of 7.3% (within the 10% limit; the rate depends on $\beta$, $n_c$ and Retry
 latency 76% above the oracle's (1.76 s against 1.00 s), because each 429 waits out its Retry-After before the
 retry.
 
-**3) Feasibility and client-side cost.** Table III summarises each key method by scenario on the test seeds. The
+**3) Feasibility and client-side cost.** Table III and Fig. 3 summarise each key method by scenario on the test seeds, and
+Fig. 2 places every tested method by score and worst-cell SLO violation. The
 frozen ACC met all three limits in every loaded cell (worst cell: SLO violation 3.48% in CAP-steady, $M = 96$; call
 success at least 99.98% in every loaded cell; overload rate at most 7.3%). It was the only tested method feasible in
 all four scenarios. Every static method failed in at least one: the small global values in CAP-burst (call success

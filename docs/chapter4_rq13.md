@@ -130,7 +130,7 @@ C0 (and two by both C2 and C1) and are left out of E2 (E4).
 and C1 in success": it held against C1 and did not hold against C0. (ii) "C2 needs fewer API calls than C0 and C1 on
 jointly solved tasks": the direction held, but neither test was rejected (E2, E4 above). (iii) "The C2 − C0 advantage
 grows with position in the stream": it did not hold. C2's success was the same in the first and second half of the
-streams (17.1% each), while C0's was 17.1% and 25.7%. (iv) "With the outcome update, the advantage is at least as
+streams (17.1% each), while C0's was 17.1% and 25.7% (Fig. 4). (iv) "With the outcome update, the advantage is at least as
 large for terse as for informative errors" (descriptive): it did not hold. C2's first call at a drifted operation
 succeeded in 15.1% of exposures with informative errors and 4.0% with terse ones, against 0% for C0 in both styles.
 The design also stated no strong prior for C3 against C2 or for C2 against C1, which bears on how NI3 and S3 are
@@ -160,7 +160,10 @@ prompt.
 | C2 | 4.43 | 3.24 | 76.4% | 104.5 | 110,705 |
 | C3 | 4.35 | 3.36 | 75.7% | 111.5 | 117,762 |
 
-No condition had format errors or context overflows. Most failed tasks ran out of steps.
+No condition had format errors or context overflows and no reply was truncated at the token limit. The constrained-
+grammar fallback was needed in at most 0.2% of LLM steps in any RQ1 condition (C0 0.07%, C1 0.10%, C2 0.07%, C3 0.17%;
+at most 0.6% in any descriptive arm), so parsing did not shape the results. The agent's thought before an action
+was of similar length in the four RQ1 conditions (median 76–92 characters; descriptive arms 71–94). Most failed tasks ran out of steps.
 
 **4) Mechanism checks.** The checks were defined before the test phase to tell "nothing was learned" apart from
 "learned but not used".
@@ -245,7 +248,7 @@ finished completion times are identical.*
 | C2 + ACC | 41 | 63.0 | 0.0% | 1.6% | 0.20 | 17.9 | 1.00 | 81.5 | 19.2 |
 | C2 + fixed $W = 4$ (descriptive) | 46 | 61.8 | 0.0% | 0.1% | 0.23 | 19.2 | 1.00 | 77.8 | 18.6 |
 
-**1) Pre-registered tests.** None of the three hypotheses was rejected (Table X). Under ACC, EEM solved 0.8 tasks
+**1) Pre-registered tests.** None of the three hypotheses was rejected (Table X; per-seed results in Fig. 5). Under ACC, EEM solved 0.8 tasks
 fewer per seed than C0 (−0.040 [−0.119, 0.039]); its non-inferiority was not shown, so an EEM effect under load was not
 observed, although the interval still includes an advantage of up to 0.8 tasks per seed. Within EEM, ACC solved 0.9
 tasks more per seed than no window (+0.045 [−0.023, 0.113]), not significant. Of the two RQ3 expectations, "ACC raises
@@ -263,7 +266,7 @@ comparison) but was not confirmed, and "the EEM effect holds under ACC" has no e
 **2) Interaction.** The interaction estimate is −0.05 [−0.13, 0.03] (descriptive). Success without a window was 0.15 for C0 and 0.16
 for C2, below the pre-registered floor of 0.2 for both, so the interaction is reported as uninformative.
 
-**3) What ACC did to the API.** Without a window, 88–91% of the LLM agents' attempts met an overload response and
+**3) What ACC did to the API** (Table IX). Without a window, 88–91% of the LLM agents' attempts met an overload response and
 62–63% of their latency samples violated the SLO; with ACC both fell to 0% and about 2%, and the scripted agents' goodput
 rose from 15.2–15.3 to 17.8–17.9 calls/s, as in the RQ2 CAP-steady results. With ACC, C2's tasks took 4.6 s longer
 on average (63.0 against 58.4 s; [−0.1, 9.3], an interval that includes 0), which is consistent with LLM calls waiting
@@ -281,6 +284,14 @@ difference was +0.11, close to its main-run value (+0.095 over 10 seeds), and C2
 descriptive values on 5 seeds, not a test, and they do not show why C2's ACC difference changed. A private store per LLM
 agent instead of the shared one changed success by +0.01 [−0.10, 0.12] per seed (5 seeds), so the data give no
 evidence for or against sharing the store.
+
+*Fig. 4.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
+positions, mean over streams; error bars ±1 standard error across streams for C0 and C2. Descriptive; the
+pre-registered position test is the GEE interaction in Section IV-D2. (`docs/evidence/s35_results_2026-12-09/fig_rq1_position.png`)
+
+*Fig. 5.* RQ3, tasks solved per run (of 20) for each of the 10 test seeds; grey lines join the same seed without a
+window and with ACC; black ticks are medians. C2 with the fixed window $W = 4$ is a descriptive cell. The tests are in
+Table X. (`docs/evidence/s35_results_2026-12-09/fig_rq3_cells.png`)
 
 ## F. Limitations of RQ1 and RQ3
 
@@ -303,8 +314,6 @@ evidence for or against sharing the store.
 - *Mechanism explanations* in Sections IV-D4 and IV-D5 are observations, not tested causes.
 - *One deviation* (the re-pin after block 5 that added the descriptive-phase steps) is stated above; it changed no
   agent, memory, API or analysis code.
-- *Not yet reported here:* the grammar-fallback and truncation rates and the thought lengths per condition (in the unit
-  payloads; to be added from the export).
 
 ## Provenance (not part of the paper text)
 
@@ -313,7 +322,7 @@ evidence for or against sharing the store.
 - Table V, VI: `primary.json` (`rq1.cells`, `rq1.hypotheses`, `rq1.graph`). Table VII: `full_T.error_splits`,
   `full_T.cost_per_solved`. Section D2: `full_T.learning_curves` (halves computed from the 20 positions),
   `full_T.mixed_model` (GEE; `quotable` false). Section D3: `full_T.c1_vs_c0`, `c3_vs_c2_tost`, `ratio_of_sums`.
-  Section D4: `full_T.mechanism`, `full_T.exposures`. Table VIII: `full_S.arms_vs_c2`, `full_S.mechanism`,
+  Section D4: `full_T.mechanism`, `full_T.exposures`. Fallback, truncation and thought lengths: `s35_llm_step_rates.csv` (computed from the T and S exports). Figs. 4-5: drawn from the T and S exports. Table VIII: `full_S.arms_vs_c2`, `full_S.mechanism`,
   `full_S.sp`. Table IX and Section E: `primary.json` (`rq3`), `full_T.rq3_secondary`, `full_S.rq3_secondary`,
   `full_S.rq3_extras`.
 

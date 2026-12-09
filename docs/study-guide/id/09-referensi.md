@@ -110,6 +110,7 @@ bahasa.
 | `notebooks/06_s35.ipynb` | rantai uji S3.5 |
 | `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py` | generator notebook |
 | `tools/build_section3_docx.py` | .docx Section III dari markdown |
+| `tools/build_chapter4.py` | menyusun `docs/chapter4.md` (teks paper) dari draf bagian RQ2 dan RQ1/RQ3 |
 | `tools/fetch_test_models.py` | fixture GGUF kecil untuk test CPU |
 | `tools/make_s31_evidence.py` | file bukti S3.1 |
 | `tools/mutation_check.py` | membatalkan tiap perbaikan hasil review dan mengecek test menangkapnya |
