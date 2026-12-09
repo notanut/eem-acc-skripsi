@@ -46,10 +46,12 @@ N1_TEXT = (
     "least as well (descriptive)."
 )
 N2_TEXT = (
-    "The two problems are usually studied apart, but they meet in the same deployments and interact: an overloaded API "
-    "can turn calls away before their arguments are validated, so overload hides drift from the agent and from any "
-    "memory of its errors (in our simulated API, runs without a concurrency limit met 56–61 drift errors against "
-    "78–82 with one, because calls whose retries ran out never reached schema validation; Section IV-D3). We therefore study two complementary components, each aimed at one problem, alone and together:"
+    "The two problems are usually studied apart, although they meet in the same deployments, and one can mask the "
+    "other: if rate and capacity limits are enforced before a call's arguments are validated, as we assume of API "
+    "gateways, a changed interface can go unnoticed while the API is overloaded. In our simulator, which checks its "
+    "limits first, the agents met 56.5–60.6 drift errors per run without a concurrency limit against 79.6–81.5 with "
+    "ACC (Section IV-D3). We study two "
+    "complementary components, each aimed at one problem, alone and together:"
 )
 # W4's new text is replaced as a whole by N2 (the user's decision of 2026-12-09); W4 stays in the change log.
 SUPERSEDED = {"W4": "N2"}

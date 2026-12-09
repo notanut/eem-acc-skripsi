@@ -4,7 +4,7 @@
 
 **1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was rejected:
 EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
-(secondary, Section IV-B3), partly because near-duplicate reflections crowd its retrievals (Section IV-B4), so NI3 says that EEM is
+(secondary, Section IV-B3), and its retrievals were crowded by near-duplicate reflections (Section IV-B4), so NI3 says that EEM is
 not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
 (NI1): it solved 48 tasks against C0's 60, a mean of 0.86 tasks fewer per stream (95% CI −2.05 to +0.34 tasks). With
 NI1 not rejected, S1 receives no weight. On tasks solved by both conditions, EEM needed fewer API calls than C0 (0.82
@@ -149,7 +149,8 @@ re-drift, C2's first call at the re-drifted operation succeeded at its third and
 0 of 4 and 0 of 3 at the first two), C0's never.
 
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
-positions, mean over streams; error bars ±1 standard error across streams for C0 and C2. Descriptive; the
+positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
+are drawn thinner, as means only). Descriptive; the
 pre-registered position test is the GEE interaction in Section IV-B2. (`docs/evidence/s35_results_2026-12-09/fig_rq1_position.png`)
 
 ## Provenance (not part of the paper text)

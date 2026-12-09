@@ -2,19 +2,6 @@
 
 ## F. Limitations
 
-**RQ2.** The server is simulated, with one latency model and four regimes; the results show how
-the controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
-(5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling. ACC had a larger tuning budget than
-the static baselines (243 configurations against 12 and 15), and the selected $\kappa$ lies at the lowest grid value;
-the oracle comparison (P2), the $\kappa = 1$ configurations and the boundary check are the parts of the evaluation
-that do not favour ACC by construction. All five selected parameters lie at the edge of the grid, and the boundary
-check moves only one parameter at a time. The test seeds vary only the randomness, not the regimes, so the test
-results are in-sample with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the
-only out-of-regime evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator,
-nothing more. The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce (RQ3
-evaluates ACC with LLM agents). Finally, the scenario set itself was redesigned after a first calibration (Section
-IV-A2, Disclosure).
-
 **RQ1 and RQ3.**
 
 - *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
@@ -33,9 +20,33 @@ IV-A2, Disclosure).
 - *Descriptive arms* run on 5 streams or seeds and support no tests.
 - *RQ3 load.* The LLM agents' successful calls were about 1–1.5% of the scripted agents' (0.18–0.28 against 15–19
   calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
+- *Overload hides drift* (Section IV-D3) depends on the simulated server checking its limits before it validates a
+  call's arguments.
 - *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes.
-- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps) is stated above; it changed no
-  agent, memory, API or analysis code.
+- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
+  memory, API or analysis code.
+
+**RQ2.**
+
+- *Simulated server.* The server is simulated, with one latency model and four regimes; the results show how the
+  controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
+  (5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling.
+- *Tuning budget.* ACC had a larger tuning budget than the static baselines (243 configurations against 12 and 15),
+  and the selected $\kappa$ lies at the lowest grid value; the oracle comparison (P2), the $\kappa = 1$
+  configurations and the boundary check are the parts of the evaluation that do not favour ACC by construction. All
+  five selected parameters lie at the edge of the grid, and the boundary check moves only one parameter at a time.
+- *In-sample regimes.* The test seeds vary only the randomness, not the regimes, so the test results are in-sample
+  with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the only out-of-regime
+  evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator, nothing more.
+- *Dense traffic.* The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce
+  (RQ3 adds four LLM agents, whose successful calls were about 1–1.5% of the scripted agents').
+- *Redesigned scenarios.* The scenario set itself was redesigned after a first calibration (Section IV-A2,
+  Disclosure).
+
+**RQ4.**
+
+- *Development data only.* Sensitivity was measured on the selection data: the ACC grid and its boundary check on
+  development seeds, and an EEM sweep on four development streams, which can detect only large differences.
 
 ## Provenance (not part of the paper text)
 

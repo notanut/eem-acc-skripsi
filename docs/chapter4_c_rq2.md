@@ -161,7 +161,7 @@ ACC reached 98.0–100% of the goodput of the best fixed window of the cell, ove
 seeds (lowest: 97.6 against 99.6 calls/s in RATE-steady at $M = 32$), with SLO violation below 1%, so it did not hurt where no control is
 needed. The reported objective $J$ of Eq. (1) has no throughput term: in the loaded CAP-drop and RATE-steady cells,
 $W = 4$ has $J = 1.000$, above ACC (0.964–0.996), although its goodput there is about a quarter or less of ACC's (19.3
-against 76–97 calls/s). The primary $J$ uses the latency excess over all latency samples (HTTP 200 and timeouts). In RQ2 there are no tasks, so the
+against 76–97 calls/s). The primary $J$ averages the latency excess over all attempts, as in Eq. (1) (429 and 503 attempts contribute about zero). In RQ2 there are no tasks, so the
 success term of Eq. (1) is call success, and $W = 4$ reaches $J = 1.000$ because every call succeeds without latency excess or
 overload signals. The
 variants agree: over the loaded cells ACC has $J = 0.991$ with $\lambda = \gamma = 0.5$, 0.991 with the latency

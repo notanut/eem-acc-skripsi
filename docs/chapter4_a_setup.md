@@ -10,7 +10,7 @@ and the frozen ACC configuration of RQ2, so it follows both.
 
 **Model and runtime.** All LLM agents use Qwen2.5-7B-Instruct (4-bit GGUF) through llama-cpp-python on a Colab T4 GPU
 (context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, gateway and API run on a
-virtual clock (Section III-A): an LLM call stops virtual time while the GPU works, and the agent is then charged a
+virtual clock (Appendix D): an LLM call stops virtual time while the GPU works, and the agent is then charged a
 modelled LLM time $t_{\text{llm}} = b_{\text{in}} n_{\text{in}} + b_{\text{out}} n_{\text{out}}$ with constants measured
 on the T4 ($b_{\text{in}} = 0.99$ ms and $b_{\text{out}} = 44.6$ ms per token; a constrained-grammar fallback call,
 used when a reply cannot be parsed, is charged 1.09 ms and 70.5 ms per token in addition). Every unit (one condition on one
@@ -58,17 +58,6 @@ approximately near the floor and the ceiling, where the test becomes conservativ
 difference) cannot change the test statistic, so the smallest attainable $p$ is $2^{-u}$ for $u$ untied streams;
 $u$ is reported with every test, with the 95% $t$ interval and the minimum detectable difference (MDD) at the
 observed standard deviation (one-sided $\alpha/4$ for RQ1 and $\alpha/2$ for RQ3, power 0.8).
-
-**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4; Section IV-A2), 32 scripted agents (the closed-loop agents of Section IV-A2) and 4 LLM agents share one gateway;
-each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
-crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
-is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
-The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
-(ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
-NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
-$(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if
-success without a window is below 0.2 for both C0 and C2 (the floor rule). Descriptive cells: C2 with the fixed window
-$W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with LLM times three times shorter (5 seeds).
 
 **Blinding and reproducibility.** The test phase ran as an automatic chain over 19 Colab runtimes (about 43.5
 GPU-hours; 54.9 including the earlier pilot and selection): 101 units in 8 blocks (the RQ1 and RQ3 primary units and
@@ -164,6 +153,19 @@ the RATE-steady overload expectation ("ACC lower") was written when the best cal
 (51% 429 responses); the window $W = 20$ was added to the grid later, when calibration already showed it with no 429
 responses, and the expectation was not revised. The v1 calibration
 evidence (432 development-seed runs) and the v2 calibration table are given in Appendices A and B.
+
+### 3) RQ3: LLM Agents on the Simulated Server
+
+**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4; Section IV-A2), 32 scripted agents (the closed-loop agents of Section IV-A2) and 4 LLM agents share one gateway;
+each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
+crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
+is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
+The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
+(ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
+NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
+$(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if
+success without a window is below 0.2 for both C0 and C2 (the floor rule). Descriptive cells: C2 with the fixed window
+$W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with LLM times three times shorter (5 seeds).
 
 ## Provenance (not part of the paper text)
 

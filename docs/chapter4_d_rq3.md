@@ -4,7 +4,8 @@
 
 *Table IX. RQ3 (10 seeds × 20 LLM tasks per cell; CAP-steady, 32 scripted + 4 LLM agents). LLM overload rate: share
 of the LLM agents' attempts; LLM SLO violation: share of their latency samples; background: the scripted agents;
-$J$: Eq. (1) with $\lambda = \gamma = 0.5$. No task was unfinished at $T_{\max}$ or never started, so the censored and
+LLM $J$: task success $- 0.5\,\times$ the LLM agents' mean latency excess $- 0.5\,\times$ their overload rate;
+background $J$: Eq. (1) with $\lambda = \gamma = 0.5$ and call success as the success term; notes: notes created per run (merges not counted). No task was unfinished at $T_{\max}$ or never started, so the censored and
 finished completion times are identical.*
 
 | Cell | Solved / 200 | Mean completion time (s) | LLM overload rate | LLM SLO violation | LLM $J$ | Background goodput (calls/s) | Background $J$ | Drift errors / run | Notes / run |
@@ -39,8 +40,7 @@ rose from 15.2–15.3 to 17.8–17.9 calls/s, as in the RQ2 CAP-steady results. 
 on average (63.0 against 58.4 s; [−0.1, 9.3], an interval that includes 0), which is consistent with LLM calls waiting
 in the gateway queue behind the scripted agents. Under ACC, C2's tasks took 7.2 s longer than C0's [3.7, 10.7],
 consistent with EEM's extra LLM calls in modelled time. Overload hides drift: with
-no window, fewer drift errors were observed (56–61 per run against 78–82 with a window), because calls whose retries
-are exhausted never reach schema validation.
+no window, fewer drift errors were observed (56–61 per run against 78–82 with a window), because the attempts of calls whose retries ran out were mostly rejected (429 or 503) before schema validation.
 
 **4) Descriptive cells.** The fixed window $W = 4$, RQ2's global baseline, was at least as good as ACC on every measure
 in this regime: 46 against 41 solved (+0.025 [−0.034, 0.084] per seed), SLO violation 0.1% against 1.6%, background

@@ -14,7 +14,7 @@ and the frozen ACC configuration of RQ2, so it follows both.
 
 **Model and runtime.** All LLM agents use Qwen2.5-7B-Instruct (4-bit GGUF) through llama-cpp-python on a Colab T4 GPU
 (context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, gateway and API run on a
-virtual clock (Section III-A): an LLM call stops virtual time while the GPU works, and the agent is then charged a
+virtual clock (Appendix D): an LLM call stops virtual time while the GPU works, and the agent is then charged a
 modelled LLM time $t_{\text{llm}} = b_{\text{in}} n_{\text{in}} + b_{\text{out}} n_{\text{out}}$ with constants measured
 on the T4 ($b_{\text{in}} = 0.99$ ms and $b_{\text{out}} = 44.6$ ms per token; a constrained-grammar fallback call,
 used when a reply cannot be parsed, is charged 1.09 ms and 70.5 ms per token in addition). Every unit (one condition on one
@@ -62,17 +62,6 @@ approximately near the floor and the ceiling, where the test becomes conservativ
 difference) cannot change the test statistic, so the smallest attainable $p$ is $2^{-u}$ for $u$ untied streams;
 $u$ is reported with every test, with the 95% $t$ interval and the minimum detectable difference (MDD) at the
 observed standard deviation (one-sided $\alpha/4$ for RQ1 and $\alpha/2$ for RQ3, power 0.8).
-
-**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4; Section IV-A2), 32 scripted agents (the closed-loop agents of Section IV-A2) and 4 LLM agents share one gateway;
-each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
-crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
-is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
-The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
-(ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
-NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
-$(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if
-success without a window is below 0.2 for both C0 and C2 (the floor rule). Descriptive cells: C2 with the fixed window
-$W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with LLM times three times shorter (5 seeds).
 
 **Blinding and reproducibility.** The test phase ran as an automatic chain over 19 Colab runtimes (about 43.5
 GPU-hours; 54.9 including the earlier pilot and selection): 101 units in 8 blocks (the RQ1 and RQ3 primary units and
@@ -169,11 +158,24 @@ the RATE-steady overload expectation ("ACC lower") was written when the best cal
 responses, and the expectation was not revised. The v1 calibration
 evidence (432 development-seed runs) and the v2 calibration table are given in Appendices A and B.
 
+### 3) RQ3: LLM Agents on the Simulated Server
+
+**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4; Section IV-A2), 32 scripted agents (the closed-loop agents of Section IV-A2) and 4 LLM agents share one gateway;
+each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
+crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
+is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
+The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
+(ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
+NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
+$(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if
+success without a window is below 0.2 for both C0 and C2 (the floor rule). Descriptive cells: C2 with the fixed window
+$W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with LLM times three times shorter (5 seeds).
+
 ## B. RQ1 Results
 
 **1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was rejected:
 EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
-(secondary, Section IV-B3), partly because near-duplicate reflections crowd its retrievals (Section IV-B4), so NI3 says that EEM is
+(secondary, Section IV-B3), and its retrievals were crowded by near-duplicate reflections (Section IV-B4), so NI3 says that EEM is
 not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
 (NI1): it solved 48 tasks against C0's 60, a mean of 0.86 tasks fewer per stream (95% CI −2.05 to +0.34 tasks). With
 NI1 not rejected, S1 receives no weight. On tasks solved by both conditions, EEM needed fewer API calls than C0 (0.82
@@ -318,7 +320,8 @@ re-drift, C2's first call at the re-drifted operation succeeded at its third and
 0 of 4 and 0 of 3 at the first two), C0's never.
 
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
-positions, mean over streams; error bars ±1 standard error across streams for C0 and C2. Descriptive; the
+positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
+are drawn thinner, as means only). Descriptive; the
 pre-registered position test is the GEE interaction in Section IV-B2. (`docs/evidence/s35_results_2026-12-09/fig_rq1_position.png`)
 
 ## C. RQ2 Results
@@ -482,7 +485,7 @@ ACC reached 98.0–100% of the goodput of the best fixed window of the cell, ove
 seeds (lowest: 97.6 against 99.6 calls/s in RATE-steady at $M = 32$), with SLO violation below 1%, so it did not hurt where no control is
 needed. The reported objective $J$ of Eq. (1) has no throughput term: in the loaded CAP-drop and RATE-steady cells,
 $W = 4$ has $J = 1.000$, above ACC (0.964–0.996), although its goodput there is about a quarter or less of ACC's (19.3
-against 76–97 calls/s). The primary $J$ uses the latency excess over all latency samples (HTTP 200 and timeouts). In RQ2 there are no tasks, so the
+against 76–97 calls/s). The primary $J$ averages the latency excess over all attempts, as in Eq. (1) (429 and 503 attempts contribute about zero). In RQ2 there are no tasks, so the
 success term of Eq. (1) is call success, and $W = 4$ reaches $J = 1.000$ because every call succeeds without latency excess or
 overload signals. The
 variants agree: over the loaded cells ACC has $J = 0.991$ with $\lambda = \gamma = 0.5$, 0.991 with the latency
@@ -504,7 +507,8 @@ of HTTP 200 attempts and timeouts per 2-s bin, with the SLO (0.45 s) dashed. Sha
 
 *Table IX. RQ3 (10 seeds × 20 LLM tasks per cell; CAP-steady, 32 scripted + 4 LLM agents). LLM overload rate: share
 of the LLM agents' attempts; LLM SLO violation: share of their latency samples; background: the scripted agents;
-$J$: Eq. (1) with $\lambda = \gamma = 0.5$. No task was unfinished at $T_{\max}$ or never started, so the censored and
+LLM $J$: task success $- 0.5\,\times$ the LLM agents' mean latency excess $- 0.5\,\times$ their overload rate;
+background $J$: Eq. (1) with $\lambda = \gamma = 0.5$ and call success as the success term; notes: notes created per run (merges not counted). No task was unfinished at $T_{\max}$ or never started, so the censored and
 finished completion times are identical.*
 
 | Cell | Solved / 200 | Mean completion time (s) | LLM overload rate | LLM SLO violation | LLM $J$ | Background goodput (calls/s) | Background $J$ | Drift errors / run | Notes / run |
@@ -539,8 +543,7 @@ rose from 15.2–15.3 to 17.8–17.9 calls/s, as in the RQ2 CAP-steady results. 
 on average (63.0 against 58.4 s; [−0.1, 9.3], an interval that includes 0), which is consistent with LLM calls waiting
 in the gateway queue behind the scripted agents. Under ACC, C2's tasks took 7.2 s longer than C0's [3.7, 10.7],
 consistent with EEM's extra LLM calls in modelled time. Overload hides drift: with
-no window, fewer drift errors were observed (56–61 per run against 78–82 with a window), because calls whose retries
-are exhausted never reach schema validation.
+no window, fewer drift errors were observed (56–61 per run against 78–82 with a window), because the attempts of calls whose retries ran out were mostly rejected (429 or 503) before schema validation.
 
 **4) Descriptive cells.** The fixed window $W = 4$, RQ2's global baseline, was at least as good as ACC on every measure
 in this regime: 46 against 41 solved (+0.025 [−0.034, 0.084] per seed), SLO violation 0.1% against 1.6%, background
@@ -607,19 +610,6 @@ here.
 
 ## F. Limitations
 
-**RQ2.** The server is simulated, with one latency model and four regimes; the results show how
-the controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
-(5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling. ACC had a larger tuning budget than
-the static baselines (243 configurations against 12 and 15), and the selected $\kappa$ lies at the lowest grid value;
-the oracle comparison (P2), the $\kappa = 1$ configurations and the boundary check are the parts of the evaluation
-that do not favour ACC by construction. All five selected parameters lie at the edge of the grid, and the boundary
-check moves only one parameter at a time. The test seeds vary only the randomness, not the regimes, so the test
-results are in-sample with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the
-only out-of-regime evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator,
-nothing more. The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce (RQ3
-evaluates ACC with LLM agents). Finally, the scenario set itself was redesigned after a first calibration (Section
-IV-A2, Disclosure).
-
 **RQ1 and RQ3.**
 
 - *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
@@ -638,6 +628,30 @@ IV-A2, Disclosure).
 - *Descriptive arms* run on 5 streams or seeds and support no tests.
 - *RQ3 load.* The LLM agents' successful calls were about 1–1.5% of the scripted agents' (0.18–0.28 against 15–19
   calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
+- *Overload hides drift* (Section IV-D3) depends on the simulated server checking its limits before it validates a
+  call's arguments.
 - *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes.
-- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps) is stated above; it changed no
-  agent, memory, API or analysis code.
+- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
+  memory, API or analysis code.
+
+**RQ2.**
+
+- *Simulated server.* The server is simulated, with one latency model and four regimes; the results show how the
+  controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
+  (5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling.
+- *Tuning budget.* ACC had a larger tuning budget than the static baselines (243 configurations against 12 and 15),
+  and the selected $\kappa$ lies at the lowest grid value; the oracle comparison (P2), the $\kappa = 1$
+  configurations and the boundary check are the parts of the evaluation that do not favour ACC by construction. All
+  five selected parameters lie at the edge of the grid, and the boundary check moves only one parameter at a time.
+- *In-sample regimes.* The test seeds vary only the randomness, not the regimes, so the test results are in-sample
+  with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the only out-of-regime
+  evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator, nothing more.
+- *Dense traffic.* The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce
+  (RQ3 adds four LLM agents, whose successful calls were about 1–1.5% of the scripted agents').
+- *Redesigned scenarios.* The scenario set itself was redesigned after a first calibration (Section IV-A2,
+  Disclosure).
+
+**RQ4.**
+
+- *Development data only.* Sensitivity was measured on the selection data: the ACC grid and its boundary check on
+  development seeds, and an EEM sweep on four development streams, which can detect only large differences.

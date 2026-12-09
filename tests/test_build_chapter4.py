@@ -14,6 +14,7 @@ def test_chapter4_is_up_to_date():
 def test_chapter4_has_all_sections_once_and_no_provenance():
     text = mod.build()
     for h in ("## A. Experimental Setup", "### 1) RQ1 and RQ3: LLM Agents", "### 2) RQ2: Simulated Server",
+              "### 3) RQ3: LLM Agents on the Simulated Server",
               "## B. RQ1 Results", "## C. RQ2 Results", "## D. RQ3 Results",
               "## E. RQ4: Sensitivity to Hyperparameters", "## F. Limitations"):
         assert text.count(h) == 1, h
@@ -79,4 +80,4 @@ def test_no_reference_to_an_old_section():
     text = mod.build()
     assert not re.search(r"IV-G|IV-[B-F][89]", text)
     for ref in re.findall(r"IV-A([0-9]?)", text):
-        assert ref in ("1", "2"), ref
+        assert ref in ("1", "2", "3"), ref

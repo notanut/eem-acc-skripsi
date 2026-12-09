@@ -43,3 +43,48 @@ All 7 findings were verified and applied:
 7. In Section III, the references to the scrub exceptions, the audit and the timing rules now point to Appendix D. "(Section IV)" was dropped after the validator.
 
 Also: "Section IV-C" was made more precise as "Section IV-C2".
+
+## Second opinion received (2026-12-09) and r5
+
+The reviewer confirmed the renumbering, and withdrew their earlier claim that [38] was never cited. They raised
+2 ERROR, 3 OVERCLAIM and several MINOR items. Each was verified before it was applied.
+
+**ERRORs**
+- **IV-A1, virtual clock:** the pointer now goes to Appendix D (Section III never describes the clock).
+- **III-B audit:** now points to Appendix D.
+
+**OVERCLAIMs**
+- **B1:** "partly because near-duplicate reflections crowd" became an observation ("its retrievals were crowded").
+- **N2:** rewritten.
+  - It now motivates with the a-priori argument: "gateways commonly enforce limits before arguments are validated … one can mask the other".
+  - The RQ3 observation is now an illustration (56.5–60.6 vs 79.6–81.5 drift errors per run, without the descriptive W = 4 cell).
+  - "and from any memory of its errors", "interact" and "therefore" were dropped. Table IX shows notes per run about equal (20.4 vs 19.2).
+  - The simulator's order (token bucket and hard cap before `suite.execute`) was confirmed in `rq3.py`.
+
+**MINORs**
+- **Equations:** numbered (1) J and (2) L_ctrl.
+- **Section III pointers:** made precise (Appendix D, IV-A1, IV-A2, IV-C3, IV-C5 for CAP-burst, IV-C6, IV-A3/IV-D).
+- **Section III opening:** "combines", plus "ACC changes which errors reach the agents and hence EEM (Section IV-D3)".
+- **Fig. 1:** redrawn from its own cell code without the in-plot title, so the values are unchanged; the caption now names C1 and C3.
+- **Table IX:** caption defines "notes created per run (merges not counted)".
+- **RQ3 design:** moved to a new IV-A3, after the RQ2 setup.
+- **Section F:**
+  - RQ1/RQ3 first, all bullets.
+  - The RQ2 dense-traffic bullet was reconciled with the 1–1.5% RQ3 load.
+  - An RQ4 item was added.
+  - The re-pin pointer is now "(Section IV-A1)".
+  - A caveat that "overload hides drift" depends on the simulator's check order was added.
+
+**Left to the user:** whether the Abstract, N1 and Section V should present RQ1 (EEM) before RQ2 (ACC).
+
+**Fresh-context check of r5.** It found 5 findings. Each was verified; 4 were applied and 1 was kept:
+- **N2** is now worded as an assumption: "if limits are enforced before arguments are validated, as we assume of API gateways … In our simulator, which checks its limits first, …".
+- **IV-D3:** "never reach schema validation" became "were mostly rejected (429 or 503) before schema validation". Timed-out attempts were admitted and may have been executed (`rq3.py`, `hidden_execution`).
+- **IV-C7:** the primary J averages the latency excess over all attempts, as in Eq. (1) (`metrics.py`: `mean_latency_excess_all_attempts`). The text had said "over all latency samples".
+- **Section III-C:** now reads "Section IV-C5 reports the server's peak concurrency for CAP-burst".
+- **Kept:** the F RQ2 bullet "(RQ3 adds four LLM agents, whose calls were 1–1.5% …)". This change of meaning is intended, as the second opinion asked.
+- **Table IX caption:** now says that background J uses call success as its success term.
+
+**Open:**
+- **LLM J in Table IX:** resolved. `llm_J` is `J_rq3` (`analysis/secondary.py`), which is task success − 0.5 × mean latency excess − 0.5 × overload rate. The caption now says so.
+- **"Drift errors / run":** not defined in the caption.

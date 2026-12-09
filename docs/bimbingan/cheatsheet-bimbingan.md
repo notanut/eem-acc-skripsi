@@ -242,7 +242,8 @@ Lalu catat. Jangan mengarang.
 2. **Pilihan judul**: tiga opsi ada di draft (Abstract dan judul masih provisional).
 3. **Urutan Bab IV** (sudah kami ubah: RQ1 dulu, lalu RQ2, RQ3, RQ4, dengan satu bagian setup). Apakah Bapak/Ibu
    setuju? Motivasi studi gabungan di Pendahuluan juga kami ganti: bukan lagi "unified framework", tapi temuan bahwa
-   overload menyembunyikan drift (tanpa window, error drift yang teramati 56-61 per run, dengan window 78-82).
+   overload menyembunyikan drift (tanpa window, error drift yang teramati 56,5-60,6 per run, dengan ACC 79,6-81,5; ini hanya ilustrasi dari
+   server simulasi, bukan hasil uji).
 4. **Format akhir**: template IEEE konferensi atau format Binus? Target publikasi dan tenggatnya?
 5. **Repo publik**: repo GitHub saat ini publik. Boleh tetap publik? (Kalimat terakhir Abstract, "We release ...",
    hanya dipertahankan kalau repo publik.)

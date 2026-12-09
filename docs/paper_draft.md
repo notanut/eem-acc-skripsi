@@ -42,7 +42,7 @@ Despite rapid progress, deploying LLM agents in production API ecosystems poses 
 
 2. Infrastructure Concurrency and SLO Protection: When many agents call the same API, their calls add up: beyond the server's capacity, latency rises and the server throttles or rejects calls. Multi-agent frameworks such as DynTaskMAS [12] execute a task graph's subtasks asynchronously and in parallel across agents, and uncoordinated agents that share a rate-limited endpoint fail under contention [20]. Overload control protects the Service Level Objectives (SLOs) of microservices and multi-tier systems [14]–[16]. On the client side, the ATB rate limiter for HTTP APIs [17] adapts each client's request rate to HTTP 429 responses only. A limiter that ignores rising latency lets an agent's task slow down unnoticed, because an agent's next call often depends on the result of the previous one. Recent work adapts database concurrency control to agents' SQL transactions [18], lets agents repair their plans after conflicting writes to shared state [19], and applies OS-style scheduling to agents' resources [20]–[22]. Whether a client-side window adapted to latency and overload signals protects a shared tool API from many agents is the question of RQ2, and, together with interface drift, of RQ3. **[Δ W3]**
 
-The two problems are usually studied apart, but they meet in the same deployments and interact: an overloaded API can turn calls away before their arguments are validated, so overload hides drift from the agent and from any memory of its errors (in our simulated API, runs without a concurrency limit met 56–61 drift errors against 78–82 with one, because calls whose retries ran out never reached schema validation; Section IV-D3). We therefore study two complementary components, each aimed at one problem, alone and together: **[Δ N2]**
+The two problems are usually studied apart, although they meet in the same deployments, and one can mask the other: if rate and capacity limits are enforced before a call's arguments are validated, as we assume of API gateways, a changed interface can go unnoticed while the API is overloaded. In our simulator, which checks its limits first, the agents met 56.5–60.6 drift errors per run without a concurrency limit against 79.6–81.5 with ACC (Section IV-D3). We study two complementary components, each aimed at one problem, alone and together: **[Δ N2]**
 
 - An Execution Experience Memory (EEM) that turns non-transient errors of the agents' API calls into a structured key and a short verbal reflection, stores them as a note in a memory shared by all agents, and, once the same agent's later call to that operation succeeds within the task, records the differences from the failed call that the documented schema does not explain; it retrieves relevant notes into the agents' prompts. **[Δ W12]**
 
@@ -90,21 +90,21 @@ HiveMind [20] and AgentRM [21] regulate the agents' calls to LLM providers, not 
 
 # III. METHODOLOGY
 
-The system couples symbolic cognitive reasoning with system-level execution management through four modules deployed together: the Agentic Planning and Execution Engine, the Execution Experience Memory (EEM), the Adaptive Concurrency Controller (ACC), and the API Gateway Interface. EEM and ACC are complementary: they address different failure classes (API-contract errors versus infrastructure overload) and share no runtime signal; their interaction is evaluated empirically through a factorial design (Section IV).
+The system combines symbolic cognitive reasoning with system-level execution management through four modules deployed together: the Agentic Planning and Execution Engine, the Execution Experience Memory (EEM), the Adaptive Concurrency Controller (ACC), and the API Gateway Interface. EEM and ACC are complementary: they address different failure classes (API-contract errors versus infrastructure overload) and share no runtime signal, but ACC changes which errors reach the agents and hence EEM (Section IV-D3); their combination is evaluated empirically through a factorial design (Sections IV-A3 and IV-D).
 
 ## A. Problem Formulation
 
-Let $\mathcal{T}$ denote a high-level user task decomposed into $N$ sub-goals $(g_1, g_2, \dots, g_N)$. At step $t$, the agent receives an environment state $s_t \in \mathcal{S}$ and retrieves a set of candidate API tools $\mathcal{A}_t \subseteq \mathcal{A}$. It produces an action $a_t \in \mathcal{A}_t$ with input arguments $x_t \in \mathcal{X}$ that advances $s_t$ to $s_{t+1}$. One *step* consists of one action generation by the LLM (two if the format fallback is used) and at most one dispatched API call. A generation that cannot be parsed as an action is regenerated once under a grammar that enforces the action format; if that also fails, the step ends with an invalid-format observation and no API call. Reflections (Section III-B) are additional LLM calls, not steps, and retries performed by the gateway (Section III-C) do not consume steps either. A task is *successful* if the agent ends it with the $\text{Finish}$ action and all sub-goals $g_1,\dots,g_N$ are verified by a programmatic checker against the final ground-truth environment state, within $\text{MaxSteps}$ steps. $\text{MaxSteps}$ is fixed per task a priori, as the task's minimal number of steps plus a constant slack (Section IV). A task also fails, without using a step, when its prompt would not leave room for the action in the model's context window.
+Let $\mathcal{T}$ denote a high-level user task decomposed into $N$ sub-goals $(g_1, g_2, \dots, g_N)$. At step $t$, the agent receives an environment state $s_t \in \mathcal{S}$ and retrieves a set of candidate API tools $\mathcal{A}_t \subseteq \mathcal{A}$. It produces an action $a_t \in \mathcal{A}_t$ with input arguments $x_t \in \mathcal{X}$ that advances $s_t$ to $s_{t+1}$. One *step* consists of one action generation by the LLM (two if the format fallback is used) and at most one dispatched API call. A generation that cannot be parsed as an action is regenerated once under a grammar that enforces the action format; if that also fails, the step ends with an invalid-format observation and no API call. Reflections (Section III-B) are additional LLM calls, not steps, and retries performed by the gateway (Section III-C) do not consume steps either. A task is *successful* if the agent ends it with the $\text{Finish}$ action and all sub-goals $g_1,\dots,g_N$ are verified by a programmatic checker against the final ground-truth environment state, within $\text{MaxSteps}$ steps. $\text{MaxSteps}$ is fixed per task a priori, as the task's minimal number of steps plus a constant slack (Appendix D). A task also fails, without using a step, when its prompt would not leave room for the action in the model's context window.
 
-Under $M$ concurrent agents sharing API endpoints, let $j$ index API call attempts dispatched through the gateway. Let $L_j$ denote the server round-trip latency of attempt $j$ (excluding gateway queue wait), $f_j \in \{0,1\}$ indicate an *overload signal*, i.e. that attempt $j$ returned HTTP 429 (Too Many Requests), 503 (Service Unavailable) or 504 (Gateway Timeout), or was abandoned by the client after the timeout $T_{\text{out}}$ (in which case $L_j = T_{\text{out}}$), and $L_{\text{target}}$ the p95 latency Service Level Objective (SLO). The SLO is server-side: it is judged on HTTP 200 attempts and timed-out attempts, and it excludes time spent waiting in the gateway queue; client-side waiting is therefore reported separately (end-to-end latency and queue length, Section IV). For a set of tasks $\mathcal{T}_{\text{set}}$ and the set of attempts $\mathcal{J}$ made while solving them, we define the evaluation objective
+Under $M$ concurrent agents sharing API endpoints, let $j$ index API call attempts dispatched through the gateway. Let $L_j$ denote the server round-trip latency of attempt $j$ (excluding gateway queue wait), $f_j \in \{0,1\}$ indicate an *overload signal*, i.e. that attempt $j$ returned HTTP 429 (Too Many Requests), 503 (Service Unavailable) or 504 (Gateway Timeout), or was abandoned by the client after the timeout $T_{\text{out}}$ (in which case $L_j = T_{\text{out}}$), and $L_{\text{target}}$ the p95 latency Service Level Objective (SLO). The SLO is server-side: it is judged on HTTP 200 attempts and timed-out attempts, and it excludes time spent waiting in the gateway queue; client-side waiting is therefore reported separately (end-to-end latency and queue length, Section IV-C3). For a set of tasks $\mathcal{T}_{\text{set}}$ and the set of attempts $\mathcal{J}$ made while solving them, we define the evaluation objective
 
 $$
 J = \frac{1}{|\mathcal{T}_{\text{set}}|}\sum_{\mathcal{T}\in\mathcal{T}_{\text{set}}}\mathbb{1}\big[\text{Success}_{\mathcal{T}}\big]
 \;-\; \lambda\,\frac{1}{|\mathcal{J}|}\sum_{j\in\mathcal{J}}\max\!\Big(0,\frac{L_j-L_{\text{target}}}{L_{\text{target}}}\Big)
-\;-\; \gamma\,\frac{1}{|\mathcal{J}|}\sum_{j\in\mathcal{J}} f_j ,
+\;-\; \gamma\,\frac{1}{|\mathcal{J}|}\sum_{j\in\mathcal{J}} f_j , \qquad (1)
 $$
 
-where $\lambda,\gamma \ge 0$ are dimensionless weights balancing task success against infrastructure penalties. $J$ is a reported metric, not a quantity maximized by a solver: the memory-augmented prompt state $\theta$ and the concurrency window $W$ are adapted online by EEM and ACC, respectively. A timed-out attempt is an overload signal because, like a 429 or 503 response, it shows that the server could not serve the request within the time the client is willing to wait; a 504 from an intermediate proxy reports the same about the upstream server. TCP also treats a retransmission timeout as a congestion signal, and reacts to it more strongly than to other loss signals by reducing its congestion window to one segment [38, Sec. 3.1]; in $F_\tau$, ACC does not distinguish a timeout from a 429, 503 or 504. For a timed-out attempt we set $L_j = T_{\text{out}}$, a lower bound on its true round-trip latency, so the latency term of $J$ understates the cost of a timeout; the attempt is additionally penalised through $f_j$. Since $T_{\text{out}} > L_{\text{target}}$, every timeout also counts as an SLO violation. In $J$, the latency term averages over all attempts, so 429/503 responses (which typically return quickly) contribute little or no excess, whereas a 504, which a proxy typically returns only after its own timeout, can contribute a large one; the SLO violation rate reported in Section IV is computed over HTTP 200 and timed-out attempts only.
+where $\lambda,\gamma \ge 0$ are dimensionless weights balancing task success against infrastructure penalties. $J$ is a reported metric, not a quantity maximized by a solver: the memory-augmented prompt state $\theta$ and the concurrency window $W$ are adapted online by EEM and ACC, respectively. A timed-out attempt is an overload signal because, like a 429 or 503 response, it shows that the server could not serve the request within the time the client is willing to wait; a 504 from an intermediate proxy reports the same about the upstream server. TCP also treats a retransmission timeout as a congestion signal, and reacts to it more strongly than to other loss signals by reducing its congestion window to one segment [38, Sec. 3.1]; in $F_\tau$, ACC does not distinguish a timeout from a 429, 503 or 504. For a timed-out attempt we set $L_j = T_{\text{out}}$, a lower bound on its true round-trip latency, so the latency term of $J$ understates the cost of a timeout; the attempt is additionally penalised through $f_j$. Since $T_{\text{out}} > L_{\text{target}}$, every timeout also counts as an SLO violation. In $J$, the latency term averages over all attempts, so 429/503 responses (which typically return quickly) contribute little or no excess, whereas a 504, which a proxy typically returns only after its own timeout, can contribute a large one; the SLO violation rate (Section IV-A2) is computed over HTTP 200 and timed-out attempts only.
 
 ## B. Execution Experience Memory (EEM)
 
@@ -112,15 +112,15 @@ EEM provides cognitive adaptation through a three-stage reflection pipeline buil
 
 A single store $\mathcal{M}$ is shared by all $M$ agents, so a lesson learned by one agent is available to the others.
 
-**Trigger.** EEM handles only *non-transient* errors: any HTTP error status that the gateway does not retry (4xx other than 408 and 429, and 5xx other than 500, 502, 503 and 504), schema or validation errors, and HTTP 200 responses carrying an error payload. Errors that the gateway retries (408, 429, 500, 502, 503, 504 and client timeouts; Section III-C) never generate reflections; if their retries are exhausted, the agent receives a transient-failure observation. Errors of the documentation lookup tool (Section IV) do not generate reflections either. When an action $a_t$ with arguments $x_t$ yields such an exception state $e_t = (\text{StatusCode}, \text{ErrorPayload})$, the interceptor captures it. The agent always sees the server's own error (status code and body, truncated to a fixed length); EEM does not replace this observation but appends the note it has just written. The note is meant to carry the lesson rather than the task's data; $e_t$ is processed as follows.
+**Trigger.** EEM handles only *non-transient* errors: any HTTP error status that the gateway does not retry (4xx other than 408 and 429, and 5xx other than 500, 502, 503 and 504), schema or validation errors, and HTTP 200 responses carrying an error payload. Errors that the gateway retries (408, 429, 500, 502, 503, 504 and client timeouts; Section III-C) never generate reflections; if their retries are exhausted, the agent receives a transient-failure observation. Errors of the documentation lookup tool (Section IV-A1) do not generate reflections either. When an action $a_t$ with arguments $x_t$ yields such an exception state $e_t = (\text{StatusCode}, \text{ErrorPayload})$, the interceptor captures it. The agent always sees the server's own error (status code and body, truncated to a fixed length); EEM does not replace this observation but appends the note it has just written. The note is meant to carry the lesson rather than the task's data; $e_t$ is processed as follows.
 
-1. **Failure trajectory parsing.** A deterministic, rule-based parser (no LLM call) converts $e_t$ into the structured tuple $k_t = (\text{API\_Name}, \text{Schema\_Expected}, \text{Schema\_Received}, \text{Error\_Type})$. Its rules are written for the error formats of our API suite (Section IV); a format it does not recognise yields the type unknown. The parser and the error formats have the same authors, which we list as a threat to validity. $\text{API\_Name}$ is the operation identifier the agent called. $\text{Error\_Type}$ comes from a fixed taxonomy of 14 types: missing field, unknown field, type error, enumeration error, literal error, format error, value error, unspecified bad request, operation removed, route not found, resource not found, business rule, silent error (an HTTP 200 response with an error payload) and unknown. $\text{Schema\_Expected}$ is what the error states the server expects (e.g. a required or forbidden field, a type, the allowed values, or the identifier of a replacement operation), the error's message for resource and business-rule errors (value-free in our suite), or "unknown" when the error does not say. $\text{Schema\_Received}$ lists the keys of the sent arguments with their JSON types and without their values, except that for an enumeration error the sent value is kept if it is a documented value or one that the error itself lists; for a moved or unknown operation it is the called identifier. Since the agent chooses the operation and key names, the fields of $k_t$ are scrubbed like $c_t$ (step 2).
+1. **Failure trajectory parsing.** A deterministic, rule-based parser (no LLM call) converts $e_t$ into the structured tuple $k_t = (\text{API\_Name}, \text{Schema\_Expected}, \text{Schema\_Received}, \text{Error\_Type})$. Its rules are written for the error formats of our API suite (Section IV-A1); a format it does not recognise yields the type unknown. The parser and the error formats have the same authors, which we list as a threat to validity. $\text{API\_Name}$ is the operation identifier the agent called. $\text{Error\_Type}$ comes from a fixed taxonomy of 14 types: missing field, unknown field, type error, enumeration error, literal error, format error, value error, unspecified bad request, operation removed, route not found, resource not found, business rule, silent error (an HTTP 200 response with an error payload) and unknown. $\text{Schema\_Expected}$ is what the error states the server expects (e.g. a required or forbidden field, a type, the allowed values, or the identifier of a replacement operation), the error's message for resource and business-rule errors (value-free in our suite), or "unknown" when the error does not say. $\text{Schema\_Received}$ lists the keys of the sent arguments with their JSON types and without their values, except that for an enumeration error the sent value is kept if it is a documented value or one that the error itself lists; for a moved or unknown operation it is the called identifier. Since the agent chooses the operation and key names, the fields of $k_t$ are scrubbed like $c_t$ (step 2).
 2. **Verbal reflection synthesis.** The same LLM that drives the agent produces a concise natural-language fix instruction $c_t = \text{LLM}_{\text{reflect}}(s_t, a_t, x_t, k_t)$: one short imperative instruction, given the task instruction, the failed action with its arguments, and $k_t$ (if the reflection prompt would not fit the context, the note is stored without a reflection). Before $c_t$ is stored, every occurrence of a known task value in it is replaced by a typed placeholder such as `<customer_id>`: the task's entities and parameters and the scalar values of its call arguments and successful responses, also in normalised forms (e.g. with thousand separators). The constants of the documented schemas are kept (Appendix D lists the other exceptions). Values that the LLM paraphrases or invents are not caught; the audit described in Appendix D searches the stored notes for the stream's entity values.
 3. **Memory storage and retrieval.** A note $n=(c_t,k_t,z,\ell)$ with embedding $z=\text{Emb}(c_t \,\Vert\, k_t)$ and an initially empty outcome line $\ell$ (step 4) is inserted into a Zettelkasten-inspired store $\mathcal{M}$ [9]. The note also keeps the failed call's arguments $x_t$ as its *trigger arguments*, separately for each agent and task that wrote it; they are used only for the comparison in step 4, never shown to the agents and not embedded.
    - *Merge:* if a note with the same $(\text{API\_Name},\text{Error\_Type})$ key exists, its reflection, $k_t$ and embedding are replaced by the newer ones instead of creating a duplicate. Items of its outcome line are kept but marked as possibly outdated (re-checked as described in step 4), and the note is open again.
    - *Link:* the note is linked to existing notes whose cosine similarity with $z$ exceeds $\theta_{\text{link}}$ (links are undirected and recomputed when a note is merged).
    - *Retrieve:* at step $t$ the query is $q_t=\text{Emb}(\tilde{s}_t \,\Vert\, \text{desc}(\mathcal{A}_t))$, where $\tilde{s}_t$ summarises $s_t$ as the task instruction, the name and argument keys (without values) of the last action, and the beginning of the last observation (without an appended note). The top-$k_s$ notes by cosine similarity to $q_t$ are taken as seeds and expanded with their 1-hop linked neighbours (ranked by similarity to $q_t$) until $k$ notes are selected; if fewer than $k$ are reached, the next notes by similarity fill the selection. The selected notes $\mathcal{M}_{\text{rel}}$ enrich the prompt $\theta_t$ for the generation at step $t$ [8], each rendered as one plain-text line of bounded length that shows $k_t$, the reflection and the outcome line (example below).
-4. **Outcome update.** A reflection is a hypothesis; what eventually worked is recorded separately, without an LLM call. When an agent that wrote a note later calls the same operation successfully (HTTP 200 without an error payload) in the same task, its part of the note is *closed*: EEM compares that agent's trigger arguments with the successful arguments, key by key, against the documented schema the agent was given, and adds the result to the note's outcome line $\ell$, "Last working change: ...". Only differences that the documented schema does not already explain are recorded; a correction that just follows the documented schema adds nothing. The possible items are a renamed key (old $\rightarrow$ new, with its JSON type), a removed key, an added key with its JSON type, a new value of an undocumented key that the error named, a JSON type that differs from the documented one, a documented enumeration value replaced by an undocumented one (old $\rightarrow$ new), and, for an operation that has moved, its new identifier (learned from an error's pointer or from the documentation tool). No value is recorded for renamed, removed or type-changed keys or for keys named `id` or `*_id`. A new value is recorded only if it does not occur among the failed call's arguments; the only old value recorded is the documented enumeration value of a remap. Outcome lines are not scrubbed: the values that remain are schema constants only because the server rejects unknown keys and accepts only schema-defined values for a new field or an enumeration field, as our suite's validator does; if such a field took free values, task values could enter the store. The audit in Section IV covers $k_t$, reflections and outcome lines. The line is labelled a *last working change*, not a verified fix: the call worked, but the difference is not proven to be the cause. It is not part of $z$, so it does not change retrieval.
+4. **Outcome update.** A reflection is a hypothesis; what eventually worked is recorded separately, without an LLM call. When an agent that wrote a note later calls the same operation successfully (HTTP 200 without an error payload) in the same task, its part of the note is *closed*: EEM compares that agent's trigger arguments with the successful arguments, key by key, against the documented schema the agent was given, and adds the result to the note's outcome line $\ell$, "Last working change: ...". Only differences that the documented schema does not already explain are recorded; a correction that just follows the documented schema adds nothing. The possible items are a renamed key (old $\rightarrow$ new, with its JSON type), a removed key, an added key with its JSON type, a new value of an undocumented key that the error named, a JSON type that differs from the documented one, a documented enumeration value replaced by an undocumented one (old $\rightarrow$ new), and, for an operation that has moved, its new identifier (learned from an error's pointer or from the documentation tool). No value is recorded for renamed, removed or type-changed keys or for keys named `id` or `*_id`. A new value is recorded only if it does not occur among the failed call's arguments; the only old value recorded is the documented enumeration value of a remap. Outcome lines are not scrubbed: the values that remain are schema constants only because the server rejects unknown keys and accepts only schema-defined values for a new field or an enumeration field, as our suite's validator does; if such a field took free values, task values could enter the store. The audit (Appendix D) covers $k_t$, reflections and outcome lines. The line is labelled a *last working change*, not a verified fix: the call worked, but the difference is not proven to be the cause. It is not part of $z$, so it does not change retrieval.
    - *Possibly outdated.* When a new error that can signal schema drift (any type except resource not found, business rule and unknown) occurs on an operation, the outcome lines of the other notes on that operation are marked as possibly outdated, and the mark is shown to the agents with the line. At the next success of that operation by any agent, each item of a marked line is re-checked against the successful call, and items that do not hold are removed; then the mark is cleared. The re-check only removes items, so it cannot add a lesson even after a logic error such as a wrong identifier; an item is removed only if a successful call contradicts it or does not send its key.
    - *Example* (a development stream, not a test stream): `- find_customer (bad_request): expected unknown; sent email: string. Fix: Use the correct customer lookup method for email. Last working change: 'email' is now 'email_address' (string)`. The terse error gave the parser nothing to report and the reflection is vague; the outcome line records the rename with which a later call in the same task succeeded.
 
@@ -130,7 +130,7 @@ A new or merged note becomes visible to every agent once its reflection has been
 
 The ACC regulates execution dispatch between the planner and the API gateway, applying AIMD concurrency control against a latency (or queueing-delay) target, as used for agents' LLM calls [20] and in server overload control [37], to the agents' tool calls.
 
-**Window.** $W$ limits the number of *outstanding* attempts (sent, and neither answered nor timed out), shared globally across all $M$ agents: an attempt is dispatched only when fewer than $W$ attempts are outstanding (`AcquireSlot`), and its slot is released when the attempt is answered or times out. A decrease of $W$ does not cancel outstanding attempts, so their number can exceed the new $W$ until enough of them finish. The server may continue an attempt the client has abandoned, so the server's concurrency can exceed $W$ until that work finishes; Section IV reports the maximum server concurrency. $W$ is bounded by $W_{\min} \le W \le W_{\max}$ with $W_{\min}\ge 1$, integer-valued, initialized to $W_0$.
+**Window.** $W$ limits the number of *outstanding* attempts (sent, and neither answered nor timed out), shared globally across all $M$ agents: an attempt is dispatched only when fewer than $W$ attempts are outstanding (`AcquireSlot`), and its slot is released when the attempt is answered or times out. A decrease of $W$ does not cancel outstanding attempts, so their number can exceed the new $W$ until enough of them finish. The server may continue an attempt the client has abandoned, so the server's concurrency can exceed $W$ until that work finishes; Section IV-C5 reports the server's peak concurrency for CAP-burst. $W$ is bounded by $W_{\min} \le W \le W_{\max}$ with $W_{\min}\ge 1$, integer-valued, initialized to $W_0$.
 
 **Control interval and signals.** The window is updated once every $n_c$ attempts that have an outcome (a response or a client timeout), forming a control interval $\tau$; only the attempts of the current interval are used, so earlier events are not counted twice. Define
 
@@ -138,7 +138,7 @@ The ACC regulates execution dispatch between the planner and the API gateway, ap
 - the latency degradation $\Delta L_\tau = \dfrac{\hat{L}^{95}_\tau - L_{\text{ctrl}}}{L_{\text{ctrl}}}$, where $\hat{L}^{95}_\tau$ is the p95 latency of the latency samples of interval $\tau$: its HTTP 200 attempts and its timed-out attempts, the latter counted at $T_{\text{out}}$. A 200 response whose payload EEM treats as an error (Section III-B) still measures server latency and is a latency sample; 429, 503 and 504 responses and other errors are not. The controller's latency target is
 
 $$
-L_{\text{ctrl}} = \kappa\, L_{\text{target}}, \qquad 0 < \kappa \le 1 .
+L_{\text{ctrl}} = \kappa\, L_{\text{target}}, \qquad 0 < \kappa \le 1 . \qquad (2)
 $$
 
 **Update rule (AIMD).** At most one multiplicative decrease occurs per interval:
@@ -149,7 +149,7 @@ $$
 - Else if $\Delta L_\tau \le 0$ (healthy): $W_{\tau+1} = \min(W_\tau + 1, W_{\max})$
 - Otherwise ($0<\Delta L_\tau\le\epsilon$, tolerance band): $W_{\tau+1}=W_\tau$
 
-*Controller target.* The controller regulates latency to $L_{\text{ctrl}} = \kappa L_{\text{target}}$ rather than to the SLO itself, for three reasons. First, with $\kappa = 1$ the tolerance band $(L_{\text{target}}, (1+\epsilon)L_{\text{target}}]$ lies entirely above the SLO, so the controller would hold the window while the interval p95 violates the SLO; the band lies at or below the SLO only if $\kappa \le 1/(1+\epsilon)$. Second, $\hat{L}^{95}_\tau$ is estimated from at most $n_c$ values and is biased low: for independent latencies from any continuous distribution, the expected fraction of attempts above the sample p95 (Hyndman-Fan type 7 [39], the common default) of $n_c \in \{8, 16, 32\}$ values is at least 1/9, 1/17 and 2/33 (11.1%, 5.9% and 6.1%), so holding the estimate at $L_{\text{target}}$ does not hold the violation rate at 5%. Third, additive increase probes past the server's capacity knee, and the interval that should detect a probe may consist partly, or when $n_c$ does not exceed the number of attempts still outstanding at the update entirely, of attempts dispatched before it. A tighter internal target provides headroom for these effects, analogous to keeping a safety margin between internal and user-facing objectives [40], at the cost of a smaller window; Breakwater [37] likewise sets its delay target below the SLO. Because $\Delta L_\tau$ and $\epsilon$ are relative to $L_{\text{ctrl}}$, the effective gain of $\alpha$ with respect to $L_{\text{target}}$ is $\alpha/\kappa$. $\kappa$ is chosen on the development split together with the other controller hyperparameters, and $\kappa = 1$ is reported both with the same configuration and re-tuned (Section IV). The band condition $\kappa(1+\epsilon) \le 1$ is not imposed on the selection; whether the selected configuration satisfies it is reported.
+*Controller target.* The controller regulates latency to $L_{\text{ctrl}} = \kappa L_{\text{target}}$ rather than to the SLO itself, for three reasons. First, with $\kappa = 1$ the tolerance band $(L_{\text{target}}, (1+\epsilon)L_{\text{target}}]$ lies entirely above the SLO, so the controller would hold the window while the interval p95 violates the SLO; the band lies at or below the SLO only if $\kappa \le 1/(1+\epsilon)$. Second, $\hat{L}^{95}_\tau$ is estimated from at most $n_c$ values and is biased low: for independent latencies from any continuous distribution, the expected fraction of attempts above the sample p95 (Hyndman-Fan type 7 [39], the common default) of $n_c \in \{8, 16, 32\}$ values is at least 1/9, 1/17 and 2/33 (11.1%, 5.9% and 6.1%), so holding the estimate at $L_{\text{target}}$ does not hold the violation rate at 5%. Third, additive increase probes past the server's capacity knee, and the interval that should detect a probe may consist partly, or when $n_c$ does not exceed the number of attempts still outstanding at the update entirely, of attempts dispatched before it. A tighter internal target provides headroom for these effects, analogous to keeping a safety margin between internal and user-facing objectives [40], at the cost of a smaller window; Breakwater [37] likewise sets its delay target below the SLO. Because $\Delta L_\tau$ and $\epsilon$ are relative to $L_{\text{ctrl}}$, the effective gain of $\alpha$ with respect to $L_{\text{target}}$ is $\alpha/\kappa$. $\kappa$ is chosen on the development split together with the other controller hyperparameters, and $\kappa = 1$ is reported both with the same configuration and re-tuned (Section IV-C6). The band condition $\kappa(1+\epsilon) \le 1$ is not imposed on the selection; whether the selected configuration satisfies it is reported.
 
 **Retry policy.** The gateway retries attempts that return 408 (Request Timeout), 429 (Too Many Requests), 500, 502, 503 or 504 (server-side and gateway errors that are usually transient), or that exceed the client timeout $T_{\text{out}}$, using truncated exponential backoff with jitter (honouring `Retry-After` when present) for at most $r_{\max}$ retries; no slot is held during backoff, and a retry after a timeout is a new request for the server. Any other response, successful or not, is returned to the agent at once (non-transient errors are handled by EEM, Section III-B). Only 429, 503, 504 and timeouts are overload signals ($f_j = 1$); 408, 500 and 502 are retried and count as attempts of the control interval, but with $f_j = 0$, and they are not latency samples (nor is a 504). Every attempt, including retries, enters the statistics above. Retries do not consume agent steps. If retries are exhausted, the agent receives a transient-failure observation, which counts as one step and generates no reflection.
 
@@ -221,7 +221,7 @@ and the frozen ACC configuration of RQ2, so it follows both.
 
 **Model and runtime.** All LLM agents use Qwen2.5-7B-Instruct (4-bit GGUF) through llama-cpp-python on a Colab T4 GPU
 (context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, gateway and API run on a
-virtual clock (Section III-A): an LLM call stops virtual time while the GPU works, and the agent is then charged a
+virtual clock (Appendix D): an LLM call stops virtual time while the GPU works, and the agent is then charged a
 modelled LLM time $t_{\text{llm}} = b_{\text{in}} n_{\text{in}} + b_{\text{out}} n_{\text{out}}$ with constants measured
 on the T4 ($b_{\text{in}} = 0.99$ ms and $b_{\text{out}} = 44.6$ ms per token; a constrained-grammar fallback call,
 used when a reply cannot be parsed, is charged 1.09 ms and 70.5 ms per token in addition). Every unit (one condition on one
@@ -269,17 +269,6 @@ approximately near the floor and the ceiling, where the test becomes conservativ
 difference) cannot change the test statistic, so the smallest attainable $p$ is $2^{-u}$ for $u$ untied streams;
 $u$ is reported with every test, with the 95% $t$ interval and the minimum detectable difference (MDD) at the
 observed standard deviation (one-sided $\alpha/4$ for RQ1 and $\alpha/2$ for RQ3, power 0.8).
-
-**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4; Section IV-A2), 32 scripted agents (the closed-loop agents of Section IV-A2) and 4 LLM agents share one gateway;
-each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
-crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
-is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
-The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
-(ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
-NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
-$(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if
-success without a window is below 0.2 for both C0 and C2 (the floor rule). Descriptive cells: C2 with the fixed window
-$W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with LLM times three times shorter (5 seeds).
 
 **Blinding and reproducibility.** The test phase ran as an automatic chain over 19 Colab runtimes (about 43.5
 GPU-hours; 54.9 including the earlier pilot and selection): 101 units in 8 blocks (the RQ1 and RQ3 primary units and
@@ -376,11 +365,24 @@ the RATE-steady overload expectation ("ACC lower") was written when the best cal
 responses, and the expectation was not revised. The v1 calibration
 evidence (432 development-seed runs) and the v2 calibration table are given in Appendices A and B.
 
+### 3) RQ3: LLM Agents on the Simulated Server
+
+**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4; Section IV-A2), 32 scripted agents (the closed-loop agents of Section IV-A2) and 4 LLM agents share one gateway;
+each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
+crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
+is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
+The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
+(ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
+NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
+$(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if
+success without a window is below 0.2 for both C0 and C2 (the floor rule). Descriptive cells: C2 with the fixed window
+$W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with LLM times three times shorter (5 seeds).
+
 ## B. RQ1 Results
 
 **1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was rejected:
 EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
-(secondary, Section IV-B3), partly because near-duplicate reflections crowd its retrievals (Section IV-B4), so NI3 says that EEM is
+(secondary, Section IV-B3), and its retrievals were crowded by near-duplicate reflections (Section IV-B4), so NI3 says that EEM is
 not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
 (NI1): it solved 48 tasks against C0's 60, a mean of 0.86 tasks fewer per stream (95% CI −2.05 to +0.34 tasks). With
 NI1 not rejected, S1 receives no weight. On tasks solved by both conditions, EEM needed fewer API calls than C0 (0.82
@@ -527,7 +529,8 @@ re-drift, C2's first call at the re-drifted operation succeeded at its third and
 ![](evidence/s35_results_2026-12-09/fig_rq1_position.png)
 
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
-positions, mean over streams; error bars ±1 standard error across streams for C0 and C2. Descriptive; the
+positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
+are drawn thinner, as means only). Descriptive; the
 pre-registered position test is the GEE interaction in Section IV-B2.
 
 ## C. RQ2 Results
@@ -691,7 +694,7 @@ ACC reached 98.0–100% of the goodput of the best fixed window of the cell, ove
 seeds (lowest: 97.6 against 99.6 calls/s in RATE-steady at $M = 32$), with SLO violation below 1%, so it did not hurt where no control is
 needed. The reported objective $J$ of Eq. (1) has no throughput term: in the loaded CAP-drop and RATE-steady cells,
 $W = 4$ has $J = 1.000$, above ACC (0.964–0.996), although its goodput there is about a quarter or less of ACC's (19.3
-against 76–97 calls/s). The primary $J$ uses the latency excess over all latency samples (HTTP 200 and timeouts). In RQ2 there are no tasks, so the
+against 76–97 calls/s). The primary $J$ averages the latency excess over all attempts, as in Eq. (1) (429 and 503 attempts contribute about zero). In RQ2 there are no tasks, so the
 success term of Eq. (1) is call success, and $W = 4$ reaches $J = 1.000$ because every call succeeds without latency excess or
 overload signals. The
 variants agree: over the loaded cells ACC has $J = 0.991$ with $\lambda = \gamma = 0.5$, 0.991 with the latency
@@ -718,7 +721,8 @@ of HTTP 200 attempts and timeouts per 2-s bin, with the SLO (0.45 s) dashed. Sha
 
 *Table IX. RQ3 (10 seeds × 20 LLM tasks per cell; CAP-steady, 32 scripted + 4 LLM agents). LLM overload rate: share
 of the LLM agents' attempts; LLM SLO violation: share of their latency samples; background: the scripted agents;
-$J$: Eq. (1) with $\lambda = \gamma = 0.5$. No task was unfinished at $T_{\max}$ or never started, so the censored and
+LLM $J$: task success $- 0.5\,\times$ the LLM agents' mean latency excess $- 0.5\,\times$ their overload rate;
+background $J$: Eq. (1) with $\lambda = \gamma = 0.5$ and call success as the success term; notes: notes created per run (merges not counted). No task was unfinished at $T_{\max}$ or never started, so the censored and
 finished completion times are identical.*
 
 | Cell | Solved / 200 | Mean completion time (s) | LLM overload rate | LLM SLO violation | LLM $J$ | Background goodput (calls/s) | Background $J$ | Drift errors / run | Notes / run |
@@ -753,8 +757,7 @@ rose from 15.2–15.3 to 17.8–17.9 calls/s, as in the RQ2 CAP-steady results. 
 on average (63.0 against 58.4 s; [−0.1, 9.3], an interval that includes 0), which is consistent with LLM calls waiting
 in the gateway queue behind the scripted agents. Under ACC, C2's tasks took 7.2 s longer than C0's [3.7, 10.7],
 consistent with EEM's extra LLM calls in modelled time. Overload hides drift: with
-no window, fewer drift errors were observed (56–61 per run against 78–82 with a window), because calls whose retries
-are exhausted never reach schema validation.
+no window, fewer drift errors were observed (56–61 per run against 78–82 with a window), because the attempts of calls whose retries ran out were mostly rejected (429 or 503) before schema validation.
 
 **4) Descriptive cells.** The fixed window $W = 4$, RQ2's global baseline, was at least as good as ACC on every measure
 in this regime: 46 against 41 solved (+0.025 [−0.034, 0.084] per seed), SLO violation 0.1% against 1.6%, background
@@ -823,19 +826,6 @@ here.
 
 ## F. Limitations
 
-**RQ2.** The server is simulated, with one latency model and four regimes; the results show how
-the controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
-(5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling. ACC had a larger tuning budget than
-the static baselines (243 configurations against 12 and 15), and the selected $\kappa$ lies at the lowest grid value;
-the oracle comparison (P2), the $\kappa = 1$ configurations and the boundary check are the parts of the evaluation
-that do not favour ACC by construction. All five selected parameters lie at the edge of the grid, and the boundary
-check moves only one parameter at a time. The test seeds vary only the randomness, not the regimes, so the test
-results are in-sample with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the
-only out-of-regime evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator,
-nothing more. The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce (RQ3
-evaluates ACC with LLM agents). Finally, the scenario set itself was redesigned after a first calibration (Section
-IV-A2, Disclosure).
-
 **RQ1 and RQ3.**
 
 - *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
@@ -854,9 +844,33 @@ IV-A2, Disclosure).
 - *Descriptive arms* run on 5 streams or seeds and support no tests.
 - *RQ3 load.* The LLM agents' successful calls were about 1–1.5% of the scripted agents' (0.18–0.28 against 15–19
   calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
+- *Overload hides drift* (Section IV-D3) depends on the simulated server checking its limits before it validates a
+  call's arguments.
 - *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes.
-- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps) is stated above; it changed no
-  agent, memory, API or analysis code.
+- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
+  memory, API or analysis code.
+
+**RQ2.**
+
+- *Simulated server.* The server is simulated, with one latency model and four regimes; the results show how the
+  controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
+  (5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling.
+- *Tuning budget.* ACC had a larger tuning budget than the static baselines (243 configurations against 12 and 15),
+  and the selected $\kappa$ lies at the lowest grid value; the oracle comparison (P2), the $\kappa = 1$
+  configurations and the boundary check are the parts of the evaluation that do not favour ACC by construction. All
+  five selected parameters lie at the edge of the grid, and the boundary check moves only one parameter at a time.
+- *In-sample regimes.* The test seeds vary only the randomness, not the regimes, so the test results are in-sample
+  with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the only out-of-regime
+  evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator, nothing more.
+- *Dense traffic.* The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce
+  (RQ3 adds four LLM agents, whose successful calls were about 1–1.5% of the scripted agents').
+- *Redesigned scenarios.* The scenario set itself was redesigned after a first calibration (Section IV-A2,
+  Disclosure).
+
+**RQ4.**
+
+- *Development data only.* Sensitivity was measured on the selection data: the ACC grid and its boundary check on
+  development seeds, and an EEM sweep on four development streams, which can detect only large differences.
 
 # V. CONCLUSION
 
