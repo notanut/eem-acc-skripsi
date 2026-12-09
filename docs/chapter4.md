@@ -237,7 +237,9 @@ all tasks, EEM did not make fewer calls (on streams 2000–2004: 9.94 calls per 
 1.7 times as many input tokens as C0, because it solved fewer tasks and adds a reflection call and notes to the
 prompt.
 
-*Table IV. RQ1 test streams, per task (errors, budget) and per solved task (cost).*
+*Table IV. RQ1 test streams, per task (errors, budget) and per solved task (cost). Drift errors: API calls answered
+with an error caused by drift (a validation or moved-operation error, or an error in an HTTP 200 body); other errors:
+all other API errors of the agent (documented schema violated, unknown operation or resource, business rule).*
 
 | Condition | Drift errors / task | Other errors / task | Tasks out of steps | LLM calls / solved | Input tokens / solved |
 |---|---|---|---|---|---|
@@ -508,7 +510,9 @@ of HTTP 200 attempts and timeouts per 2-s bin, with the SLO (0.45 s) dashed. Sha
 *Table IX. RQ3 (10 seeds × 20 LLM tasks per cell; CAP-steady, 32 scripted + 4 LLM agents). LLM overload rate: share
 of the LLM agents' attempts; LLM SLO violation: share of their latency samples; background: the scripted agents;
 LLM $J$: task success $- 0.5\,\times$ the LLM agents' mean latency excess $- 0.5\,\times$ their overload rate;
-background $J$: Eq. (1) with $\lambda = \gamma = 0.5$ and call success as the success term; notes: notes created per run (merges not counted). No task was unfinished at $T_{\max}$ or never started, so the censored and
+background $J$: Eq. (1) with $\lambda = \gamma = 0.5$ and call success as the success term; drift errors: the LLM agents' API calls answered with an error caused by drift, as in Table IV, summed over
+the run's 20 tasks (a call that ran out of retries counts as transient, not as a drift error); notes: notes created
+per run (merges not counted). No task was unfinished at $T_{\max}$ or never started, so the censored and
 finished completion times are identical.*
 
 | Cell | Solved / 200 | Mean completion time (s) | LLM overload rate | LLM SLO violation | LLM $J$ | Background goodput (calls/s) | Background $J$ | Drift errors / run | Notes / run |

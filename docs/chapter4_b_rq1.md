@@ -66,7 +66,9 @@ all tasks, EEM did not make fewer calls (on streams 2000–2004: 9.94 calls per 
 1.7 times as many input tokens as C0, because it solved fewer tasks and adds a reflection call and notes to the
 prompt.
 
-*Table IV. RQ1 test streams, per task (errors, budget) and per solved task (cost).*
+*Table IV. RQ1 test streams, per task (errors, budget) and per solved task (cost). Drift errors: API calls answered
+with an error caused by drift (a validation or moved-operation error, or an error in an HTTP 200 body); other errors:
+all other API errors of the agent (documented schema violated, unknown operation or resource, business rule).*
 
 | Condition | Drift errors / task | Other errors / task | Tasks out of steps | LLM calls / solved | Input tokens / solved |
 |---|---|---|---|---|---|

@@ -87,4 +87,4 @@ The reviewer confirmed the renumbering, and withdrew their earlier claim that [3
 
 **Open:**
 - **LLM J in Table IX:** resolved. `llm_J` is `J_rq3` (`analysis/secondary.py`), which is task success − 0.5 × mean latency excess − 0.5 × overload rate. The caption now says so.
-- **"Drift errors / run":** not defined in the caption.
+- **"Drift errors / run":** resolved (user asked). In `agent/loop.py` `task_summary`, steps whose truth kind is "drift" or "silent_drift" are counted, as set by `apisuite/suite.py` (a validation or moved-operation error caused by drift, or a silent error in an HTTP 200 body). Calls that run out of retries carry truth "transient" and are not counted. Table IV and Table IX captions now define the measure. The check is consistent: about 80 per run of 20 tasks is about 4 per task, as in RQ1.
