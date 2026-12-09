@@ -118,6 +118,18 @@ that this section lists every module, notebook, tool and experiment script by it
 | `configs/rq2_frozen.json` | frozen ACC config + dev margins |
 | `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | canary prompts, library pins |
 
+### Paper text and evidence (not code)
+
+| Path | What it is |
+|------|------------|
+| `docs/section3_revised.md` (+ `.docx`) | Section III Methodology, r8 (matches the frozen Stage 3 code) |
+| `docs/section4_eem_details.md` | EEM fine print moved out of Section III (outcome-update rules) |
+| `docs/chapter4_rq2.md` | Chapter IV, RQ2 part, draft r3 |
+| `docs/evidence/rq2_v2_analysis_2026-12-08/` | RQ2 tables, figures and extra facts (re-computed 2026-12-08) |
+| `docs/evidence/s35_results_2026-12-09/` | RQ1/RQ3: `primary.json`, `full_T.json`, `full_S.json`, final bundle, reproduction scripts |
+| `docs/bimbingan/cheatsheet-bimbingan.md` | supervisor-meeting cheat sheet (Indonesian) |
+| `docs/reference_check.md`, `docs/section12_wording_patch.md` | reference check and Sections I/II wording patch |
+
 ## 2. How to run
 
 ```bash
@@ -147,6 +159,9 @@ Colab: open a notebook from GitHub with a commit-pinned link, run cells top to b
 8. **Graph.** In the RQ1 graph, suppose NI1 and NI3 are rejected. What local level does S1 have now?
    (Answer: NI1 passes all its 1/4 to S1, so 0.025/4 = 0.00625; NI3's weight goes to S3.)
 9. **Read a decision.** Pick D47 in `HANDOFF.md` and explain to a friend why it is about validity, not speed.
+10. **Read the real result.** Open `docs/evidence/s35_results_2026-12-09/primary.json`, find `rq1.graph.steps` and
+    explain why only one step is listed. (Answer: only NI3's p was below its level; after its weight moved to S3, no
+    other p was below its new level, so the procedure stopped.)
 
 ## 4. Glossary
 
@@ -173,13 +188,14 @@ Colab: open a notebook from GitHub with a commit-pinned link, run cells top to b
 | NI | non-inferiority (not worse by more than one task per stream) |
 | TOST | two one-sided tests (equivalence) |
 | blinding | hiding outcomes by condition while the test phase runs |
+| graph-adjusted p | the smallest alpha at which the graphical procedure would reject a hypothesis; compare it with 0.025 |
 
 ## 5. FAQ
 
-**Is EEM proven to work?** Not yet. RQ1/RQ3 test results do not exist (2026-12-01). On dev data the six EEM
-configurations were all within one task per stream of each other, and in the pilot (default EEM parameters, dev
-streams) C2 solved 28/100 tasks vs C0's 38/100 (`HANDOFF.md`, 2026-11-28). That is dev data, recorded openly. The test
-phase will decide, and the result will be reported whatever it is.
+**Did EEM work?** Partly. In the pre-registered test (chapter 10) EEM was non-inferior to reflection RAG (C1) but was
+not shown non-inferior to an agent with no memory (C0: 60 vs C2: 48 of 280 tasks), and nothing was rejected in RQ3.
+Its deterministic outcome lines were accurate (100% after an update). The dev pilot had already pointed the same way
+(C2 28/100 vs C0 38/100), and the result is reported as it came out.
 
 **Why is there so much process (reviews, decisions, freezes)?** Because the user's rules require it (HANDOFF section
 2) and because an LLM experiment has many hidden degrees of freedom. The process is what makes the numbers credible.
@@ -201,4 +217,4 @@ D47 (fresh KV cache), D52 (60 GPU-hour budget), D59 (NI margin), D63/D64 (interl
 pools), D98 (retrieval query), D112/D113 (note budget, merge keeps items), D123 (per-writer triggers), D192 (no
 result-dependent decisions after unblinding).
 
-Back to the [index](../README.md).
+Next: [10. Results](10-results.md). Back to the [index](../README.md).

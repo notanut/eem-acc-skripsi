@@ -95,7 +95,7 @@ Machinery worth knowing: a write-once chain log with a fingerprint; `USER_DECISI
 pauses; re-pinning to a fixed commit and **adoption by replay** (finished units are kept only if they replay
 identically under the new code); a `Z` pause whenever frozen behaviour code changed.
 
-## 6. S3.5: freeze, blinding and the test chain (running)
+## 6. S3.5: freeze, blinding and the test chain (finished 2026-12-09)
 
 1. **Part 1 - the analysis is written and frozen first.** All the code above was unit-tested, dry-run on synthetic
    units and on real S3.4 dev payloads, committed and published as the GitHub release **`s35-freeze`** before any
@@ -129,6 +129,13 @@ identically under the new code); a `Z` pause whenever frozen behaviour code chan
 
 Why so strict? The project has many tunable choices (wording, caps, k, thresholds, cut order...). Looking at test
 outcomes even once would let them leak into those decisions. The freeze + blinding make the RQ1/RQ3 p-values honest.
+
+**How it ended.** T finished 8/8 blocks and AP was recorded; S ran to its end (70/70 units, no budget cut); 0 units
+failed. The T code was re-pinned once during T, while blind, to add the S code (D212, commit 65ba21e; the analysis
+package is unchanged since the freeze). `primary.json` was then re-computed outside Colab from the T export at the
+freeze commit with an identical hash. In the RQ1 graph only NI3 was rejected (p = 0.0044 below 0.00625; its weight
+then moved to S3, which stayed unrejected); the RQ3 graph rejected nothing. The numbers and how to read them are in
+[chapter 10](10-results.md).
 
 ## 7. Self-check
 

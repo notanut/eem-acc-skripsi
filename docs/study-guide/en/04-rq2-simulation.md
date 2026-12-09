@@ -52,7 +52,7 @@ Common: base latency 0.2 s, degradation 1.5, error latency 0.02 s, Retry-After 0
 | ACC | grid alpha, beta in {.25, .5, .75}, epsilon in {.05, .1, .2}, n_c in {8, 16, 32}, kappa in {.8, .9, 1.0} = **243 configs**; W0 = 8, W_min = 1, W_max = 128 |
 | Fixed window | W in {1, 2, 4, 8, 12, 16, 20, 24, 32, 48, 64, 96} on dev; 4, 16, 64 always reported |
 | Token bucket (client pacer) | 15 rates from 10 to 130 /s, burst 1 |
-| Ablations | no-429 branch, no-latency branch, additive-only |
+| Ablations | no-429 branch, no-latency branch, no decrease (labelled "additive only" in code) |
 
 ## 5. Metrics (`metrics.py`)
 
@@ -96,10 +96,15 @@ Selected: **alpha 0.25, beta 0.25, epsilon 0.05, kappa 0.8, n_c 32**.
   - RATE-steady overload rate vs W = 20: **+0.073, ACC higher. This contradicts the pre-registered expectation** and
     is reported as such.
 - Ablations (feasible loaded cells of 8): no-429 branch 7, best kappa = 1 config 5, frozen config with kappa = 1 3,
-  no-latency branch 1, additive-only 0. The latency branch and multiplicative decrease are essential.
+  no-latency branch 1, no decrease 0. The latency branch and *some* decrease are essential (the "no decrease"
+  variant cannot show that the decrease must be multiplicative; Chapter IV r3 limits the claim to that).
 - Findings for Chapter IV: window inflation (when demand does not fill W, ACC grows it up to 128, so after a capacity
   drop it needs several intervals to shrink: a p95 spike of about 0.76 s); recovery after CAP-drop is slower than for
   fixed windows (median 9-10 s vs about 5 s) because growth is additive.
+- **Client-side cost** (the SLO is judged on server latency, which excludes the gateway queue): ACC's mean queue is
+  within 6% of the oracle window's in CAP-steady and CAP-burst, but its end-to-end p95 is 10-22% higher in the
+  capacity-limited scenarios and 76% higher in RATE-steady (each 429 waits out its Retry-After). Full write-up:
+  `docs/chapter4_rq2.md` (Chapter IV RQ2 draft r3); evidence in `docs/evidence/rq2_v2_analysis_2026-12-08/`.
 
 **Lesson for your defence:** ACC is not "always best". It is the only method that stays feasible across *all*
 regimes without knowing the regime in advance; a fixed window tuned for one regime can beat it there and fail elsewhere

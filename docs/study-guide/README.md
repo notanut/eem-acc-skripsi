@@ -17,9 +17,11 @@ Ditulis untuk teman, reviewer, dan kontributor berikutnya. Dua bahasa, isi sama:
 | 07 | [Running the LLM reproducibly on a T4](en/07-llm-on-t4.md) | [Menjalankan LLM secara reprodusibel di T4](id/07-llm-di-t4.md) | Advanced / Lanjut |
 | 08 | [Statistics, frozen analysis, test chain](en/08-statistics-and-chain.md) | [Statistik, analisis beku, rantai uji](id/08-statistik-dan-rantai.md) | Advanced / Lanjut |
 | 09 | [Repo map, how to run, exercises, glossary](en/09-reference.md) | [Peta repo, cara menjalankan, latihan, glosarium](id/09-referensi.md) | Reference / Referensi |
+| 10 | [Results: what the experiments found](en/10-results.md) | [Hasil: apa yang ditemukan eksperimen](id/10-hasil.md) | All / Semua |
 
 **Learning paths / Jalur belajar**
 - 1 hour, "what is it?" / 1 jam, "ini apa?": 01 -> 03 (sections 1-3) -> 05 (sections 1-3).
+- Just the results / Hasilnya saja: 01 -> 10 (then 08 sections 1-3 for the statistics / lalu bab 08 bagian 1-3 untuk statistiknya).
 - Run code yourself / Coba jalankan sendiri: 02 -> 03 -> 04 -> 09 (exercises / latihan).
 - Thesis defence prep / Persiapan sidang: everything, then the `docs/*_spec.md` files. / semua bab, lalu file `docs/*_spec.md`.
 
@@ -43,8 +45,11 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | 2026-12-05 | Section III patch r8 (paper text) | Chapter 05 header: Section III-B now describes the parser, scrub and outcome update / Header Bab 05: Section III-B kini menjelaskan parser, scrub, dan outcome update |
 | 2026-12-05 | Reference check of [1]-[30] (paper references only) | No guide change: the guide does not cite these references / Tidak ada perubahan guide: guide tidak mengutip referensi ini |
 | 2026-12-08 | Chapter IV RQ2 draft (paper text; RQ2 results reproduced) | No guide change: the guide's RQ2 numbers are the same values / Tidak ada perubahan guide: angka RQ2 di guide sama |
+| 2026-12-09 | `9e0f7a0` (S3.5 test phase over; primary hash reproduced; Chapter IV RQ2 r3) | New chapter 10 (RQ1/RQ3/RQ2 results); status updated in 01, 05, 06, 07, 08, 09; ablation renamed "no decrease" and client-side cost added in 03/04 / Bab 10 baru (hasil); status diperbarui di 01, 05, 06, 07, 08, 09; ablasi diganti nama "no decrease" dan biaya sisi klien ditambahkan di 03/04 |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
-re-run (marked "illustration"). RQ1/RQ3 test results do not exist yet; the guide never invents them.
+re-run (marked "illustration"). RQ1/RQ3 results are the frozen analysis of the finished test phase
+(`docs/evidence/s35_results_2026-12-09/`); descriptive and dev numbers are labelled as such.
 Angka di sini berasal dari `HANDOFF.md`, `docs/evidence/`, atau perintah yang bisa dijalankan ulang (ditandai
-"ilustrasi"). Hasil uji RQ1/RQ3 belum ada; panduan ini tidak pernah mengarangnya.
+"ilustrasi"). Hasil RQ1/RQ3 adalah analisis beku dari fase uji yang sudah selesai
+(`docs/evidence/s35_results_2026-12-09/`); angka deskriptif dan angka dev diberi label.

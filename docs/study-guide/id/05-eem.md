@@ -173,4 +173,7 @@ C2 - C1 mengukur struktur EEM **dan** outcome update sekaligus; C2-OU memisahkan
 3. Kenapa `merge` mempertahankan item lama alih-alih menghapusnya?
 4. Dengan k = 5 dan k_s = 3, paling banyak berapa catatan yang bisa berasal dari link? (2, lalu diisi dari ranking.)
 
+Bagaimana kinerja catatan di uji sungguhan? Bab 10 bagian 3: saat outcome update, catatan C2 menyebut perubahan
+yang benar di 100% kasus; sebelum ada baris outcome, baris refleksi LLM saja hanya menyebutnya di 10%.
+
 Berikutnya: [06. Loop agen dan API suite](06-agen-dan-suite.md).

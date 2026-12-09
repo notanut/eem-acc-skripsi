@@ -164,4 +164,6 @@ flowchart LR
 3. Kenapa waktu LLM *dimodelkan*, bukan diukur?
 4. Kenapa stream dev dan uji mengambil drift dari pool yang terpisah?
 
+Hasil uji RQ1 dan RQ3: [bab 10](10-hasil.md).
+
 Berikutnya: [07. Menjalankan LLM secara reprodusibel di T4](07-llm-di-t4.md).

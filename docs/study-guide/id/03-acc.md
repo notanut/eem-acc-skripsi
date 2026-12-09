@@ -46,7 +46,7 @@ def next_window(self, w, f, dl):
     c = self.cfg
     if c.use_throttle_branch and f > 0:                              # 1. overload
         if not c.multiplicative_decrease:
-            return w                                                 #    (ablasi additive-only)
+            return w                                                 #    (ablasi "no decrease")
         return max(c.w_min, math.floor(w * (1.0 - c.beta * f) + _FLOOR_EPS))
     if c.use_latency_branch and dl is None:                          # 2. tidak ada sampel latensi: tahan
         return w
@@ -63,7 +63,8 @@ Hal yang perlu diperhatikan:
 - **`_FLOOR_EPS = 1e-9`**: `12 * (1 - 0.5 * 25/30)` secara matematis 7, tapi dihitung sebagai `6.999999999999999`;
   tanpa epsilon, `floor` akan memberi 6.
 - **Flag membuat baseline dan ablasi cukup dengan satu kelas**: `use_throttle_branch=False` (ablasi tanpa 429),
-  `use_latency_branch=False` (ablasi tanpa latensi), `multiplicative_decrease=False` (additive-only),
+  `use_latency_branch=False` (ablasi tanpa latensi), `multiplicative_decrease=False` (ablasi "no decrease": kedua cabang penurunan menahan W, jadi window hanya naik
+  atau tetap; sampai 2026-12-09 namanya "additive only" dan `rq2_report.py` masih memakai label itu),
   `frozen=True` (window tetap W = w0).
 - **Tidak ada nilai default hiperparameter**: `ACCConfig` memaksa kamu memberikan alpha, beta, epsilon, n_c, w0,
   w_min, w_max, dan l_target, karena semuanya keputusan eksperimen.

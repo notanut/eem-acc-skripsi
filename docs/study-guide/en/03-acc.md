@@ -45,7 +45,7 @@ def next_window(self, w, f, dl):
     c = self.cfg
     if c.use_throttle_branch and f > 0:                              # 1. overload
         if not c.multiplicative_decrease:
-            return w                                                 #    (additive-only ablation)
+            return w                                                 #    ("no decrease" ablation)
         return max(c.w_min, math.floor(w * (1.0 - c.beta * f) + _FLOOR_EPS))
     if c.use_latency_branch and dl is None:                          # 2. no latency sample: hold
         return w
@@ -62,7 +62,8 @@ Things worth noticing:
 - **`_FLOOR_EPS = 1e-9`**: `12 * (1 - 0.5 * 25/30)` is mathematically 7 but evaluates to `6.999999999999999`;
   without the epsilon `floor` would give 6.
 - **Flags implement the baselines and ablations with one class**: `use_throttle_branch=False` (no-429 ablation),
-  `use_latency_branch=False` (no-latency ablation), `multiplicative_decrease=False` (additive-only),
+  `use_latency_branch=False` (no-latency ablation), `multiplicative_decrease=False` (the "no decrease" ablation: both decrease branches hold W, so the window only
+  grows or holds; it was called "additive only" until 2026-12-09 and `rq2_report.py` still uses that label),
   `frozen=True` (fixed window W = w0).
 - **No default hyperparameters**: `ACCConfig` forces you to pass alpha, beta, epsilon, n_c, w0, w_min, w_max and
   l_target, because they are experimental decisions.

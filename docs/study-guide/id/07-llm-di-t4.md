@@ -51,7 +51,7 @@ model/backend/embedder).
 
 Di awal setiap sesi, 8 prompt referensi (prompt nyata dari dev stream 1000, `configs/canary_prompts.json`) dibuat ulang
 dan dibandingkan dengan output yang tersimpan; yang paling panjang dijalankan dua kali.
-- Output sama -> sesi berada di **epoch platform** yang sudah dikenal (sejauh ini: epoch 0 di semua sesi).
+- Output sama -> sesi berada di **epoch platform** yang sudah dikenal (seluruh kampanye S3.5 tetap di epoch 0: 19 dari 19 canary lolos).
 - Berbeda -> epoch baru didaftarkan; unit tidak pernah mencampur epoch; hasil dilaporkan per epoch (D56).
 - Berbeda *di dalam* satu sesi -> sesi berhenti (D131).
 - `fingerprint` = sha256 dari output referensi (mengenali platform walaupun `epochs.json` hilang).
@@ -71,7 +71,8 @@ Skripsi/stage3/
 - **Kebijakan kegagalan**: exception umum di-retry dengan resume; dua unit berturut-turut gagal dengan error yang sama
   menghentikan run (D130); satu unit paling banyak 4 percobaan.
 - **Ledger** (`ledger.py`): GPU-jam = waktu dinding runtime (Colab menghitung waktu setup dan idle juga), per boot VM,
-  sehingga restart kernel tidak dihitung dua kali. Anggaran: **60 GPU-jam** untuk run Stage 3 (D52).
+  sehingga restart kernel tidak dihitung dua kali. Anggaran: **60 GPU-jam** untuk run Stage 3 (D52), dihitung sejak benchmark S3.3b; di akhir S3.5
+  terpakai 54,90 (S3.4 11,41, S3.5 sekitar 43,5).
 - **Scrub audit** (`audit.py`): setiap catatan, refleksi, k_t, dan teks mentah yang tersimpan dicari apakah memuat
   entitas tugas unit itu: pengecekan kebocoran pada teks LLM sungguhan.
 - `fsio.py`: penulisan atomik, append yang di-fsync, pembacaan JSONL yang toleran terhadap baris terpotong (Drive FUSE
@@ -99,6 +100,11 @@ kembali sebagai bundle yang diunduh lalu diunggah ke chat (tidak ada token GitHu
 - S3.3b sesi 2 (`docs/evidence/s33b_session2_2026-11-25.json`): kill paksa di tengah unit -> run yang terputus sama
   dengan referensi (131/131 panggilan LLM, embedding, payload, retrieval); kill tepat setelah hasil ditulis -> dihitung
   selesai, identik; audit 0 temuan; 0 format error; 3,10 detik per panggilan fresh.
+- Fase uji S3.5 (`docs/evidence/s35_results_2026-12-09/`): 101 unit T + 70 unit S selesai, 0 gagal, 19/19 canary,
+  0 temuan audit, ledger Stage 3 di 54,90 dari 60 GPU-jam, dijalankan dalam beberapa sesi di dua akun Colab. `primary.json` dihitung ulang dari
+  ekspor pada commit freeze dengan hash yang identik. Satu gangguan yang diketahui dan tidak diperbaiki: sel terakhir
+  notebook 06 melepas runtime 20 detik setelah bundle diunduh, sehingga unduhan zip T/S yang besar terpotong; file itu
+  diambil dari Drive sebagai gantinya.
 
 ## 8. Cek pemahaman
 

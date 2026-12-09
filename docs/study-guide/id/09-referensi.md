@@ -119,6 +119,18 @@ bahasa.
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |
 | `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | prompt canary, pin library |
 
+### Teks paper dan bukti (bukan kode)
+
+| Path | Isinya |
+|------|--------|
+| `docs/section3_revised.md` (+ `.docx`) | Section III Methodology, r8 (sesuai dengan kode Stage 3 yang dibekukan) |
+| `docs/section4_eem_details.md` | rincian EEM yang dipindahkan dari Section III (aturan outcome update) |
+| `docs/chapter4_rq2.md` | Bab IV, bagian RQ2, draf r3 |
+| `docs/evidence/rq2_v2_analysis_2026-12-08/` | tabel, gambar, dan fakta tambahan RQ2 (dihitung ulang 2026-12-08) |
+| `docs/evidence/s35_results_2026-12-09/` | RQ1/RQ3: `primary.json`, `full_T.json`, `full_S.json`, bundle akhir, skrip reproduksi |
+| `docs/bimbingan/cheatsheet-bimbingan.md` | contekan untuk bimbingan dengan dosen pembimbing |
+| `docs/reference_check.md`, `docs/section12_wording_patch.md` | pengecekan referensi dan patch kalimat Section I/II |
+
 ## 2. Cara menjalankan
 
 ```bash
@@ -150,6 +162,9 @@ Colab: buka notebook dari GitHub dengan link yang dipin ke commit, jalankan sel 
    (Jawaban: NI1 meneruskan seluruh 1/4-nya ke S1, jadi 0,025/4 = 0,00625; bobot NI3 pergi ke S3.)
 9. **Baca sebuah keputusan.** Pilih D47 di `HANDOFF.md` dan jelaskan ke teman kenapa itu soal validitas, bukan
    kecepatan.
+10. **Baca hasil sungguhan.** Buka `docs/evidence/s35_results_2026-12-09/primary.json`, cari `rq1.graph.steps`, dan
+    jelaskan kenapa hanya satu langkah yang tercantum. (Jawaban: hanya p NI3 yang di bawah levelnya; setelah bobotnya
+    pindah ke S3, tidak ada p lain yang di bawah level barunya, jadi prosedur berhenti.)
 
 ## 4. Glosarium
 
@@ -176,13 +191,14 @@ Colab: buka notebook dari GitHub dengan link yang dipin ke commit, jalankan sel 
 | NI | non-inferiority (tidak lebih buruk lebih dari satu tugas per stream) |
 | TOST | two one-sided tests (kesetaraan) |
 | blinding | menyembunyikan hasil per kondisi selama fase uji berjalan |
+| p yang disesuaikan graf | alpha terkecil di mana prosedur grafis akan menolak sebuah hipotesis; bandingkan dengan 0,025 |
 
 ## 5. FAQ
 
-**Apakah EEM sudah terbukti berhasil?** Belum. Hasil uji RQ1/RQ3 belum ada (2026-12-01). Di data dev, keenam
-konfigurasi EEM berada dalam satu tugas per stream satu sama lain, dan di pilot (parameter EEM default, stream dev) C2
-menyelesaikan 28/100 tugas vs C0 38/100 (`HANDOFF.md`, 2026-11-28). Itu data dev dan dicatat terbuka. Fase uji yang akan
-memutuskan, dan hasilnya akan dilaporkan apa pun itu.
+**Apakah EEM berhasil?** Sebagian. Di uji yang dipra-registrasi (bab 10), EEM non-inferior terhadap reflection RAG (C1)
+tetapi tidak terbukti non-inferior terhadap agen tanpa memori (C0: 60 vs C2: 48 dari 280 tugas), dan tidak ada yang
+ditolak di RQ3. Baris outcome deterministiknya akurat (100% setelah update). Pilot dev sudah menunjukkan arah yang sama
+(C2 28/100 vs C0 38/100), dan hasilnya dilaporkan apa adanya.
 
 **Kenapa prosesnya banyak sekali (review, keputusan, freeze)?** Karena aturan pemilik skripsi mewajibkannya (HANDOFF
 bagian 2) dan karena eksperimen LLM punya banyak derajat kebebasan tersembunyi. Proses inilah yang membuat angkanya
@@ -205,4 +221,4 @@ baru), D52 (anggaran 60 GPU-jam), D59 (margin NI), D63/D64 (selang-seling, blind
 (query retrieval), D112/D113 (anggaran catatan, merge mempertahankan item), D123 (trigger per penulis), D192 (tidak ada
 keputusan yang bergantung hasil setelah unblinding).
 
-Kembali ke [indeks](../README.md).
+Berikutnya: [10. Hasil](10-hasil.md). Kembali ke [indeks](../README.md).

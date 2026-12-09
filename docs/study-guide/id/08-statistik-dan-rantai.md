@@ -98,7 +98,7 @@ Mesin yang perlu diketahui: log rantai yang hanya-tulis-sekali dengan fingerprin
 untuk menjawab jeda; re-pin ke commit tertentu dan **adopsi lewat replay** (unit yang sudah selesai hanya dipertahankan
 kalau replay-nya identik di bawah kode baru); jeda `Z` setiap kali kode perilaku yang dibekukan berubah.
 
-## 6. S3.5: freeze, blinding, dan rantai uji (sedang berjalan)
+## 6. S3.5: freeze, blinding, dan rantai uji (selesai 2026-12-09)
 
 1. **Part 1 - analisis ditulis dan dibekukan lebih dulu.** Semua kode di atas sudah dites unit, di-dry-run pada unit
    sintetis dan pada payload dev S3.4 yang nyata, di-commit, lalu dipublikasikan sebagai GitHub release
@@ -134,6 +134,13 @@ kalau replay-nya identik di bawah kode baru); jeda `Z` setiap kali kode perilaku
 Kenapa seketat ini? Proyek ini punya banyak pilihan yang bisa dituning (wording, batas token, k, ambang, urutan
 pemotongan...). Melihat hasil uji sekali saja sudah bisa membuatnya bocor ke keputusan-keputusan itu. Freeze + blinding
 membuat p-value RQ1/RQ3 jujur.
+
+**Bagaimana akhirnya.** T menyelesaikan 8/8 blok dan AP tercatat; S berjalan sampai akhir (70/70 unit, tanpa
+pemotongan anggaran); 0 unit gagal. Kode T di-re-pin sekali selama T, saat masih blind, untuk menambahkan kode S (D212,
+commit 65ba21e; paket analisis tidak berubah sejak freeze). `primary.json` lalu dihitung ulang di luar Colab dari ekspor
+T pada commit freeze dengan hash yang identik. Di graf RQ1 hanya NI3 yang ditolak (p = 0,0044 di bawah 0,00625; bobotnya
+lalu pindah ke S3, yang tetap tidak ditolak); graf RQ3 tidak menolak apa pun. Angka dan cara membacanya ada di
+[bab 10](10-hasil.md).
 
 ## 7. Cek pemahaman
 

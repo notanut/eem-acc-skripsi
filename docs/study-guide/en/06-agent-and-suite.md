@@ -164,4 +164,6 @@ flowchart LR
 3. Why is the LLM time *modelled* instead of measured?
 4. Why do dev and test streams draw drift from disjoint pools?
 
+RQ1 and RQ3 test results: [chapter 10](10-results.md).
+
 Next: [07. Running the LLM reproducibly on a T4](07-llm-on-t4.md).

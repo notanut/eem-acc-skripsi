@@ -55,7 +55,7 @@ Umum: latensi dasar 0,2 detik, degradation 1,5, latensi error 0,02 detik, Retry-
 | ACC | grid alpha, beta di {.25, .5, .75}, epsilon di {.05, .1, .2}, n_c di {8, 16, 32}, kappa di {.8, .9, 1.0} = **243 konfigurasi**; W0 = 8, W_min = 1, W_max = 128 |
 | Window tetap | W di {1, 2, 4, 8, 12, 16, 20, 24, 32, 48, 64, 96} saat dev; 4, 16, 64 selalu dilaporkan |
 | Token bucket (pacer klien) | 15 laju dari 10 sampai 130 /detik, burst 1 |
-| Ablasi | tanpa cabang 429, tanpa cabang latensi, additive-only |
+| Ablasi | tanpa cabang 429, tanpa cabang latensi, no decrease (di kode berlabel "additive only") |
 
 ## 5. Metrik (`metrics.py`)
 
@@ -99,11 +99,15 @@ Terpilih: **alpha 0.25, beta 0.25, epsilon 0.05, kappa 0.8, n_c 32**.
   - laju overload RATE-steady vs W = 20: **+0,073, ACC lebih tinggi. Ini bertentangan dengan ekspektasi yang
     dipra-registrasi** dan dilaporkan apa adanya.
 - Ablasi (sel terbebani yang feasible dari 8): tanpa cabang 429 = 7, konfigurasi kappa = 1 terbaik = 5, konfigurasi
-  beku dengan kappa = 1 = 3, tanpa cabang latensi = 1, additive-only = 0. Cabang latensi dan penurunan multiplikatif itu
-  esensial.
+  beku dengan kappa = 1 = 3, tanpa cabang latensi = 1, no decrease = 0. Cabang latensi dan *adanya* penurunan itu esensial
+  (varian "no decrease" tidak bisa menunjukkan bahwa penurunannya harus multiplikatif; Bab IV r3 membatasi klaimnya ke situ).
 - Temuan untuk Bab IV: window inflation (kalau permintaan tidak memenuhi W, ACC terus menaikkannya sampai 128, sehingga
   setelah kapasitas turun ia butuh beberapa interval untuk menyusut: lonjakan p95 sekitar 0,76 detik); pemulihan
   setelah CAP-drop lebih lambat daripada window tetap (median 9-10 detik vs sekitar 5 detik) karena kenaikannya aditif.
+- **Biaya sisi klien** (SLO dinilai dari latensi server, yang tidak mencakup antrean gateway): rata-rata antrean ACC
+  berada dalam 6% dari antrean window oracle di CAP-steady dan CAP-burst, tetapi p95 end-to-end-nya 10-22% lebih tinggi
+  di skenario yang dibatasi kapasitas dan 76% lebih tinggi di RATE-steady (setiap 429 menunggu Retry-After-nya). Tulisan
+  lengkapnya: `docs/chapter4_rq2.md` (draf Bab IV RQ2 r3); bukti di `docs/evidence/rq2_v2_analysis_2026-12-08/`.
 
 **Pelajaran untuk sidang:** ACC tidak "selalu terbaik". ACC adalah satu-satunya metode yang tetap feasible di *semua*
 rezim tanpa tahu rezimnya lebih dulu; window tetap yang dituning untuk satu rezim bisa mengalahkannya di rezim itu tapi

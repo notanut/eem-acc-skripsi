@@ -171,4 +171,7 @@ C2 - C1 measures EEM's structure **and** outcome update together; C2-OU separate
 3. Why does `merge` keep the old items instead of deleting them?
 4. With k = 5 and k_s = 3, how many notes can come from links at most? (2, then fill from the ranking.)
 
+How did the notes do in the real test? Chapter 10 section 3: at an outcome update C2's notes named the true change
+in 100% of cases; before any outcome line existed, the LLM's reflection line alone named it in 10%.
+
 Next: [06. Agent loop and API suite](06-agent-and-suite.md).

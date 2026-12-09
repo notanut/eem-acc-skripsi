@@ -27,11 +27,11 @@ Kombinasinya diukur dengan eksperimen faktorial (RQ3).
 
 ## 2. Empat pertanyaan penelitian
 
-| RQ | Pertanyaan | Cara menjawab | Status (2026-12-01) |
+| RQ | Pertanyaan | Cara menjawab | Status (2026-12-09) |
 |----|------------|---------------|---------------------|
-| RQ1 | Apakah EEM membantu pulih dari error kontrak API sepanjang rangkaian tugas? | Satu agen LLM, stream 20 tugas dengan drift, kondisi C0 (tanpa memori), C1 (reflection RAG), C2 (EEM), ... | Pilot dan seleksi selesai (S3.4); **fase uji sedang berjalan** (S3.5; belum ada hasil) |
+| RQ1 | Apakah EEM membantu pulih dari error kontrak API sepanjang rangkaian tugas? | Satu agen LLM, stream 20 tugas dengan drift, kondisi C0 (tanpa memori), C1 (reflection RAG), C2 (EEM), ... | **Selesai** (fase uji S3.5, 2026-12-09): EEM non-inferior terhadap reflection RAG (C1), **tidak** terbukti non-inferior terhadap tanpa memori (C0); bab 10 |
 | RQ2 | Apakah ACC melindungi API saat konkurensi tinggi? | Server simulasi + agen terskrip (bukan LLM), banyak seed | **Selesai**: hasil di `HANDOFF.md` bagian 8 |
-| RQ3 | Bagaimana EEM dan ACC bekerja bersama saat drift dan overload terjadi bersamaan? | 4 agen LLM + 32 agen latar terskrip pada server yang terbebani, {C0, C2} x {tanpa window, ACC} | Wiring sudah dicek; fase uji menunggu |
+| RQ3 | Bagaimana EEM dan ACC bekerja bersama saat drift dan overload terjadi bersamaan? | 4 agen LLM + 32 agen latar terskrip pada server yang terbebani, {C0, C2} x {tanpa window, ACC} | **Selesai**: tidak ada hipotesis yang ditolak; ACC menghilangkan overload untuk setiap agen (deskriptif); bab 10 |
 | RQ4 | Seberapa sensitif hasil terhadap hiperparameter? | ACC: grid dev RQ2 (243 konfigurasi). EEM: sweep seleksi S3.4 | ACC selesai, seleksi EEM selesai |
 
 ## 3. Seluruh sistem dalam satu gambar
@@ -85,7 +85,7 @@ Pemilik skripsi meminta "semurah mungkin". Maka:
 
 Setiap tahap memakai disiplin yang sama (`HANDOFF.md` bagian 2): **spec -> kode + test -> jalankan test -> review
 independen -> prompt second opinion untuk LLM lain -> commit -> update HANDOFF**. Itu sebabnya folder `reviews/`
-berisi ~75 file dan `HANDOFF.md` memuat lebih dari 200 keputusan bernomor (D1-D219). Kamu tidak perlu membaca
+berisi ~85 file dan `HANDOFF.md` memuat lebih dari 200 keputusan bernomor (D1-D231). Kamu tidak perlu membaca
 semuanya: bab 09 menunjukkan mana yang penting.
 
 ## 6. Tiga ide yang perlu diingat
@@ -97,4 +97,4 @@ semuanya: bab 09 menunjukkan mana yang penting.
 3. **Putuskan sebelum melihat.** Hiperparameter dipilih pada seed dev dan dibekukan sebelum seed uji dijalankan; kode
    analisis dibekukan dan dipublikasikan (GitHub release `s35-freeze`) sebelum fase uji; fase uji di-blind.
 
-Berikutnya: [02. Fondasi](02-fondasi.md).
+Berikutnya: [02. Fondasi](02-fondasi.md). Buru-buru? Hasilnya ada di [bab 10](10-hasil.md).

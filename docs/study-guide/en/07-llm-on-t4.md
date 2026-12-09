@@ -49,7 +49,7 @@ uses is appended to `cache/<unit_id>.jsonl` (checksummed records, a header with 
 
 At the start of every session, 8 reference prompts (real prompts from dev stream 1000, `configs/canary_prompts.json`)
 are regenerated and compared with stored outputs; the longest ones run twice.
-- Same outputs -> the session is on a known **platform epoch** (so far: epoch 0 everywhere).
+- Same outputs -> the session is on a known **platform epoch** (the whole S3.5 campaign stayed in epoch 0: 19 of 19 canaries passed).
 - Different -> a new epoch is registered; units never mix epochs; results are reported per epoch (D56).
 - Different *within* a session -> the session halts (D131).
 - `fingerprint` = sha256 of the reference outputs (recognises a platform even if `epochs.json` was lost).
@@ -69,7 +69,8 @@ Skripsi/stage3/
 - **Failure policy**: generic exceptions are retried by resuming; two units in a row failing with the same error halt
   the run (D130); a unit gets at most 4 attempts.
 - **Ledger** (`ledger.py`): GPU-hours = runtime wall clock (Colab charges setup and idle time too), per VM boot, so
-  kernel restarts are not double counted. Budget: **60 GPU-hours** for the Stage 3 runs (D52).
+  kernel restarts are not double counted. Budget: **60 GPU-hours** for the Stage 3 runs (D52), counted since the S3.3b benchmark; by the end of S3.5,
+  54.90 were used (S3.4 11.41, S3.5 about 43.5).
 - **Scrub audit** (`audit.py`): every stored note, reflection, k_t and raw text is searched for the unit's task
   entities: a leak check on real LLM text.
 - `fsio.py`: atomic writes, fsynced appends, torn-line-tolerant JSONL reading (Drive FUSE is not a real disk).
@@ -96,6 +97,11 @@ bundle uploaded to the chat (no GitHub token in Colab, D135).
 - S3.3b session 2 (`docs/evidence/s33b_session2_2026-11-25.json`): forced kill mid-unit -> interrupted run equal to
   the reference (131/131 LLM calls, embeddings, payload, retrieval); kill right after a result write -> counted done,
   identical; audit 0 hits; 0 format errors; 3.10 s per fresh call.
+- S3.5 test phase (`docs/evidence/s35_results_2026-12-09/`): 101 T + 70 S units done, 0 failed, 19/19 canaries,
+  0 audit hits, Stage 3 ledger at 54.90 of 60 GPU-hours, run over several sessions on two Colab accounts. `primary.json` was recomputed from
+  the export at the freeze commit with an identical hash. One known glitch, not fixed: notebook 06's last cell
+  releases the runtime 20 s after the bundle download, which cut off the large T/S zip downloads; they were fetched
+  from Drive instead.
 
 ## 8. Self-check
 
