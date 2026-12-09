@@ -1,0 +1,37 @@
+light cells: tag, goodput, SLO violation, overload rate (means over seeds)
+RATE-steady M8 [('acc_a0.25_b0.25_e0.05_n32_k0.8', 26.0, 0.0004, 0.0), ('fixed_w4', 19.3, 0.0006, 0.0), ('fixed_w12', 26.0, 0.0004, 0.0), ('fixed_w20', 26.0, 0.0004, 0.0), ('fixed_w24', 26.0, 0.0004, 0.0), ('fixed_w64', 26.0, 0.0004, 0.0)]
+RATE-steady M32 [('acc_a0.25_b0.25_e0.05_n32_k0.8', 97.6, 0.0006, 0.0245), ('fixed_w4', 19.3, 0.0006, 0.0), ('fixed_w12', 57.9, 0.0006, 0.0), ('fixed_w20', 95.3, 0.0006, 0.0), ('fixed_w24', 99.6, 0.0006, 0.0229), ('fixed_w64', 99.6, 0.0006, 0.0257)]
+CAP-drop M8 [('acc_a0.25_b0.25_e0.05_n32_k0.8', 26.0, 0.0004, 0.0), ('fixed_w4', 19.3, 0.0006, 0.0), ('fixed_w12', 26.0, 0.0004, 0.0), ('fixed_w20', 26.0, 0.0004, 0.0), ('fixed_w24', 26.0, 0.0004, 0.0), ('fixed_w64', 26.0, 0.0004, 0.0)]
+CAP-burst M8 [('acc_a0.25_b0.25_e0.05_n32_k0.8', 38.8, 0.0092, 0.0), ('fixed_w4', 19.4, 0.0002, 0.0), ('fixed_w12', 33.7, 0.0004, 0.0), ('fixed_w20', 37.9, 0.0004, 0.0), ('fixed_w24', 39.1, 0.0004, 0.0), ('fixed_w64', 38.5, 0.0421, 0.0166)]
+frozen ACC per cell: max server in-flight, max window, mean window, min window
+('CAP-burst', 'M32') 48 128 76.1 8
+('CAP-burst', 'M8') 47 115 42.6 8
+('CAP-burst', 'M96') 33 33 27.3 8
+('CAP-drop', 'M32') 31 128 57.7 6
+('CAP-drop', 'M8') 8 106 56.1 8
+('CAP-drop', 'M96') 33 33 23.7 6
+('CAP-steady', 'M32') 8 8 4.7 3
+('CAP-steady', 'M8') 8 8 4.7 3
+('CAP-steady', 'M96') 8 8 4.7 3
+('RATE-steady', 'M32') 31 96 47.6 8
+('RATE-steady', 'M8') 8 106 56.1 8
+('RATE-steady', 'M96') 26 26 20.8 8
+fixed W=20, RATE-steady M96 goodput 96.6
+ACC (frozen) mean J_05 over loaded cells 0.991 | per cell [['CAP-burst', 32, 0.994, 101.119], ['CAP-burst', 96, 1.0, 105.973], ['CAP-drop', 32, 0.986, 76.012], ['CAP-drop', 96, 0.996, 79.532], ['CAP-steady', 8, 0.998, 17.922], ['CAP-steady', 32, 0.997, 17.993], ['CAP-steady', 96, 0.997, 18.001], ['RATE-steady', 96, 0.964, 97.388]]
+Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady; reported) mean J_05 over loaded cells 0.973 | per cell [['CAP-burst', 32, 0.922, 19.312], ['CAP-burst', 96, 0.864, 19.352], ['CAP-drop', 32, 1.0, 19.312], ['CAP-drop', 96, 1.0, 19.309], ['CAP-steady', 8, 1.0, 19.259], ['CAP-steady', 32, 1.0, 19.312], ['CAP-steady', 96, 1.0, 19.309], ['RATE-steady', 96, 1.0, 19.309]]
+light cells against every fixed window run on the test seeds (goodput, SLO): best fixed and ACC
+RATE-steady M8 best fixed fixed_w48 26.01 ACC 26.01 ratio 1.0 ACC SLO 0.0004
+RATE-steady M32 best fixed fixed_w24 99.59 ACC 97.61 ratio 0.9801 ACC SLO 0.0006
+CAP-drop M8 best fixed fixed_w96 26.01 ACC 26.01 ratio 1.0 ACC SLO 0.0004
+CAP-burst M8 best fixed fixed_w24 39.13 ACC 38.77 ratio 0.9908 ACC SLO 0.0092
+dev: kappa = 0.9 ACC configurations, failing loaded cells (limits 5% SLO, 99% success, 10% overload)
+kappa 0.9 configs 81 feasible 0 | failing cells by scenario: {'CAP-steady': 240, 'CAP-burst': 15, 'CAP-drop': 15}
+dev fixed_w12 failing loaded cells: [('CAP-steady', 'M32'), ('CAP-steady', 'M8'), ('CAP-steady', 'M96')]
+dev tb_r33 failing loaded cells: [('CAP-steady', 'M32'), ('CAP-steady', 'M8'), ('CAP-steady', 'M96')]
+Fig. 1 (seed 100, M = 32) re-simulated: ACC window and p95 per 2-s bin around each event
+CAP-drop t [37.0, 39.0, 41.0, 43.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0]
+CAP-drop window [113.9, 119.9, 81.9, 34.5, 19.7, 13.0, 8.7, 9.5, 9.4, 9.0, 8.8, 9.7]
+CAP-drop p95 [0.305, 0.309, 0.761, 0.654, 0.685, 0.598, 0.311, 0.38, 0.377, 0.366, 0.344, 0.406]
+CAP-burst t [37.0, 39.0, 41.0, 43.0, 45.0, 47.0, 49.0, 51.0, 53.0, 55.0, 57.0, 59.0]
+CAP-burst window [113.9, 119.9, 84.6, 20.8, 26.5, 28.3, 28.6, 28.0, 30.1, 27.0, 28.6, 28.1]
+CAP-burst p95 [0.305, 0.309, 0.712, 0.316, 0.363, 0.377, 0.377, 0.355, 0.403, 0.337, 0.399, 0.375]

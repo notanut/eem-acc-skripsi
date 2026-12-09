@@ -25,3 +25,11 @@ Please check independently:
    v1 redesign disclosure, the tuning-budget asymmetry, kappa at the grid edge).
 
 Please give findings with severity (High/Medium/Low), location (quote), evidence and a suggested fix.
+
+## r3 (2026-12-09)
+
+r3 applies your second opinion on r2 (review record at the end of `docs/chapter4_rq2.md`). Values you could not
+check are now printed by `docs/evidence/rq2_v2_analysis_2026-12-08/extra_facts.py` (output in
+`extra_facts_output.txt`). If you review again, please check only: the renamed "No decrease" ablation (B6, Table IV),
+the disclosures added to Section A (post-dev decisions, origin of the expectations), the rewritten client-side cost
+paragraph (B3), the event-window paragraph (B5), and the extended limitations (B8).

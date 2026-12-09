@@ -70,6 +70,9 @@ Retry-After 0.5 s on 429, error latency 0.02 s. Beyond capacity, throughput FALL
   choice is decided between 14 and 18/s, hence the fine steps there), burst 1, window unconstrained.
 - Tuned 429/503-only AIMD baseline: NOT INCLUDED (the 429/503-only variant remains a test ablation).
 - **Ablations (test):** ACC without the 429/503 branch, without the latency branch, additive-only (frozen ACC values).
+  _Erratum 2026-12-09 (label only, no change to what was run): the "additive-only" arm never decreases the window
+  (`multiplicative_decrease=False` returns `w` in both decrease branches of `controller.py`); Chapter IV reports it as
+  "No decrease (window only grows or holds)"._
 
 ## 5. Loaded cells (fixed BEFORE any run; fixes review C1, M3)
 A cell is loaded if its offered demand exceeds the server limit by at least 20% at some time, computed from the
