@@ -50,6 +50,7 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | 2026-12-09 | RQ4 section, Abstract/Conclusion, appendices, full paper draft (`tools/build_paper_draft.py`) | 09 reference map (EN + ID): new tool row / peta referensi 09: baris alat baru |
 | 2026-12-09 | Chapter IV reordered (RQ1 first; one part file per section) | 04, 09, 10 (EN + ID): paths to the new part files / path ke file bagian yang baru |
 | 2026-12-09 | 6-page IEEE version (`tools/build_ieee_paper.py`, `docs/paper_ieee/`) | 09 reference map (EN + ID): new tool row / peta referensi 09: baris alat baru |
+| 2026-12-09 | Full draft in IEEE format (`tools/build_ieee_full.py`, `docs/paper_ieee_full/`) | 09 reference map (EN + ID): new tool row / peta referensi 09: baris alat baru |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 results are the frozen analysis of the finished test phase

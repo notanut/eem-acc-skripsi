@@ -33,7 +33,7 @@ def entries() -> dict[int, str]:
 def cited_keys(tex: str) -> list[str]:
     tex = re.sub(r"(?<!\\)%.*", "", tex)
     keys: list[str] = []
-    for group in re.findall(r"\\cite\{([^}]*)\}", tex):
+    for group in re.findall(r"\\cite(?:\[[^\]]*\])?\{([^}]*)\}", tex):
         for k in group.split(","):
             k = k.strip()
             if k not in keys:

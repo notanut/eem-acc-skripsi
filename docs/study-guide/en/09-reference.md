@@ -110,6 +110,7 @@ that this section lists every module, notebook, tool and experiment script by it
 | `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py` | notebook generators |
 | `tools/build_section3_docx.py` | Section III .docx from markdown |
 | `tools/build_chapter4.py` | assembles `docs/chapter4.md` (paper text) from the RQ2, RQ1/RQ3 and RQ4 part drafts |
+| `tools/build_ieee_full.py` | typesets the full draft in IEEE format (`docs/paper_ieee_full/`) with `tools/ieee_full_filter.lua` (pandoc): no content cut |
 | `tools/build_ieee_paper.py` | builds the 6-page IEEE version (`docs/paper_ieee/`): references in order of first citation, then `pdflatex`, page check |
 | `tools/build_paper_draft.py` | assembles the full paper draft `docs/paper_draft.md`: proposal Sections I-II with the pending patches applied and marked, Sections III-V, references, appendices |
 | `tools/fetch_test_models.py` | tiny GGUF fixtures for CPU tests |
