@@ -1,0 +1,446 @@
+{
+ "log": [
+  {
+   "n": 0,
+   "step": "P",
+   "freeze_sha256": "11dd8f22ee82d88421bec11ef04b2dbf4332b3fd1ec32596d97393501c4823c6",
+   "blocks": 8,
+   "tiers": 11
+  },
+  {
+   "n": 1,
+   "step": "T",
+   "block": 1,
+   "phase": "s35-T-b01",
+   "last": false,
+   "units": 14,
+   "accepted_failed": 0
+  },
+  {
+   "n": 2,
+   "step": "T",
+   "block": 2,
+   "phase": "s35-T-b02",
+   "last": false,
+   "units": 14,
+   "accepted_failed": 0
+  },
+  {
+   "n": 3,
+   "step": "T",
+   "block": 3,
+   "phase": "s35-T-b03",
+   "last": false,
+   "units": 13,
+   "accepted_failed": 0
+  },
+  {
+   "n": 4,
+   "step": "T",
+   "block": 4,
+   "phase": "s35-T-b04",
+   "last": false,
+   "units": 12,
+   "accepted_failed": 0
+  },
+  {
+   "n": 5,
+   "step": "T",
+   "block": 5,
+   "phase": "s35-T-b05",
+   "last": false,
+   "units": 12,
+   "accepted_failed": 0
+  },
+  {
+   "n": 6,
+   "step": "Z",
+   "before": "T",
+   "fix": true,
+   "commit": "65ba21e6e521038674d5103600954822688e6c50",
+   "mechanics_changed": [],
+   "snapshot": "65ba21e6e521038674d5103600954822688e6c50",
+   "pause": "at 65ba21e the frozen material differs (code: notebooks/06_s35.ipynb:cell0, notebooks/06_s35.ipynb:cell1, notebooks/06_s35.ipynb:cell5, notebooks/06_s35.ipynb:cell6, notebooks/06_s35.ipynb:cell7, notebooks/06_s35.ipynb:cell9, stage3/s35.py:<module>, stage3/s35.py:TestChain, stage3/s35.py:TestChain.__init__, stage3/s35.py:TestChain._accepted_state, stage3/s35.py:TestChain._adopt_after_ap, stage3/s35.py:TestChain._ap_done ...): USER_DECISION 'accept' records it as a freeze addendum (a stated deviation), or another fix and re-pin",
+   "changed": {
+    "changed_code": [
+     "notebooks/06_s35.ipynb:cell0",
+     "notebooks/06_s35.ipynb:cell1",
+     "notebooks/06_s35.ipynb:cell5",
+     "notebooks/06_s35.ipynb:cell6",
+     "notebooks/06_s35.ipynb:cell7",
+     "notebooks/06_s35.ipynb:cell9",
+     "stage3/s35.py:<module>",
+     "stage3/s35.py:TestChain",
+     "stage3/s35.py:TestChain.__init__",
+     "stage3/s35.py:TestChain._accepted_state",
+     "stage3/s35.py:TestChain._adopt_after_ap",
+     "stage3/s35.py:TestChain._ap_done",
+     "stage3/s35.py:TestChain._check_freeze_after_repin",
+     "stage3/s35.py:TestChain._d201_tier",
+     "stage3/s35.py:TestChain._do_G",
+     "stage3/s35.py:TestChain._do_S",
+     "stage3/s35.py:TestChain._fails",
+     "stage3/s35.py:TestChain._gate",
+     "stage3/s35.py:TestChain._halt_entries",
+     "stage3/s35.py:TestChain._halt_run",
+     "stage3/s35.py:TestChain._marked",
+     "stage3/s35.py:TestChain._note_s_session",
+     "stage3/s35.py:TestChain._open_stall",
+     "stage3/s35.py:TestChain._pending_refusals",
+     "stage3/s35.py:TestChain._progress_after_error",
+     "stage3/s35.py:TestChain._progressed",
+     "stage3/s35.py:TestChain._record_sf",
+     "stage3/s35.py:TestChain._repin_for",
+     "stage3/s35.py:TestChain._repin_rules",
+     "stage3/s35.py:TestChain._resets",
+     "stage3/s35.py:TestChain._resolved",
+     "stage3/s35.py:TestChain._rp_since",
+     "stage3/s35.py:TestChain._s_due",
+     "stage3/s35.py:TestChain._s_end_reason",
+     "stage3/s35.py:TestChain._s_ended",
+     "stage3/s35.py:TestChain._s_entries",
+     "stage3/s35.py:TestChain._s_once",
+     "stage3/s35.py:TestChain._s_progress",
+     "stage3/s35.py:TestChain._s_signatures",
+     "stage3/s35.py:TestChain._s_units",
+     "stage3/s35.py:TestChain._settle",
+     "stage3/s35.py:TestChain._settle_if_pending",
+     "stage3/s35.py:TestChain._settle_pending",
+     "stage3/s35.py:TestChain._settled",
+     "stage3/s35.py:TestChain._sig",
+     "stage3/s35.py:TestChain._statuses_of",
+     "stage3/s35.py:TestChain._tier_statuses",
+     "stage3/s35.py:TestChain._verify_mismatches",
+     "stage3/s35.py:TestChain.adopt_repinned",
+     "stage3/s35.py:TestChain.apply_user_decision",
+     "stage3/s35.py:TestChain.kept",
+     "stage3/s35.py:TestChain.next_step",
+     "stage3/s35.py:TestChain.note_stall",
+     "stage3/s35.py:TestChain.open_signatures",
+     "stage3/s35.py:TestChain.progress",
+     "stage3/s35.py:TestChain.run",
+     "stage3/s35.py:TestChain.s_accepted",
+     "stage3/s35.py:TestChain.settled_ids",
+     "stage3/s35.py:TestPlatform.archive",
+     "stage3/s35.py:TestPlatform.export_s",
+     "stage3/s35.py:TestPlatform.halts",
+     "stage3/s35.py:TestPlatform.make_chain",
+     "stage3/s35.py:TestPlatform.run_units",
+     "stage3/s35.py:_Files",
+     "stage3/s35.py:_Files.__init__",
+     "stage3/s35.py:_Files.load",
+     "stage3/s35.py:_bundle_entry",
+     "stage3/s35.py:_s_progress_impl",
+     "stage3/s35.py:blinded_bundle",
+     "stage3/s35.py:close_out",
+     "stage3/s35.py:export_units",
+     "stage3/s35.py:note_stall",
+     "stage3/s35.py:s_accepted",
+     "stage3/s35.py:s_kept",
+     "stage3/s35.py:stall_due"
+    ]
+   }
+  },
+  {
+   "n": 7,
+   "step": "U",
+   "answers": 6,
+   "next": "T",
+   "decision": {
+    "answers": 6,
+    "action": "accept"
+   },
+   "user_decision": {
+    "answers": 6,
+    "action": "accept"
+   }
+  },
+  {
+   "n": 8,
+   "step": "T",
+   "block": 6,
+   "phase": "s35-T-b06",
+   "last": false,
+   "units": 12,
+   "accepted_failed": 0
+  },
+  {
+   "n": 9,
+   "step": "T",
+   "block": 7,
+   "phase": "s35-T-b07",
+   "last": false,
+   "units": 12,
+   "accepted_failed": 0
+  },
+  {
+   "n": 10,
+   "step": "T",
+   "block": 8,
+   "phase": "s35-T-b08",
+   "last": true,
+   "units": 12,
+   "accepted_failed": 0
+  },
+  {
+   "n": 11,
+   "step": "H",
+   "tier1_committed": true,
+   "used": 37.516
+  },
+  {
+   "n": 12,
+   "step": "W",
+   "stopped": false,
+   "s_implemented": true
+  },
+  {
+   "n": 13,
+   "step": "AP",
+   "primary_hash": "fe1f1f20b788f213c8bd04149cf362cc5d76837189e5f5053c9fd302db11b01d",
+   "primary_sha256": "4d7f092778b8eca2aa42e7e82f411c40ec6d9cc257ad2350ad18d7883be9c417",
+   "versions": {
+    "numpy": "2.4.6",
+    "scipy": "1.16.3"
+   },
+   "n_units": 101,
+   "n_done": 101,
+   "n_failed": 0,
+   "n_not_done": 0,
+   "exported": 101
+  },
+  {
+   "n": 14,
+   "step": "S",
+   "phase": "s35-S-t01",
+   "last": false,
+   "tier": 1,
+   "units": 15,
+   "accepted_failed": 0
+  },
+  {
+   "n": 15,
+   "step": "S",
+   "phase": "s35-S-t02",
+   "last": false,
+   "tier": 2,
+   "units": 6,
+   "accepted_failed": 0
+  },
+  {
+   "n": 16,
+   "step": "S",
+   "phase": "s35-S-t03",
+   "last": false,
+   "tier": 3,
+   "units": 5,
+   "accepted_failed": 0
+  },
+  {
+   "n": 17,
+   "step": "S",
+   "phase": "s35-S-t04",
+   "last": false,
+   "tier": 4,
+   "units": 12,
+   "accepted_failed": 0
+  },
+  {
+   "n": 18,
+   "step": "S",
+   "phase": "s35-S-t05",
+   "last": false,
+   "tier": 5,
+   "units": 8,
+   "accepted_failed": 0
+  },
+  {
+   "n": 19,
+   "step": "S",
+   "phase": "s35-S-t06",
+   "last": false,
+   "tier": 6,
+   "units": 4,
+   "accepted_failed": 0
+  },
+  {
+   "n": 20,
+   "step": "S",
+   "phase": "s35-S-t07",
+   "last": false,
+   "tier": 7,
+   "units": 4,
+   "accepted_failed": 0
+  },
+  {
+   "n": 21,
+   "step": "S",
+   "phase": "s35-S-t08",
+   "last": false,
+   "tier": 8,
+   "units": 4,
+   "accepted_failed": 0
+  },
+  {
+   "n": 22,
+   "step": "S",
+   "phase": "s35-S-t09",
+   "last": false,
+   "tier": 9,
+   "units": 2,
+   "accepted_failed": 0
+  },
+  {
+   "n": 23,
+   "step": "S",
+   "phase": "s35-S-t10",
+   "last": false,
+   "tier": 10,
+   "units": 5,
+   "accepted_failed": 0
+  },
+  {
+   "n": 24,
+   "step": "S",
+   "phase": "s35-S-t11",
+   "last": true,
+   "tier": 11,
+   "units": 5,
+   "accepted_failed": 0
+  },
+  {
+   "n": 25,
+   "step": "G",
+   "commit": "65ba21e6e521038674d5103600954822688e6c50",
+   "s_exported": 70,
+   "s_units": 70,
+   "used": 54.896
+  }
+ ],
+ "log_fingerprint": "26:97414555439c",
+ "state": "done",
+ "commit": "65ba21e6e521038674d5103600954822688e6c50",
+ "stamp": {
+  "commit": "65ba21e6e521038674d5103600954822688e6c50",
+  "nb_version": "c9be928853a0"
+ },
+ "progress": {
+  "tiers_done": 11,
+  "tiers": 11,
+  "units_done": 70,
+  "units_accepted_failed": 0,
+  "units_left": 0,
+  "in_progress": null,
+  "eta_hours_frozen_model": 0.0,
+  "s_end": null,
+  "open_signatures": 0
+ },
+ "retries": {},
+ "adoptions": [
+  {
+   "to": "65ba21e6e521038674d5103600954822688e6c50",
+   "plans": 19,
+   "rerun": 0,
+   "kept": 0
+  }
+ ],
+ "repins": [
+  {
+   "from": "6fafd2dd91de40f8054cbbdf65010553fb77dc26",
+   "to": "65ba21e6e521038674d5103600954822688e6c50"
+  }
+ ],
+ "freeze_addenda": [
+  {
+   "commit": "65ba21e6e521038674d5103600954822688e6c50",
+   "user": true,
+   "changed": [
+    "changed_code"
+   ]
+  }
+ ],
+ "runtimes": [
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  },
+  {
+   "epoch": 0,
+   "canary": "pass"
+  }
+ ],
+ "allowed_epochs": [],
+ "not_verified": 0,
+ "verify_missing": 0,
+ "audit_hits": 0,
+ "freeze_sha256": "11dd8f22ee82d88421bec11ef04b2dbf4332b3fd1ec32596d97393501c4823c6",
+ "chain_sha256": "3581fd4d2b802b4ced4c8ad8afd52819320f6395518b1f5166b6b3e54986e18b"
+}

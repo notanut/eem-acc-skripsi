@@ -1,0 +1,2392 @@
+[
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2000,
+   "condition": "R",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2000-R-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2000,
+   "condition": "AN",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2000-AN-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2000,
+   "condition": "A2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2000-A2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2001,
+   "condition": "AN",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2001-AN-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2001,
+   "condition": "R",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2001-R-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2001,
+   "condition": "A2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2001-A2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2002,
+   "condition": "A2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2002-A2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2002,
+   "condition": "R",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2002-R-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2002,
+   "condition": "AN",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-s2002-AN-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3000,
+   "condition": "C0",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-sps3000-C0-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3000,
+   "condition": "C2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-sps3000-C2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3001,
+   "condition": "C2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-sps3001-C2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3001,
+   "condition": "C0",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-sps3001-C0-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3002,
+   "condition": "C2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-sps3002-C2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t01",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3002,
+   "condition": "C0",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t01-rq1-sps3002-C0-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t02",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2000,
+   "condition": "F",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t02-rq1-s2000-F-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t02",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2000,
+   "condition": "A1",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t02-rq1-s2000-A1-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t02",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2001,
+   "condition": "F",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t02-rq1-s2001-F-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t02",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2001,
+   "condition": "A1",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t02-rq1-s2001-A1-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t02",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2002,
+   "condition": "A1",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t02-rq1-s2002-A1-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t02",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2002,
+   "condition": "F",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t02-rq1-s2002-F-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t03",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4000,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t03-rq3-s4000-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t03",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4001,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t03-rq3-s4001-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t03",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4002,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t03-rq3-s4002-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t03",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4003,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t03-rq3-s4003-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t03",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4004,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t03-rq3-s4004-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4000,
+   "condition": "C0",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4000-C0-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4000,
+   "condition": "C0",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4000-C0-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4000,
+   "condition": "C2",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4000-C2-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4000,
+   "condition": "C2",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4000-C2-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4001,
+   "condition": "C2",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4001-C2-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4001,
+   "condition": "C0",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4001-C0-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4001,
+   "condition": "C2",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4001-C2-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4001,
+   "condition": "C0",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4001-C0-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4002,
+   "condition": "C2",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4002-C2-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4002,
+   "condition": "C0",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4002-C0-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4002,
+   "condition": "C0",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4002-C0-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t04",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4002,
+   "condition": "C2",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t04-rq3-s4002-C2-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4003,
+   "condition": "C0",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4003-C0-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4003,
+   "condition": "C2",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4003-C2-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4003,
+   "condition": "C0",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4003-C0-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4003,
+   "condition": "C2",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4003-C2-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4004,
+   "condition": "C0",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4004-C0-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4004,
+   "condition": "C0",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4004-C0-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4004,
+   "condition": "C2",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4004-C2-acc-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t05",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4004,
+   "condition": "C2",
+   "window": "none",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "llm_time_scale",
+     0.3333333333333333
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "sens",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t05-rq3-s4004-C2-none-sens-p478bcccf.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t06",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3003,
+   "condition": "C0",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t06-rq1-sps3003-C0-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t06",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3003,
+   "condition": "C2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t06-rq1-sps3003-C2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t06",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3004,
+   "condition": "C0",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t06-rq1-sps3004-C0-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t06",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "sp",
+   "seed": 3004,
+   "condition": "C2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t06-rq1-sps3004-C2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t07",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2003,
+   "condition": "AN",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t07-rq1-s2003-AN-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t07",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2003,
+   "condition": "F",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t07-rq1-s2003-F-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t07",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2004,
+   "condition": "F",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t07-rq1-s2004-F-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t07",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2004,
+   "condition": "AN",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t07-rq1-s2004-AN-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t08",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2003,
+   "condition": "A1",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t08-rq1-s2003-A1-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t08",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2003,
+   "condition": "A2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t08-rq1-s2003-A2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t08",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2004,
+   "condition": "A1",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t08-rq1-s2004-A1-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t08",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2004,
+   "condition": "A2",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t08-rq1-s2004-A2-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t09",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2003,
+   "condition": "R",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t09-rq1-s2003-R-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t09",
+   "rq": "rq1",
+   "split": "test",
+   "kind": "rq1",
+   "seed": 2004,
+   "condition": "R",
+   "window": null,
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t09-rq1-s2004-R-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t10",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4005,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t10-rq3-s4005-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t10",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4006,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t10-rq3-s4006-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t10",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4007,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t10-rq3-s4007-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t10",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4008,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t10-rq3-s4008-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t10",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4009,
+   "condition": "C2",
+   "window": "fixed4",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t10-rq3-s4009-C2-fixed4-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t11",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4000,
+   "condition": "C2-private",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t11-rq3-s4000-C2-private-acc-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t11",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4001,
+   "condition": "C2-private",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t11-rq3-s4001-C2-private-acc-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t11",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4002,
+   "condition": "C2-private",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t11-rq3-s4002-C2-private-acc-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t11",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4003,
+   "condition": "C2-private",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t11-rq3-s4003-C2-private-acc-p666ada3c.json"
+ },
+ {
+  "unit": {
+   "phase": "s35-S-t11",
+   "rq": "rq3",
+   "split": "test",
+   "kind": "rq3",
+   "seed": 4004,
+   "condition": "C2-private",
+   "window": "acc",
+   "params": [
+    [
+     "docs_wording",
+     "W1"
+    ],
+    [
+     "k",
+     5
+    ],
+    [
+     "k_s",
+     3
+    ],
+    [
+     "theta_link",
+     0.65
+    ]
+   ],
+   "tag": "",
+   "n_tasks": 20
+  },
+  "status": "done",
+  "file": "s35-S-t11-rq3-s4004-C2-private-acc-p666ada3c.json"
+ }
+]
