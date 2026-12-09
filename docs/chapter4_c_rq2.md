@@ -83,7 +83,7 @@ development seeds; a method that overloads the server can exceed it while violat
 
 The SLO is judged on server latency, which excludes the time a call waits in the gateway queue. ACC could therefore
 meet the SLO by moving the wait to the client, so every table reports the client-side cost next to the SLO. ACC
-does not hold more calls back than the oracle: its mean gateway queue is within 6% of the oracle window's in
+holds back about as many calls as the oracle: its mean gateway queue is within 6% of the oracle window's in
 CAP-steady and CAP-burst (38.7 against 39.2 and 54.2 against 51.1 calls, Table VII) and lower in CAP-drop. Its
 end-to-end p95 latency (unfinished calls censored at the end of the run) is 10–22% higher in the capacity-limited
 scenarios (2.66 against 2.42 s in CAP-steady, 2.02 against 1.66 s in CAP-burst), in line with its 6–7% lower

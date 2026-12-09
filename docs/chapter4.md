@@ -13,8 +13,7 @@ and the frozen ACC configuration of RQ2, so it follows both.
 ### 1) RQ1 and RQ3: LLM Agents
 
 **Model and runtime.** All LLM agents use Qwen2.5-7B-Instruct (4-bit GGUF) through llama-cpp-python on a Colab T4 GPU
-(context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, gateway and API run on a
-virtual clock (Appendix D): an LLM call stops virtual time while the GPU works, and the agent is then charged a
+(context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, the API and (in RQ3) the gateway run on a virtual clock (Appendix D): an LLM call stops virtual time while the GPU works, and the agent is then charged a
 modelled LLM time $t_{\text{llm}} = b_{\text{in}} n_{\text{in}} + b_{\text{out}} n_{\text{out}}$ with constants measured
 on the T4 ($b_{\text{in}} = 0.99$ ms and $b_{\text{out}} = 44.6$ ms per token; a constrained-grammar fallback call,
 used when a reply cannot be parsed, is charged 1.09 ms and 70.5 ms per token in addition). Every unit (one condition on one
@@ -33,8 +32,9 @@ agent's documentation keeps the old schema. The six drift types are a renamed pa
 required field, an enum value change, a moved operation, and a "silent" error (one of the first four reported as
 HTTP 200 with an error body). Each drifted operation answers in an informative (field-naming) or terse error style,
 half and half. Every drifted operation is called at least three times per stream. Between 61% and 70% of all API
-calls in the test streams went to a drifted operation, denser drift than we expect of production APIs. The memory is
-reset at the start of every stream.
+calls in the test streams went to a drifted operation, denser drift than we expect of production APIs. In RQ1 each unit runs one agent on one stream: its calls go straight to the API (no gateway, so no overload and no
+retries), its prompt keeps the old schema, and the memory persists across the stream's 20 tasks and is reset at the
+start of every stream. Sharing the store among agents occurs only in RQ3.
 
 **Conditions.** C0 is a ReAct agent without memory; C1 retrieves the top-$k$ verbal reflections written after past
 errors (reflection retrieval); C2 is EEM (Section III-B); C3 is EEM without note links. Descriptive arms run on 5 of
@@ -409,7 +409,7 @@ development seeds; a method that overloads the server can exceed it while violat
 
 The SLO is judged on server latency, which excludes the time a call waits in the gateway queue. ACC could therefore
 meet the SLO by moving the wait to the client, so every table reports the client-side cost next to the SLO. ACC
-does not hold more calls back than the oracle: its mean gateway queue is within 6% of the oracle window's in
+holds back about as many calls as the oracle: its mean gateway queue is within 6% of the oracle window's in
 CAP-steady and CAP-burst (38.7 against 39.2 and 54.2 against 51.1 calls, Table VII) and lower in CAP-drop. Its
 end-to-end p95 latency (unfinished calls censored at the end of the run) is 10–22% higher in the capacity-limited
 scenarios (2.66 against 2.42 s in CAP-steady, 2.02 against 1.66 s in CAP-burst), in line with its 6–7% lower
@@ -580,7 +580,7 @@ development seeds (Table VIII). Feasibility thus depended on $\kappa$: every fea
 $\kappa = 0.8$. This is a larger margin than the band condition of Section III-C requires, since $\kappa(1+\epsilon)
 \le 1$ also holds for $\kappa = 0.9$ with $\epsilon \in \{0.05, 0.1\}$. Feasibility also depended on the other
 parameters: 56 of the 81 configurations with $\kappa = 0.8$ were feasible. Along the feasible Pareto front, the score
-fell with the additive step $\alpha$ (0.939–0.952 at $\alpha = 0.25$, 0.932–0.935 at $\alpha = 0.5$, 0.895 at
+fell as the latency-decrease gain $\alpha$ grew (0.939–0.952 at $\alpha = 0.25$, 0.932–0.935 at $\alpha = 0.5$, 0.895 at
 $\alpha = 0.75$), while $\beta$, $\epsilon$ and $n_c$ changed it by at most about 0.02 (including $n_c = 64$ in the
 boundary check).
 

@@ -1,4 +1,4 @@
-# References (paper list, draft r2)
+# References (paper list, draft r3)
 
 <!-- Source of the REFERENCES section of docs/paper_draft.md (tools/build_paper_draft.py copies the entries below the
 "## Entries" heading). [1]-[30]: the proposal's list with the corrections of docs/reference_check.md, Section 1
@@ -11,7 +11,7 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [1] N. Shinn, F. Cassano, A. Gopinath, K. Narasimhan, and S. Yao, "Reflexion: Language Agents with Verbal Reinforcement Learning," in *Advances in Neural Information Processing Systems 36 (NeurIPS)*, Dec. 2023.
 
-[2] W. Xu, C. Huang, S. Gao, and S. Shang, "LLM-Based Agents for Tool Learning: A Survey," *Data Science and Engineering*, vol. 10, no. 4, pp. 533–563, 2025, doi: 10.1007/s41019-025-00296-9.
+[2] W. Xu, C. Huang, S. Gao, and S. Shang, "LLM-Based Agents for Tool Learning: A Survey," *Data Sci. Eng.*, vol. 10, no. 4, pp. 533–563, 2025, doi: 10.1007/s41019-025-00296-9.
 
 [3] S. Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models," in *Proc. Int. Conf. Learning Representations (ICLR)*, May 2023.
 
@@ -21,7 +21,7 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [6] A. Singh, A. Ehtesham, S. Kumar, and T. T. Khoei, "Enhancing AI Systems with Agentic Workflows Patterns in Large Language Model," in *Proc. 2024 IEEE World AI IoT Congress (AIIoT)*, Seattle, WA, USA, May 2024, pp. 527–532, doi: 10.1109/AIIoT61789.2024.10578990.
 
-[7] L. Wang et al., "A survey on large language model based autonomous agents," *Frontiers of Computer Science*, vol. 18, no. 6, Art. no. 186345, 2024, doi: 10.1007/s11704-024-40231-1.
+[7] L. Wang et al., "A survey on large language model based autonomous agents," *Front. Comput. Sci.*, vol. 18, no. 6, Art. no. 186345, 2024, doi: 10.1007/s11704-024-40231-1.
 
 [8] M. Renze and E. Guven, "Self-Reflection in Large Language Model Agents: Effects on Problem-Solving Performance," in *Proc. 2nd Int. Conf. Foundation and Large Language Models (FLLM)*, Nov. 2024, pp. 516–525, doi: 10.1109/FLLM63129.2024.10852426.
 
@@ -29,17 +29,17 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [10] H. Xu, X. Huang, Y. Liu, and Z. Deng, "TPS-Bench: Evaluating AI Agents' Tool Planning & Scheduling Abilities in Compounding Tasks," in *Proc. 64th Annu. Meeting Assoc. Computational Linguistics (ACL), Long Papers*, 2026, pp. 34949–34961, doi: 10.18653/v1/2026.acl-long.1614.
 
-[11] R. Valiente and P. K. Pilly, "Metacognition for Unknown Situations and Environments (MUSE)," *Neural Networks*, vol. 194, Art. no. 108131, Feb. 2026, doi: 10.1016/j.neunet.2025.108131.
+[11] R. Valiente and P. K. Pilly, "Metacognition for Unknown Situations and Environments (MUSE)," *Neural Netw.*, vol. 194, Art. no. 108131, Feb. 2026, doi: 10.1016/j.neunet.2025.108131.
 
 [12] J. Yu, Y. Ding, and H. Sato, "DynTaskMAS: A Dynamic Task Graph-driven Framework for Asynchronous and Parallel LLM-based Multi-Agent Systems," in *Proc. Int. Conf. Automated Planning and Scheduling (ICAPS)*, vol. 35, no. 1, 2025, doi: 10.1609/icaps.v35i1.36130.
 
-[13] A. Ben Hassouna, H. Chaari, and I. Belhaj, "LLM-Agent-UMF: LLM-based Agent Unified Modeling Framework for Seamless Design of Multi Active/Passive Core-Agent Architectures," *Information Fusion*, vol. 127, Art. no. 103865, Mar. 2026, doi: 10.1016/j.inffus.2025.103865.
+[13] A. Ben Hassouna, H. Chaari, and I. Belhaj, "LLM-Agent-UMF: LLM-based Agent Unified Modeling Framework for Seamless Design of Multi Active/Passive Core-Agent Architectures," *Inf. Fusion*, vol. 127, Art. no. 103865, Mar. 2026, doi: 10.1016/j.inffus.2025.103865.
 
 [14] J. Park, J. Park, Y. Jung, H. Lim, H. Yeo, and D. Han, "TopFull: An Adaptive Top-Down Overload Control for SLO-Oriented Microservices," in *Proc. ACM SIGCOMM 2024 Conf.*, Aug. 2024, pp. 876–890, doi: 10.1145/3651890.3672253.
 
 [15] D. Cotroneo, R. Natella, and S. Rosiello, "DRACO: Distributed Resource-aware Admission Control for large-scale, multi-tier systems," *J. Parallel Distrib. Comput.*, vol. 192, Art. no. 104935, Oct. 2024, doi: 10.1016/j.jpdc.2024.104935.
 
-[16] R. Bhattacharya, Y. Gao, and T. Wood, "Dynamically Balancing Load with Overload Control for Microservices," *ACM Trans. Autonomous and Adaptive Systems*, vol. 19, no. 4, Art. no. 22, Nov. 2024, doi: 10.1145/3676167.
+[16] R. Bhattacharya, Y. Gao, and T. Wood, "Dynamically Balancing Load with Overload Control for Microservices," *ACM Trans. Auton. Adapt. Syst.*, vol. 19, no. 4, Art. no. 22, Nov. 2024, doi: 10.1145/3676167.
 
 [17] B. Farkiani, F. Liu, and P. Crowley, "Rethinking HTTP API Rate Limiting: A Client-Side Approach," in *Proc. IEEE 23rd Consumer Communications & Networking Conf. (CCNC)*, Jan. 2026, pp. 1–7, doi: 10.1109/CCNC65079.2026.11366354.
 
@@ -61,7 +61,7 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [26] Y. Einy, G. Dar, S. Novgorodov, and T. Milo, "Sentence to Model: Cost-Effective Data Collection LLM Agent," in *Companion of the 2025 Int. Conf. Management of Data (SIGMOD '25)*, Jun. 2025, pp. 83–86, doi: 10.1145/3722212.3725134.
 
-[27] G. Wang et al., "Voyager: An Open-Ended Embodied Agent with Large Language Models," *Transactions on Machine Learning Research*, 2024.
+[27] G. Wang et al., "Voyager: An Open-Ended Embodied Agent with Large Language Models," *Trans. Mach. Learn. Res.*, 2024.
 
 [28] J. Liu, S. Zhang, and Q. Wang, "μConAdapter: Reinforcement Learning-based Fast Concurrency Adaptation for Microservices in Cloud," in *Proc. 2023 ACM Symp. Cloud Computing (SoCC)*, Oct. 2023, pp. 427–442, doi: 10.1145/3620678.3624980.
 
@@ -85,8 +85,8 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [38] M. Allman, V. Paxson, and E. Blanton, "TCP Congestion Control," RFC 5681, IETF, Sep. 2009, doi: 10.17487/RFC5681.
 
-[39] R. J. Hyndman and Y. Fan, "Sample quantiles in statistical packages," *The American Statistician*, vol. 50, no. 4, pp. 361–365, 1996, doi: 10.1080/00031305.1996.10473566.
+[39] R. J. Hyndman and Y. Fan, "Sample quantiles in statistical packages," *Amer. Statistician*, vol. 50, no. 4, pp. 361–365, 1996, doi: 10.1080/00031305.1996.10473566.
 
 [40] C. Jones, J. Wilkes, N. Murphy, and C. Smith, "Service Level Objectives," in *Site Reliability Engineering*, B. Beyer, C. Jones, J. Petoff, and N. R. Murphy, Eds. Sebastopol, CA, USA: O'Reilly Media, 2016, ch. 4.
 
-[41] F. Bretz, W. Maurer, W. Brannath, and M. Posch, "A graphical approach to sequentially rejective multiple test procedures," *Statistics in Medicine*, vol. 28, no. 4, pp. 586–604, 2009, doi: 10.1002/sim.3495.
+[41] F. Bretz, W. Maurer, W. Brannath, and M. Posch, "A graphical approach to sequentially rejective multiple test procedures," *Stat. Med.*, vol. 28, no. 4, pp. 586–604, 2009, doi: 10.1002/sim.3495.

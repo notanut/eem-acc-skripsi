@@ -219,8 +219,7 @@ and the frozen ACC configuration of RQ2, so it follows both.
 ### 1) RQ1 and RQ3: LLM Agents
 
 **Model and runtime.** All LLM agents use Qwen2.5-7B-Instruct (4-bit GGUF) through llama-cpp-python on a Colab T4 GPU
-(context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, gateway and API run on a
-virtual clock (Appendix D): an LLM call stops virtual time while the GPU works, and the agent is then charged a
+(context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, the API and (in RQ3) the gateway run on a virtual clock (Appendix D): an LLM call stops virtual time while the GPU works, and the agent is then charged a
 modelled LLM time $t_{\text{llm}} = b_{\text{in}} n_{\text{in}} + b_{\text{out}} n_{\text{out}}$ with constants measured
 on the T4 ($b_{\text{in}} = 0.99$ ms and $b_{\text{out}} = 44.6$ ms per token; a constrained-grammar fallback call,
 used when a reply cannot be parsed, is charged 1.09 ms and 70.5 ms per token in addition). Every unit (one condition on one
@@ -239,8 +238,9 @@ agent's documentation keeps the old schema. The six drift types are a renamed pa
 required field, an enum value change, a moved operation, and a "silent" error (one of the first four reported as
 HTTP 200 with an error body). Renamed parameters, new required fields and moved operations overlap with the API modifications of ToolQA-D [32] (renamed APIs and parameters, new parameters, changed parameter formats), and type changes do so partly; enum value changes and silent errors are additions. Unlike SchemaShield-Lite [34], where the model is given the drifted interface, the agent here is given the old schema while the server enforces the new one, unless it calls the documentation tool. **[Δ R7a]** Each drifted operation answers in an informative (field-naming) or terse error style,
 half and half. Every drifted operation is called at least three times per stream. Between 61% and 70% of all API
-calls in the test streams went to a drifted operation, denser drift than we expect of production APIs. The memory is
-reset at the start of every stream.
+calls in the test streams went to a drifted operation, denser drift than we expect of production APIs. In RQ1 each unit runs one agent on one stream: its calls go straight to the API (no gateway, so no overload and no
+retries), its prompt keeps the old schema, and the memory persists across the stream's 20 tasks and is reset at the
+start of every stream. Sharing the store among agents occurs only in RQ3.
 
 **Conditions.** C0 is a ReAct agent without memory; C1 retrieves the top-$k$ verbal reflections written after past
 errors (reflection retrieval); C2 is EEM (Section III-B); C3 is EEM without note links. Descriptive arms run on 5 of
@@ -617,7 +617,7 @@ development seeds; a method that overloads the server can exceed it while violat
 
 The SLO is judged on server latency, which excludes the time a call waits in the gateway queue. ACC could therefore
 meet the SLO by moving the wait to the client, so every table reports the client-side cost next to the SLO. ACC
-does not hold more calls back than the oracle: its mean gateway queue is within 6% of the oracle window's in
+holds back about as many calls as the oracle: its mean gateway queue is within 6% of the oracle window's in
 CAP-steady and CAP-burst (38.7 against 39.2 and 54.2 against 51.1 calls, Table VII) and lower in CAP-drop. Its
 end-to-end p95 latency (unfinished calls censored at the end of the run) is 10–22% higher in the capacity-limited
 scenarios (2.66 against 2.42 s in CAP-steady, 2.02 against 1.66 s in CAP-burst), in line with its 6–7% lower
@@ -795,7 +795,7 @@ development seeds (Table VIII). Feasibility thus depended on $\kappa$: every fea
 $\kappa = 0.8$. This is a larger margin than the band condition of Section III-C requires, since $\kappa(1+\epsilon)
 \le 1$ also holds for $\kappa = 0.9$ with $\epsilon \in \{0.05, 0.1\}$. Feasibility also depended on the other
 parameters: 56 of the 81 configurations with $\kappa = 0.8$ were feasible. Along the feasible Pareto front, the score
-fell with the additive step $\alpha$ (0.939–0.952 at $\alpha = 0.25$, 0.932–0.935 at $\alpha = 0.5$, 0.895 at
+fell as the latency-decrease gain $\alpha$ grew (0.939–0.952 at $\alpha = 0.25$, 0.932–0.935 at $\alpha = 0.5$, 0.895 at
 $\alpha = 0.75$), while $\beta$, $\epsilon$ and $n_c$ changed it by at most about 0.02 (including $n_c = 64$ in the
 boundary check).
 
@@ -903,8 +903,7 @@ optimal (CAP-steady) or the optimal window is known in advance (CAP-burst), a fi
 0.068 and 0.063); AIMD finds a rate limit by exceeding it, here at an overload rate of 7.3% (within the 10% limit) and with
 higher end-to-end latency; and it recovers slowly after capacity returns. Its feasibility depended most on the target
 margin $\kappa$: every feasible grid configuration used the lowest grid value, 0.8 ($\kappa = 0.7$, tested only in
-the boundary check, was also feasible), and along the feasible front its score fell as the additive step $\alpha$
-grew.
+the boundary check, was also feasible), and along the feasible front its score fell as the latency-decrease gain $\alpha$ grew.
 
 **Both under load (RQ3).** ACC protected the API in the presence of LLM agents; both agents solved more tasks with it
 than without a window, but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at
@@ -928,7 +927,7 @@ sensitive (descriptive, 5 seeds).
 
 [1] N. Shinn, F. Cassano, A. Gopinath, K. Narasimhan, and S. Yao, "Reflexion: Language Agents with Verbal Reinforcement Learning," in *Advances in Neural Information Processing Systems 36 (NeurIPS)*, Dec. 2023.
 
-[2] W. Xu, C. Huang, S. Gao, and S. Shang, "LLM-Based Agents for Tool Learning: A Survey," *Data Science and Engineering*, vol. 10, no. 4, pp. 533–563, 2025, doi: 10.1007/s41019-025-00296-9.
+[2] W. Xu, C. Huang, S. Gao, and S. Shang, "LLM-Based Agents for Tool Learning: A Survey," *Data Sci. Eng.*, vol. 10, no. 4, pp. 533–563, 2025, doi: 10.1007/s41019-025-00296-9.
 
 [3] S. Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models," in *Proc. Int. Conf. Learning Representations (ICLR)*, May 2023.
 
@@ -938,7 +937,7 @@ sensitive (descriptive, 5 seeds).
 
 [6] A. Singh, A. Ehtesham, S. Kumar, and T. T. Khoei, "Enhancing AI Systems with Agentic Workflows Patterns in Large Language Model," in *Proc. 2024 IEEE World AI IoT Congress (AIIoT)*, Seattle, WA, USA, May 2024, pp. 527–532, doi: 10.1109/AIIoT61789.2024.10578990.
 
-[7] L. Wang et al., "A survey on large language model based autonomous agents," *Frontiers of Computer Science*, vol. 18, no. 6, Art. no. 186345, 2024, doi: 10.1007/s11704-024-40231-1.
+[7] L. Wang et al., "A survey on large language model based autonomous agents," *Front. Comput. Sci.*, vol. 18, no. 6, Art. no. 186345, 2024, doi: 10.1007/s11704-024-40231-1.
 
 [8] M. Renze and E. Guven, "Self-Reflection in Large Language Model Agents: Effects on Problem-Solving Performance," in *Proc. 2nd Int. Conf. Foundation and Large Language Models (FLLM)*, Nov. 2024, pp. 516–525, doi: 10.1109/FLLM63129.2024.10852426.
 
@@ -946,17 +945,17 @@ sensitive (descriptive, 5 seeds).
 
 [10] H. Xu, X. Huang, Y. Liu, and Z. Deng, "TPS-Bench: Evaluating AI Agents' Tool Planning & Scheduling Abilities in Compounding Tasks," in *Proc. 64th Annu. Meeting Assoc. Computational Linguistics (ACL), Long Papers*, 2026, pp. 34949–34961, doi: 10.18653/v1/2026.acl-long.1614.
 
-[11] R. Valiente and P. K. Pilly, "Metacognition for Unknown Situations and Environments (MUSE)," *Neural Networks*, vol. 194, Art. no. 108131, Feb. 2026, doi: 10.1016/j.neunet.2025.108131.
+[11] R. Valiente and P. K. Pilly, "Metacognition for Unknown Situations and Environments (MUSE)," *Neural Netw.*, vol. 194, Art. no. 108131, Feb. 2026, doi: 10.1016/j.neunet.2025.108131.
 
 [12] J. Yu, Y. Ding, and H. Sato, "DynTaskMAS: A Dynamic Task Graph-driven Framework for Asynchronous and Parallel LLM-based Multi-Agent Systems," in *Proc. Int. Conf. Automated Planning and Scheduling (ICAPS)*, vol. 35, no. 1, 2025, doi: 10.1609/icaps.v35i1.36130.
 
-[13] A. Ben Hassouna, H. Chaari, and I. Belhaj, "LLM-Agent-UMF: LLM-based Agent Unified Modeling Framework for Seamless Design of Multi Active/Passive Core-Agent Architectures," *Information Fusion*, vol. 127, Art. no. 103865, Mar. 2026, doi: 10.1016/j.inffus.2025.103865.
+[13] A. Ben Hassouna, H. Chaari, and I. Belhaj, "LLM-Agent-UMF: LLM-based Agent Unified Modeling Framework for Seamless Design of Multi Active/Passive Core-Agent Architectures," *Inf. Fusion*, vol. 127, Art. no. 103865, Mar. 2026, doi: 10.1016/j.inffus.2025.103865.
 
 [14] J. Park, J. Park, Y. Jung, H. Lim, H. Yeo, and D. Han, "TopFull: An Adaptive Top-Down Overload Control for SLO-Oriented Microservices," in *Proc. ACM SIGCOMM 2024 Conf.*, Aug. 2024, pp. 876–890, doi: 10.1145/3651890.3672253.
 
 [15] D. Cotroneo, R. Natella, and S. Rosiello, "DRACO: Distributed Resource-aware Admission Control for large-scale, multi-tier systems," *J. Parallel Distrib. Comput.*, vol. 192, Art. no. 104935, Oct. 2024, doi: 10.1016/j.jpdc.2024.104935.
 
-[16] R. Bhattacharya, Y. Gao, and T. Wood, "Dynamically Balancing Load with Overload Control for Microservices," *ACM Trans. Autonomous and Adaptive Systems*, vol. 19, no. 4, Art. no. 22, Nov. 2024, doi: 10.1145/3676167.
+[16] R. Bhattacharya, Y. Gao, and T. Wood, "Dynamically Balancing Load with Overload Control for Microservices," *ACM Trans. Auton. Adapt. Syst.*, vol. 19, no. 4, Art. no. 22, Nov. 2024, doi: 10.1145/3676167.
 
 [17] B. Farkiani, F. Liu, and P. Crowley, "Rethinking HTTP API Rate Limiting: A Client-Side Approach," in *Proc. IEEE 23rd Consumer Communications & Networking Conf. (CCNC)*, Jan. 2026, pp. 1–7, doi: 10.1109/CCNC65079.2026.11366354.
 
@@ -978,7 +977,7 @@ sensitive (descriptive, 5 seeds).
 
 [26] Y. Einy, G. Dar, S. Novgorodov, and T. Milo, "Sentence to Model: Cost-Effective Data Collection LLM Agent," in *Companion of the 2025 Int. Conf. Management of Data (SIGMOD '25)*, Jun. 2025, pp. 83–86, doi: 10.1145/3722212.3725134.
 
-[27] G. Wang et al., "Voyager: An Open-Ended Embodied Agent with Large Language Models," *Transactions on Machine Learning Research*, 2024.
+[27] G. Wang et al., "Voyager: An Open-Ended Embodied Agent with Large Language Models," *Trans. Mach. Learn. Res.*, 2024.
 
 [28] J. Liu, S. Zhang, and Q. Wang, "μConAdapter: Reinforcement Learning-based Fast Concurrency Adaptation for Microservices in Cloud," in *Proc. 2023 ACM Symp. Cloud Computing (SoCC)*, Oct. 2023, pp. 427–442, doi: 10.1145/3620678.3624980.
 
@@ -1002,11 +1001,11 @@ sensitive (descriptive, 5 seeds).
 
 [38] M. Allman, V. Paxson, and E. Blanton, "TCP Congestion Control," RFC 5681, IETF, Sep. 2009, doi: 10.17487/RFC5681.
 
-[39] R. J. Hyndman and Y. Fan, "Sample quantiles in statistical packages," *The American Statistician*, vol. 50, no. 4, pp. 361–365, 1996, doi: 10.1080/00031305.1996.10473566.
+[39] R. J. Hyndman and Y. Fan, "Sample quantiles in statistical packages," *Amer. Statistician*, vol. 50, no. 4, pp. 361–365, 1996, doi: 10.1080/00031305.1996.10473566.
 
 [40] C. Jones, J. Wilkes, N. Murphy, and C. Smith, "Service Level Objectives," in *Site Reliability Engineering*, B. Beyer, C. Jones, J. Petoff, and N. R. Murphy, Eds. Sebastopol, CA, USA: O'Reilly Media, 2016, ch. 4.
 
-[41] F. Bretz, W. Maurer, W. Brannath, and M. Posch, "A graphical approach to sequentially rejective multiple test procedures," *Statistics in Medicine*, vol. 28, no. 4, pp. 586–604, 2009, doi: 10.1002/sim.3495.
+[41] F. Bretz, W. Maurer, W. Brannath, and M. Posch, "A graphical approach to sequentially rejective multiple test procedures," *Stat. Med.*, vol. 28, no. 4, pp. 586–604, 2009, doi: 10.1002/sim.3495.
 
 # APPENDICES
 

@@ -66,8 +66,7 @@ optimal (CAP-steady) or the optimal window is known in advance (CAP-burst), a fi
 0.068 and 0.063); AIMD finds a rate limit by exceeding it, here at an overload rate of 7.3% (within the 10% limit) and with
 higher end-to-end latency; and it recovers slowly after capacity returns. Its feasibility depended most on the target
 margin $\kappa$: every feasible grid configuration used the lowest grid value, 0.8 ($\kappa = 0.7$, tested only in
-the boundary check, was also feasible), and along the feasible front its score fell as the additive step $\alpha$
-grew.
+the boundary check, was also feasible), and along the feasible front its score fell as the latency-decrease gain $\alpha$ grew.
 
 **Both under load (RQ3).** ACC protected the API in the presence of LLM agents; both agents solved more tasks with it
 than without a window, but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at

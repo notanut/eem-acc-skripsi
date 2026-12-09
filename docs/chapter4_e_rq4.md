@@ -17,7 +17,7 @@ development seeds (Table VIII). Feasibility thus depended on $\kappa$: every fea
 $\kappa = 0.8$. This is a larger margin than the band condition of Section III-C requires, since $\kappa(1+\epsilon)
 \le 1$ also holds for $\kappa = 0.9$ with $\epsilon \in \{0.05, 0.1\}$. Feasibility also depended on the other
 parameters: 56 of the 81 configurations with $\kappa = 0.8$ were feasible. Along the feasible Pareto front, the score
-fell with the additive step $\alpha$ (0.939–0.952 at $\alpha = 0.25$, 0.932–0.935 at $\alpha = 0.5$, 0.895 at
+fell as the latency-decrease gain $\alpha$ grew (0.939–0.952 at $\alpha = 0.25$, 0.932–0.935 at $\alpha = 0.5$, 0.895 at
 $\alpha = 0.75$), while $\beta$, $\epsilon$ and $n_c$ changed it by at most about 0.02 (including $n_c = 64$ in the
 boundary check).
 
