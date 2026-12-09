@@ -1,4 +1,4 @@
-# IV. RESULTS — RQ1 and RQ3 parts (draft r2)
+# IV. RESULTS — RQ1 and RQ3 parts (draft r3)
 
 <!-- Draft for the user's review. Numbers come from primary.json (computed on Colab at AP and reproduced bit-for-bit),
 full_T.json and full_S.json, all computed at the freeze commit 22caee6 in the pinned environment; see
@@ -28,7 +28,7 @@ agent's documentation keeps the old schema. The six drift types are a renamed pa
 required field, an enum value change, a moved operation, and a "silent" error (one of the first four reported as
 HTTP 200 with an error body). Each drifted operation answers in an informative (field-naming) or terse error style,
 half and half. Every drifted operation is called at least three times per stream. Between 61% and 70% of all API
-calls in the test streams went to a drifted operation, a much denser drift than in production APIs. The memory is
+calls in the test streams went to a drifted operation, denser drift than we expect of production APIs. The memory is
 reset at the start of every stream.
 
 **Conditions.** C0 is a ReAct agent without memory; C1 retrieves the top-$k$ verbal reflections written after past
@@ -47,7 +47,10 @@ pre-registered endpoints are success (C2 against C0 and against C1: non-inferior
 stream, then superiority) and, on tasks solved by both conditions of a pair, API calls per task (C2 fewer). Each is
 tested with an exact one-sided paired sign-flip test, and the six hypotheses (NI1, S1, E2 against C0; NI3, S3, E4
 against C1) are combined in a graphical multiple-testing procedure [BMBP09] at a family-wise one-sided
-$\alpha = 0.025$. The superiority tests start with no weight and inherit it only from a rejected non-inferiority test.
+$\alpha = 0.025$: initial weights $\alpha/4$ on NI1, E2, NI3 and E4 and 0 on S1 and S3; transitions NI1 → S1 and
+NI3 → S3 (weight 1), and from each of S1, S3, E2 and E4 to three other hypotheses
+(S1 → E2, NI3, E4; S3 → E4, NI1, E2; E2 → NI1, NI3, E4; E4 → NI1, NI3, E2; 1/3 each). The superiority tests thus
+inherit weight only from a rejected non-inferiority test.
 The sign-flip test is exact if, under the null, each stream's tested value is symmetric about its null value (the
 margin for non-inferiority, 0 for superiority and the API-call tests); with bounded task counts this holds only
 approximately near the floor and the ceiling, where the test becomes conservative. A tie (no
@@ -69,13 +72,15 @@ $W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with
 **Blinding and reproducibility.** The test phase ran as an automatic chain over 19 Colab runtimes (about 43.5
 GPU-hours; 54.9 including the earlier pilot and selection): 101 units in 8 blocks (the RQ1 and RQ3 primary units and
 the C2-OU arm), then the primary analysis, then 70 descriptive units in 11 tiers. Blinding had two stages. Until the
-primary analysis, the researcher saw only progress and pauses. The primary results were then unblinded, before the
+primary analysis, the researcher saw only the chain's status: progress, pauses, GPU-hours used, platform and
+canary status, and failure counts with their error signatures, never a result. The primary results were then unblinded, before the
 descriptive units ran; those ran under fixed, automatic rules, and their results stayed hidden until the end. The
 analysis code, the seeds and the selected parameters were frozen beforehand (`s35/freeze.json`). One change was made
 during the test phase: after block 5, the chain code was re-pinned (from 6fafd2d to 65ba21e) to add the planned
 descriptive-phase steps; no agent, memory, API or analysis code changed. The change was accepted as a stated
 deviation (a freeze addendum); the 65 finished units were adopted by replay and all 19 frozen plans kept their unit
-lists, so no unit was re-run. Every runtime passed its canary check, every finished unit replayed identically, and no
+lists, so no unit was re-run. The descriptive-phase code itself had been written while the primary results were
+still blind. Every runtime passed its canary check, every finished unit replayed identically, and no
 audit check fired. All planned units finished (RQ1: 14 of 14 streams; RQ3: 10 of 10 seeds), no task was left
 unfinished or never started, and all units ran on the same platform epoch. The primary analysis computed on Colab was reproduced from the
 exported units at the freeze commit: its canonical hash and the whole file are identical.
@@ -83,7 +88,9 @@ exported units at the freeze commit: its canonical hash and the whole file are i
 ## D. RQ1 Results
 
 **1) Pre-registered tests.** Table V gives the solved tasks and Table VI the six hypotheses. Only NI3 was rejected:
-EEM is non-inferior to reflection retrieval (C1). EEM was **not** shown to be non-inferior to the memory-less agent
+EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
+(secondary, Section IV-D3), partly because near-duplicate reflections crowd its retrievals, so NI3 says that EEM is
+not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
 (NI1): it solved 48 tasks against C0's 60, a mean of 0.86 tasks fewer per stream (95% CI −2.05 to +0.34 tasks). With
 NI1 not rejected, S1 receives no weight. On tasks solved by both conditions, EEM needed fewer API calls than C0 (0.82
 fewer per task, $p = 0.021$) and than C1 (0.53 fewer, $p = 0.016$), but at the levels the graph gives them these are not
@@ -125,14 +132,17 @@ jointly solved tasks": the direction held, but neither test was rejected (E2, E4
 grows with position in the stream": it did not hold. C2's success was the same in the first and second half of the
 streams (17.1% each), while C0's was 17.1% and 25.7%. (iv) "With the outcome update, the advantage is at least as
 large for terse as for informative errors" (descriptive): it did not hold. C2's first call at a drifted operation
-succeeded in 15.1% of exposures with informative errors and 4.0% with terse ones, against 0% for C0 in both styles. The task-level GEE model (logistic, with condition, centred position and their interaction; stream-clustered,
+succeeded in 15.1% of exposures with informative errors and 4.0% with terse ones, against 0% for C0 in both styles.
+The design also stated no strong prior for C3 against C2 or for C2 against C1, which bears on how NI3 and S3 are
+read. The task-level GEE model (logistic, with condition, centred position and their interaction; stream-clustered,
 bias-reduced covariance) gives a C2-by-position interaction of −0.011 log-odds per task [−0.073, 0.050], i.e. no sign
 of a growing advantage. The frozen rule for quoting the mixed-effects model (D208) is not met, because its MAP fit
 did not converge; the GEE model is therefore reported alone. C0 has no memory, so its higher second-half success is not
 learning; its position slope in the GEE model, 0.021 log-odds per task [−0.042, 0.084], is compatible with chance.
 
 **3) Secondary results.** Cross-task reflection without EEM's structure (C1) solved fewer tasks than C0: −0.079 per
-stream [−0.139, −0.018], two-sided $p = 0.024$ (secondary, outside the graph). The equivalence of EEM with and without
+stream [−0.139, −0.018], two-sided $p = 0.024$ (secondary, outside the graph); on jointly solved tasks it made 0.58 fewer API calls
+than C0 [−1.28, 0.11], two-sided $p = 0.117$. The equivalence of EEM with and without
 links (C3 against C2, margin one task per stream) is not shown by the frozen sign-flip TOST ($p = 0.029 > 0.025$; mean
 −0.011, 95% CI [−0.047, 0.025]), although the paired-$t$ check would call them equivalent. In the ratio-of-sums form of
 E2/E4, EEM used 15% fewer API calls than C0 (ratio 0.853 [0.768, 0.955]) and 10% fewer than C1 (0.896 [0.841,
@@ -154,10 +164,11 @@ No condition had format errors or context overflows. Most failed tasks ran out o
 
 **4) Mechanism checks.** The checks were defined before the test phase to tell "nothing was learned" apart from
 "learned but not used".
-- *Repeated drift errors.* When a drifted operation was called again after its first exposure in a stream, the first
+- *Repeat exposures.* When a drifted operation was called again after its first exposure in a stream, the first
   call failed with the same drift error in 99.3% of C0's repeat exposures, 95.7% of C1's and 81.5% of C2's (C3 82.0%).
-  So about one repeated drift error in five did not recur under EEM (descriptive), more often than under reflection
-  retrieval.
+  So under EEM about one repeat exposure in five did not fail on its first call (descriptive), more often than under
+  reflection retrieval. This is not a lower drift-error count overall: per task, C2 met more drift errors than C0
+  (4.43 against 4.01, Table VII).
 - *First call at a drifted operation, by drift type and style.* EEM's first calls succeeded most often after a new
   required field (16.9%), a moved operation (11.9%), an enum change (9.0%) and a rename (8.7%), and rarely after a type
   change (1.7%) or a silent error (2.4%); by style, 15.1% with informative errors against 4.0% with terse ones (C0: 0%
@@ -175,53 +186,64 @@ No condition had format errors or context overflows. Most failed tasks ran out o
   ones in 65% of calls for C2 (51% for C1). C1's retrievals were crowded by near-duplicate reflections: 95% of them
   contained duplicates, which filled 45% of the slots on average.
 
-Taken together, EEM recorded the drift partly (correct notes after a success, fewer repeated drift errors), but this
-did not translate into more solved tasks. The design does not isolate why. Descriptively, C2 had more non-drift
-errors per task than C0 (3.24 against 2.45), ran out of steps more often (76.4% against 63.9%), and carried more
-prompt tokens per task. Two readings are consistent with these observations, and neither is tested: notes that are
-retrieved but wrong or only partly relevant (before a success, most notes did not name the true change, and a third
-of the relevant notes were not retrieved), and extra prompt material that distracts the 7B model from the task
-itself.
+Taken together, EEM recorded the drift partly (correct notes after a success, fewer repeat exposures failing on their
+first call), but C2 met more drift errors per task than C0 overall (4.43 against 4.01), and this did not translate
+into more solved tasks. The design does not isolate why. Descriptively, C2 had more other errors per task than C0
+(3.24 against 2.45), ran out of steps more often (76.4% against 63.9%) and carried more prompt tokens per task. Part
+of the "other" errors follows from the drift itself: the oracle arm R, which changes only the documentation, had 1.37
+per task (Table VIII streams). Three readings are consistent with the observations, and none is tested. (a) The gain
+per exposure is too small to change task outcomes: C2's first calls at a drifted operation succeeded in only 15.1%
+(informative) and 4.0% (terse) of exposures, while 61–70% of calls go to drifted operations and most failures run
+out of steps. (b) Notes are often wrong when they are used: before a success, most notes did not name the true change.
+(c) The extra prompt material distracts the 7B model from the task. Retrieval alone does not explain the result:
+showing every note (AN, Section IV-D5) gave fewer failed repeat exposures but no higher success.
 
 **5) Descriptive arms (5 streams, 2000–2004).** Table VIII lists the arms next to C0 and C2 on the same streams
 (100 tasks each). The oracle arm R, which sees the current schema, solved 67% of the tasks against 21% for C0, the
 largest difference of any arm (R − C2 +0.47 [0.31, 0.63]); R still failed a third of the tasks. No memory variant
-exceeded C0 on these streams (15–20% against 21%). Showing every note (AN) gave fewer repeated drift errors (52%)
-without higher success (17%), but its prompts were also the largest (21,988 input tokens per task); this fits both
-readings above. Without the outcome update (C2-OU), repeated drift errors were 87.9% and success 16% (C2-OU − C2 on
-the same streams −0.04 [−0.14, 0.06]). The repeated-drift rates of C0 and C2 in the table come from all 14 streams,
+exceeded C0 on these streams (15–20% against 21%). Showing every note (AN) gave fewer failed repeat exposures (52%)
+without higher success (17%), with the largest prompts (21,988 input tokens per task). Without the outcome update
+(C2-OU), failed repeat exposures were 87.9% and success 16%. The repeated-drift rates of C0 and C2 in the table come from all 14 streams,
 those of the arms from their 5 streams, so the two are not directly comparable. None of the arm differences is large
-relative to its interval (e.g. F − C2 −0.05 [−0.18, 0.08]), except R.
+relative to its interval, except R.
 
-*Table VIII. Descriptive arms on streams 2000–2004 (100 tasks each), descriptive only.*
+*Table VIII. Descriptive arms on streams 2000–2004 (100 tasks each), descriptive only. Arm − C2: paired difference in
+success per stream [95% CI]. Failed repeat exposures: share of repeat exposures whose first call failed (C0–C3: all 14
+streams; arms: their 5 streams).*
 
-| Arm | Success | API calls / task | Input tokens / task | Repeated drift error rate |
-|---|---|---|---|---|
-| C0 | 21% | 9.66 | 14,121 | 99.3% (all 14 streams) |
-| C2 | 20% | 9.94 | 18,931 | 81.5% (all 14 streams) |
-| F, last $k$ reflections | 15% | 10.39 | 17,112 | 96.7% |
-| AN, all notes | 17% | 9.73 | 21,988 | 52.1% |
-| R, oracle documentation | 67% | 5.97 | 9,126 | 10.8% |
-| A1, raw error text | 18% | 8.83 | 14,633 | 94.5% |
-| A2, no LLM reflection | 17% | 9.66 | 16,940 | 80.6% |
-| C2-OU, no outcome update | 16% | 10.32 | 19,362 | 87.9% |
+| Arm | Success | Arm − C2 | API calls / task | Input tokens / task | Other errors / task | Failed repeat exposures |
+|---|---|---|---|---|---|---|
+| C0 | 21% | | 9.66 | 14,121 | 2.45 (14 streams) | 99.3% |
+| C1 | 15% | | 10.35 | 16,984 | 2.04 (14 streams) | 95.7% |
+| C2 | 20% | | 9.94 | 18,931 | 3.24 (14 streams) | 81.5% |
+| C3 | 19% | | 9.91 | 18,903 | 3.36 (14 streams) | 82.0% |
+| F, last $k$ reflections | 15% | −0.05 [−0.18, 0.08] | 10.39 | 17,112 | 2.51 | 96.7% |
+| AN, all notes | 17% | −0.03 [−0.19, 0.13] | 9.73 | 21,988 | 3.20 | 52.1% |
+| R, oracle documentation | 67% | +0.47 [0.31, 0.63] | 5.97 | 9,126 | 1.37 | 10.8% |
+| A1, raw error text | 18% | −0.02 [−0.18, 0.14] | 8.83 | 14,633 | 1.67 | 94.5% |
+| A2, no LLM reflection | 17% | −0.03 [−0.10, 0.04] | 9.66 | 16,940 | 2.82 | 80.6% |
+| C2-OU, no outcome update | 16% | −0.04 [−0.14, 0.06] | 10.32 | 19,362 | 2.37 | 87.9% |
 
 *Staleness probe* (seeds 3000–3004; a field renamed at the start is renamed again at the midpoint): C0 and C2 both
 solved 14% of tasks before the re-drift and 28% after it (there is no run without the re-drift to compare with). C2
-updated the stale note after the re-drift in 4 of 5 streams, and the updated note named the new name in 2.
+updated the stale note after the re-drift in 4 of 5 streams, and the updated note named the new name in 2. After the
+re-drift, C2's first call at the re-drifted operation succeeded at its third and fourth exposures (1 of 2 and 1 of 1;
+0 of 4 and 0 of 3 at the first two), C0's never.
 
 ## E. RQ3 Results
 
 *Table IX. RQ3 (10 seeds × 20 LLM tasks per cell; CAP-steady, 32 scripted + 4 LLM agents). LLM overload rate: share
-of the LLM agents' attempts; LLM SLO violation: share of their latency samples; background: the scripted agents.*
+of the LLM agents' attempts; LLM SLO violation: share of their latency samples; background: the scripted agents;
+$J$: Eq. (1) with $\lambda = \gamma = 0.5$. No task was unfinished at $T_{\max}$ or never started, so the censored and
+finished completion times are identical.*
 
-| Cell | Solved / 200 | Mean completion time (s) | LLM overload rate | LLM SLO violation | Background goodput (calls/s) | Drift errors / run | Notes / run |
-|---|---|---|---|---|---|---|---|
-| C0, no window | 30 | 54.1 | 88.1% | 61.7% | 15.2 | 60.6 | 0 |
-| C0 + ACC | 49 | 55.9 | 0.0% | 1.9% | 17.8 | 79.6 | 0 |
-| C2, no window | 32 | 58.4 | 90.6% | 62.7% | 15.3 | 56.5 | 20.4 |
-| C2 + ACC | 41 | 63.0 | 0.0% | 1.6% | 17.9 | 81.5 | 19.2 |
-| C2 + fixed $W = 4$ (descriptive) | 46 | 61.8 | 0.0% | 0.1% | 19.2 | 77.8 | 18.6 |
+| Cell | Solved / 200 | Mean completion time (s) | LLM overload rate | LLM SLO violation | LLM $J$ | Background goodput (calls/s) | Background $J$ | Drift errors / run | Notes / run |
+|---|---|---|---|---|---|---|---|---|---|
+| C0, no window | 30 | 54.1 | 88.1% | 61.7% | −0.30 | 15.2 | 0.45 | 60.6 | 0 |
+| C0 + ACC | 49 | 55.9 | 0.0% | 1.9% | 0.24 | 17.8 | 1.00 | 79.6 | 0 |
+| C2, no window | 32 | 58.4 | 90.6% | 62.7% | −0.30 | 15.3 | 0.45 | 56.5 | 20.4 |
+| C2 + ACC | 41 | 63.0 | 0.0% | 1.6% | 0.20 | 17.9 | 1.00 | 81.5 | 19.2 |
+| C2 + fixed $W = 4$ (descriptive) | 46 | 61.8 | 0.0% | 0.1% | 0.23 | 19.2 | 1.00 | 77.8 | 18.6 |
 
 **1) Pre-registered tests.** None of the three hypotheses was rejected (Table X). Under ACC, EEM solved 0.8 tasks
 fewer per seed than C0 (−0.040 [−0.119, 0.039]); its non-inferiority was not shown, so an EEM effect under load was not
@@ -250,9 +272,10 @@ consistent with EEM's extra LLM calls in modelled time. Overload hides drift: wi
 no window, fewer drift errors were observed (56–61 per run against 78–82 with a window), because calls whose retries
 are exhausted never reach schema validation.
 
-**4) Descriptive cells.** The fixed window $W = 4$, RQ2's global baseline, matches ACC in this regime (46 against 41
-solved; +0.025 [−0.034, 0.084] per seed), as the manipulation check had predicted: CAP-steady is the regime where a
-window of 4 is optimal (Section IV-B). With LLM times three times shorter (seeds 4000–4004), the R2 difference was +0.10 per seed [0.01, 0.19] (cells: C0
+**4) Descriptive cells.** The fixed window $W = 4$, RQ2's global baseline, was at least as good as ACC on every measure
+in this regime: 46 against 41 solved (+0.025 [−0.034, 0.084] per seed), SLO violation 0.1% against 1.6%, background
+goodput 19.2 against 17.9 calls/s, and tasks 1.2 s shorter. This is consistent with RQ2's P2 in CAP-steady, the regime
+where a window of 4 is optimal (Section IV-B). With LLM times three times shorter (seeds 4000–4004), the R2 difference was +0.10 per seed [0.01, 0.19] (cells: C0
 25% and 14%, C2 21% and 11%, with and without ACC), against +0.01 on the same five seeds in the main runs; C0's ACC
 difference was +0.11, close to its main-run value (+0.095 over 10 seeds), and C2 − C0 under ACC was −0.04. These are
 descriptive values on 5 seeds, not a test, and they do not show why C2's ACC difference changed. A private store per LLM
@@ -266,9 +289,14 @@ evidence for or against sharing the store.
   stronger model could use notes differently. The result is about EEM with this model, not about memory in general.
 - *Power.* With 14 streams, the MDD for success is about two tasks per stream; with 10 seeds, 2.2–2.5 tasks per run
   for RQ3. Smaller effects in either direction could not be detected, and several tests had few untied streams.
-- *Dense, synthetic drift.* 61–70% of calls went to drifted operations, far more than in production APIs; the API
-  suite, the error formats and EEM's parser were written by the same author.
-- *Modelled time.* Virtual completion times use a measured but modelled LLM time; only the sensitivity cells vary it.
+- *Dense, synthetic drift.* 61–70% of calls went to drifted operations, denser than we expect of production APIs; the
+  API suite, the error formats and EEM's parser were written by the same author.
+- *A prompt tuned for C0.* The documentation-tool wording was chosen to maximise C0's success on development streams,
+  and EEM was not re-tuned with it; this favours C0. The development pilot had already shown C2 below C0 (28 against
+  38 of 100).
+- *Modelled time.* Virtual completion times use a measured but modelled LLM time, and the RQ3 ACC effect within EEM
+  depends on it: on the same five seeds, R2's difference was +0.01 with the measured LLM time and +0.10 [0.01, 0.19]
+  with LLM times divided by three (descriptive).
 - *Descriptive arms* run on 5 streams or seeds and support no tests.
 - *RQ3 load.* The LLM agents' successful calls were about 1–1.5% of the scripted agents' (0.18–0.28 against 15–19
   calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
@@ -302,3 +330,10 @@ evidence for or against sharing the store.
   E4 flag, the dev pilot (C2 28/100 vs C0 38/100) disclosed. Low: planned/achieved n, unfinished 0, epoch, C3
   exposures, wording that read as tested, symmetry sentence, setup details, style. Open: fallback/truncation rates
   and thought lengths per condition (not computed yet).
+- User's second opinion on r2 (2026-12-09): 0 High, 5 Medium, Low items; all applied in r3 after checking the
+  numbers in the evidence JSON: NI3 with its context (C1 below C0); repeat exposures vs drift errors per task; three
+  untested readings, with R's 1.37 other errors per task and AN against the retrieval reading; the full RQ1 graph;
+  the modelled-time limitation with the matched-seed R2 values; Table VIII with C1/C3 rows, arm − C2 differences and
+  other errors; staleness first calls; C1 vs C0 API calls; J in Table IX; W = 4 at least as good on every measure;
+  "denser than we expect"; the C0-tuned prompt as a limitation; the blinding status details; the "no strong prior"
+  expectation; D212 timing.

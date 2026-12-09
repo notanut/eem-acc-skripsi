@@ -24,3 +24,9 @@ Please check independently:
    accurately and fairly.
 
 Please give findings with severity (High/Medium/Low), location (quote), evidence and a suggested fix.
+
+## r3 (2026-12-09)
+
+r3 applies your second opinion on r2 (review record at the end of the draft). If you review again, check only: the
+NI3 context sentence (D1), the repeat-exposure wording and the three readings (D4), Table VIII (new rows and columns),
+the RQ1 graph sentence (C), Table IX (J columns) and the limitations (C0-tuned prompt, modelled time).
