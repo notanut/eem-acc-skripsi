@@ -1,4 +1,4 @@
-# References (paper list, draft r1)
+# References (paper list, draft r2)
 
 <!-- Source of the REFERENCES section of docs/paper_draft.md (tools/build_paper_draft.py copies the entries below the
 "## Entries" heading). [1]-[30]: the proposal's list with the corrections of docs/reference_check.md, Section 1
@@ -43,13 +43,13 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [17] B. Farkiani, F. Liu, and P. Crowley, "Rethinking HTTP API Rate Limiting: A Client-Side Approach," in *Proc. IEEE 23rd Consumer Communications & Networking Conf. (CCNC)*, Jan. 2026, pp. 1–7, doi: 10.1109/CCNC65079.2026.11366354.
 
-[18] W. Zhou, Z. Wang, Z. Peng, H. Chen, Y. Zhang, and G. Yu, "ATCC: Adaptive Concurrency Control for Unforeseen Agentic Transactions," Mar. 2026, [Online]. Available: http://arxiv.org/abs/2603.13906
+[18] W. Zhou, Z. Wang, Z. Peng, H. Chen, Y. Zhang, and G. Yu, "ATCC: Adaptive Concurrency Control for Unforeseen Agentic Transactions," Mar. 2026, arXiv:2603.13906. [Online]. Available: https://arxiv.org/abs/2603.13906
 
-[19] H. Lyu, D. Zhang, M. Wu, X. Wei, and H. Chen, "CoAgent: Concurrency Control for Multi-Agent Systems," Jun. 2026, [Online]. Available: http://arxiv.org/abs/2606.15376
+[19] H. Lyu, D. Zhang, M. Wu, X. Wei, and H. Chen, "CoAgent: Concurrency Control for Multi-Agent Systems," Jun. 2026, arXiv:2606.15376. [Online]. Available: https://arxiv.org/abs/2606.15376
 
-[20] J. O. Agyemang, J. J. Kponyo, O. K. Somuah, E. Amponsah, G. M. A. Boakye, and K. O.-B. O. Agyekum, "HiveMind: OS-Inspired Scheduling for Concurrent LLM Agent Workloads," Apr. 2026, [Online]. Available: http://arxiv.org/abs/2604.17111
+[20] J. O. Agyemang, J. J. Kponyo, O. K. Somuah, E. Amponsah, G. M. A. Boakye, and K. O.-B. O. Agyekum, "HiveMind: OS-Inspired Scheduling for Concurrent LLM Agent Workloads," Apr. 2026, arXiv:2604.17111. [Online]. Available: https://arxiv.org/abs/2604.17111
 
-[21] J. She, "AgentRM: An OS-Inspired Resource Manager for LLM Agent Systems," Mar. 2026, [Online]. Available: http://arxiv.org/abs/2603.13110
+[21] J. She, "AgentRM: An OS-Inspired Resource Manager for LLM Agent Systems," Mar. 2026, arXiv:2603.13110. [Online]. Available: https://arxiv.org/abs/2603.13110
 
 [22] K. Mei et al., "AIOS: LLM Agent Operating System," in *Proc. Conf. Language Modeling (COLM)*, 2025.
 
@@ -65,19 +65,19 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [28] J. Liu, S. Zhang, and Q. Wang, "μConAdapter: Reinforcement Learning-based Fast Concurrency Adaptation for Microservices in Cloud," in *Proc. 2023 ACM Symp. Cloud Computing (SoCC)*, Oct. 2023, pp. 427–442, doi: 10.1145/3620678.3624980.
 
-[29] G. Lorenzoni, P. Alencar, and D. Cowan, "LLM-X: A Scalable Negotiation-Oriented Exchange for Communication Among Personal LLM Agents," May 2026, [Online]. Available: http://arxiv.org/abs/2605.11376
+[29] G. Lorenzoni, P. Alencar, and D. Cowan, "LLM-X: A Scalable Negotiation-Oriented Exchange for Communication Among Personal LLM Agents," May 2026, arXiv:2605.11376. [Online]. Available: https://arxiv.org/abs/2605.11376
 
 [30] S. Wang, S. Zhu, and R. Li, "Runtime Policy Enforcement for MCP-Based LLM Agents," *Electronics*, vol. 15, no. 13, Art. no. 2829, Jul. 2026, doi: 10.3390/electronics15132829.
 
-[31] S. A. Er et al., "MemToolAgent: Leveraging Memory for Tool Using Agents Based on Environment and User Feedback," Jun. 2026, [Online]. Available: http://arxiv.org/abs/2606.07909
+[31] S. A. Er et al., "MemToolAgent: Leveraging Memory for Tool Using Agents Based on Environment and User Feedback," Jun. 2026, arXiv:2606.07909. [Online]. Available: https://arxiv.org/abs/2606.07909
 
-[32] G. Chen et al., "Learning Evolving Tools for Large Language Models," in *Proc. Int. Conf. Learning Representations (ICLR)*, Apr. 2025. [Online]. Available: https://proceedings.iclr.cc/paper_files/paper/2025/hash/d8d1d325f822e07d16866780cc23deb2-Abstract-Conference.html
+[32] G. Chen et al., "Learning Evolving Tools for Large Language Models," in *Proc. Int. Conf. Learning Representations (ICLR)*, Apr. 2025.
 
 [33] B. Wu, E. Meij, and E. Yilmaz, "Beyond Static Toolsets: Self-Evolving LLM Tool Agents via Continual Documentation Adaptation," in *Findings of the Association for Computational Linguistics: ACL 2026*, Jul. 2026, pp. 21519–21539, doi: 10.18653/v1/2026.findings-acl.1082.
 
-[34] A. Chattopadhyay, K. Halder, and P. S. Roy, "Robust Function Calling for LLM Agents Under Interface Drift," Oct. 2026, [Online]. Available: http://arxiv.org/abs/2610.23342
+[34] A. Chattopadhyay, K. Halder, and P. S. Roy, "Robust Function Calling for LLM Agents Under Interface Drift," Oct. 2026, arXiv:2610.23342. [Online]. Available: https://arxiv.org/abs/2610.23342
 
-[35] A. Gupta, "ReliabilityBench: Evaluating LLM Agent Reliability Under Production-Like Stress Conditions," Jan. 2026, [Online]. Available: http://arxiv.org/abs/2601.06112
+[35] A. Gupta, "ReliabilityBench: Evaluating LLM Agent Reliability Under Production-Like Stress Conditions," Jan. 2026, arXiv:2601.06112. [Online]. Available: https://arxiv.org/abs/2601.06112
 
 [36] G. Zhang, M. Fu, K. Wang, F. Wan, M. Yu, and S. Yan, "G-Memory: Tracing Hierarchical Memory for Multi-Agent Systems," in *Advances in Neural Information Processing Systems 38 (NeurIPS)*, Dec. 2025.
 
@@ -89,4 +89,4 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [40] C. Jones, J. Wilkes, N. Murphy, and C. Smith, "Service Level Objectives," in *Site Reliability Engineering*, B. Beyer, C. Jones, J. Petoff, and N. R. Murphy, Eds. Sebastopol, CA, USA: O'Reilly Media, 2016, ch. 4.
 
-[41] F. Bretz, W. Maurer, W. Brannath, and M. Posch, "A graphical approach to sequentially rejective multiple test procedures," *Statistics in Medicine*, vol. 28, no. 4, pp. 586–604, 2009.
+[41] F. Bretz, W. Maurer, W. Brannath, and M. Posch, "A graphical approach to sequentially rejective multiple test procedures," *Statistics in Medicine*, vol. 28, no. 4, pp. 586–604, 2009, doi: 10.1002/sim.3495.

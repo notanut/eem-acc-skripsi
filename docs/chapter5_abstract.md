@@ -1,4 +1,4 @@
-# Title, Abstract and V. Conclusion (provisional draft r1)
+# Title, Abstract and V. Conclusion (provisional draft r2)
 
 <!-- Provisional: written before the supervisor meeting (bimbingan) on how to frame the negative EEM result; adjust
 after it. Every number is from Chapter IV (docs/chapter4.md) and its evidence. Keywords follow the proposal's list,
@@ -17,21 +17,27 @@ adjusted. -->
 
 LLM-based agents that call external APIs face two problems: interfaces change at run time, so calls that follow
 outdated documentation fail, and many agents calling the same API at once can overload it. We propose two components
-and evaluate them in a pre-registered, blinded study. Execution Experience Memory (EEM) turns non-transient API errors
-into structured notes with a verbal reflection, shares them among agents, records what changed in a later successful
-call, and retrieves relevant notes into the prompt. The Adaptive Concurrency Controller (ACC) limits the API calls in
-flight for all agents and adapts the limit with additive-increase/multiplicative-decrease (AIMD) to measured latency
-and overload signals. In a discrete-event simulation with four server regimes, ACC met the latency SLO, call-success and overload limits in all eight loaded scenario cells, the only tested method to do so, and outperformed the closest-to-feasible static global baselines by 0.44–0.56 normalised goodput; against a fixed window tuned for each scenario it lost slightly in two regimes, gained 0.35 where capacity changed, and,
-where a rate limit bound, met more 429 responses (7.3%, within the limit). With a 7B open-weight model on 14 task streams with schema drift,
-EEM was not shown to be non-inferior to an agent without memory (48 against 60 of 280 tasks solved), although it was non-inferior to reflection retrieval and, once a call succeeded, its outcome update recorded the true
-change. Under load, ACC raised the
-number of solved tasks for both agents, but no pre-registered RQ3 test was significant. We release the simulation,
-the task suite, the test chain and all analysis code.
+and evaluate them in a pre-registered study, blinded for the experiments with LLM agents. Execution Experience Memory
+(EEM) turns non-transient API errors into structured notes with a verbal reflection, shares them among agents,
+records what changed in a later successful call, and retrieves relevant notes into the prompt. The Adaptive
+Concurrency Controller (ACC) limits the API calls in flight for all agents and adapts the limit with
+additive-increase/multiplicative-decrease (AIMD) to measured latency and overload signals. In a discrete-event
+simulation with four server regimes, ACC was the only tested method (among static windows, token buckets and
+ablations) that met the latency SLO, call-success and overload limits in all eight loaded scenario cells. Against a
+fixed window tuned for each scenario, it lost 0.068 and 0.063 normalised goodput in two regimes, gained 0.35 where
+capacity changed, and, contrary to the pre-registered expectation, had a higher overload rate where a rate limit
+bound (7.3%, within the limit). With a 7B open-weight model on 14 task streams with schema drift, EEM was not shown to be
+non-inferior to an agent without memory (48 against 60 of 280 tasks solved); it was non-inferior only to reflection
+retrieval, which itself solved fewer tasks (38). Before a call succeeded, only 14.8% of EEM's notes named the true
+change. Under load, both agents solved more tasks with ACC than without a window (49 against 30 and 41 against 32
+of 200), but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at least as well (46
+against 41, descriptive). We release the
+simulation, the task suite, the test chain and all analysis code.
 
 *Index Terms* — LLM agents, tool learning, schema drift, self-reflection, agent memory, adaptive concurrency control,
 AIMD, rate limiting, pre-registration.
 
-<!-- About 230 words. "We release": only if the repository will be made public; otherwise drop the last sentence. -->
+<!-- About 260 words. "We release": only if the repository will be made public; otherwise drop the last sentence. -->
 
 ## V. Conclusion
 
@@ -42,37 +48,50 @@ before the test phase, whose results stayed blinded until the primary analysis r
 for bit from the exported runs.
 
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
-was the only method that kept every loaded scenario within the limits, and a configuration selected without a
-scenario still worked on it. It is not free: where one small window is optimal and known, a fixed window does better;
-AIMD finds a rate limit by exceeding it, at a bounded 429 rate and higher end-to-end latency; and it recovers slowly
-after capacity returns. Its feasibility depended most on the target margin $\kappa$: every feasible configuration used the lowest value
-tested, 0.8.
+was the only tested method that kept every loaded scenario cell within the limits. On development seeds, a
+configuration selected without one scenario was still feasible on it, although the grid itself, including
+$\kappa = 0.8$, was set after calibration runs on all four regimes. It is not free: where a single small window is
+optimal (CAP-steady) or the optimal window is known in advance (CAP-burst), a fixed window does slightly better (by
+0.068 and 0.063); AIMD finds a rate limit by exceeding it, here at an overload rate of 7.3% (within the 10% limit) and with
+higher end-to-end latency; and it recovers slowly after capacity returns. Its feasibility depended most on the target
+margin $\kappa$: every feasible grid configuration used the lowest grid value, 0.8 ($\kappa = 0.7$, tested only in
+the boundary check, was also feasible), and along the feasible front its score fell as the additive step $\alpha$
+grew.
 
-**EEM (RQ1, RQ3).** EEM did not help the 7B agent solve more tasks. It recorded the drift partly, and once a later call had succeeded, the outcome update recorded the true change in its notes, yet the agent solved fewer tasks than without memory, met more
-drift errors per task, and ran out of steps more often. Reflection retrieval did worse still, so an unstructured
-verbal memory is not a safe default either. The study cannot say which of three explanations holds: the benefit per
-exposure is too small to change a task's outcome, notes are often wrong when they are used (before a success, most
-did not name the change), or the extra prompt material distracts a small model. An oracle arm that sees the current
-documentation solved about three times as many tasks (descriptive, 5 streams), so the gap that memory would have to
-close is large, and in this setup no memory variant closed any of it. Under load, ACC protected the API in the presence of
-LLM agents, and the agents solved more tasks with it, but not significantly.
+**EEM (RQ1, RQ3).** EEM did not help the 7B agent solve more tasks: it solved fewer than the agent without memory (48
+against 60 of 280; non-inferiority not shown), met more drift errors per task, and ran out of steps more often. It
+recorded the drift only partly. Repeat exposures to a drifted operation failed less often than without memory (81.5%
+against 99.3%), and once a later call had succeeded, the outcome update recorded the true change in its notes (by
+construction); before a success, only 14.8% of its notes named the change. In this setup, reflection retrieval also solved
+fewer tasks than the agent without memory (38 against 60 of 280; secondary test). The study cannot say which of three explanations holds: the benefit per
+exposure is too small to change a task's outcome, notes are often wrong when they are used, or the extra prompt
+material distracts a small model. An oracle arm that sees the current schema of every operation from the start solved
+about three times as many tasks as the agent without memory (67% against 21%; descriptive, 5 streams). This is an
+upper bound, since the oracle also helps on first exposures, which no memory can; still, the gap is large, and in this
+setup no memory variant closed any of it. Under load, ACC protected the API in the presence of LLM agents; both agents
+solved more tasks with it than without a window, but the one pre-registered test was not significant, and for EEM a
+fixed window of 4 did at least as well (46 against 41, descriptive).
 
-**Implications.** For agents that call evolving APIs, the results argue for (i) giving the agent the current schema of a
-failing operation directly, rather than relying on it to look the schema up or to remember past errors; (ii) writing a note only after a fix is confirmed, since notes written before a confirmed fix rarely named the true change; and (iii) controlling concurrency against latency, not only against 429 responses.
+**Implications.** For agents that call evolving APIs, the results argue for (i) giving the agent the current schema
+directly, rather than relying on it to look the schema up or to remember past errors (arm R: 67% against 21%,
+descriptive); whether injecting the schema only when an operation fails is enough was not tested; and (ii)
+controlling concurrency against latency, not only against 429 responses (in simulation, ACC without its latency branch
+was feasible in 1 of 8 cells).
 
 **Limitations and future work.** The findings hold for one 4-bit 7B model, a synthetic API with dense drift, modelled
 LLM time and 14 test streams, which can detect only differences of about two tasks per stream. Future work should
-test EEM with stronger models and with a documentation-refresh step, confirm-before-write notes, and a prompt tuned
-for EEM rather than for the memory-less agent; evaluate ACC on real APIs and with LLM agents that produce a larger
-share of the load; and replace the modelled LLM time with measured times, on which the RQ3 effect of ACC depended.
+test EEM with stronger models, with a documentation-refresh step, and with notes written only after a fix is
+confirmed (a hypothesis that no arm here tested), and with a prompt tuned for
+EEM rather than for the agent without memory; evaluate ACC on real APIs and with LLM agents that produce a larger
+share of the load; and replace the modelled LLM time with measured times, to which the RQ3 effect of ACC was
+sensitive (descriptive, 5 seeds).
 
 ## Notes for the authors (not part of the paper text)
 
-- "Outperformed the best static global baselines by 0.44–0.56": P1a +0.444, P1b +0.558 (closest-to-feasible global
-  baselines; Section IV-B2). If the supervisor prefers, replace with "where a fixed window tuned for each scenario
-  lost or gained 0.06–0.35" only.
-- "Three times as many tasks": R 67% against C2 20% on streams 2000–2004 (descriptive, Table VIII); against C0 21% it
-  is 3.2 times.
-- Implication (i)-(iii) are recommendations from the observations, not tested claims; keep them in "Implications".
-- RQ4 is answered in Section IV-G; the Conclusion folds it into the ACC paragraph and the EEM sentence about
-  sensitivity is not repeated (EEM was insensitive to $k$ and $\theta_{\text{link}}$ in the sweep).
+- r2 (2026-12-09) applies the user's second opinion: P1 (+0.444/+0.558, "close to certain by construction") is no
+  longer in the Abstract; P2 numbers are given instead. The 178/178 note correctness is by construction and is no
+  longer presented as a finding; the 14.8% is. Implication "notes only after a confirmed fix" moved to future work as
+  a hypothesis (arms A2 17% and C2-OU 16% against C2 20% do not support it).
+- "Three times as many tasks": R 67% against C0 21% is 3.2 times; against C2 20% it is 3.35 times (streams 2000–2004,
+  descriptive, Table VIII).
+- RQ4 is answered in Section IV-G; the Conclusion folds the ACC part into the ACC paragraph.

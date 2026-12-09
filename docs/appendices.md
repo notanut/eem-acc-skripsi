@@ -18,7 +18,7 @@ controller's start value, beat ACC almost everywhere. An independent review of v
 The scenarios were redesigned after seeing this. To keep the comparison fair, v2 (a) stated the expected direction
 of every comparison in advance, (b) compares ACC with the best fixed window of each scenario, where ACC was expected
 to lose in two scenarios, and (c) repeats the selection leaving one scenario out. Appendix B gives the v2 calibration
-that the expectations were derived from. (Source: `docs/rq2_design_v2.md`, sections 0 and 11.)
+that the expectations were derived from. (The design document and the calibration data are in the repository.)
 
 ## Appendix B. RQ2 v2 Calibration (Development Seeds; Not Results)
 
@@ -29,7 +29,7 @@ $\alpha = 0.75$, $\beta = 0.5$, $\epsilon = 0.05$, $n_c = 32$, $\kappa = 0.8$.
 
 *Table B1. v2 calibration (development seeds 0–1).*
 
-| scenario | M | W2 | W4 | W8 | W16 | W24 | W32 | W48 | W64 | W96 | ACC (kappa=0.8) |
+| scenario | M | W2 | W4 | W8 | W16 | W24 | W32 | W48 | W64 | W96 | ACC ($\kappa = 0.8$) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | CAP-steady | 8 | 10 / 0.00 | 19 / 0.00 | 15 / 0.33 | 15 / 0.33 | 15 / 0.33 | 15 / 0.33 | 15 / 0.33 | 15 / 0.33 | 15 / 0.33 | 17.6 / 0.020 |
 | CAP-steady | 32 | 10 / 0.00 | 19 / 0.00 | 15 / 0.67 | 15 / 0.61 | 15 / 0.61 | 15 / 0.61 | 15 / 0.61 | 15 / 0.61 | 15 / 0.61 | 16.6 / 0.028 |
@@ -44,14 +44,17 @@ $\alpha = 0.75$, $\beta = 0.5$, $\epsilon = 0.05$, $n_c = 32$, $\kappa = 0.8$.
 | CAP-burst | 32 | 10 / 0.00 | 19 / 0.00 | 39 / 0.00 | 77 / 0.00 | 105 / 0.00 | 102 / 0.01 | 100 / 0.11 | 101 / 0.10 | 101 / 0.10 | 83.9 / 0.007 |
 | CAP-burst | 96 | 10 / 0.00 | 19 / 0.00 | 39 / 0.00 | 77 / 0.00 | 116 / 0.00 | 103 / 0.05 | 90 / 0.66 | 92 / 0.64 | 92 / 0.64 | 106.1 / 0.007 |
 
-The windows $W = 12$ and $W = 20$ were added to the grid after this table (design decision D24), because the grid had
+The windows $W = 12$ and $W = 20$ were added to the grid after this table, because the grid had
 nothing between 16 and 24: in a calibration run of RATE-steady at $M = 96$ (seed 0), $W = 20$ reached 97.0 calls/s with
 no 429 responses, against 96.4 for ACC. The RATE-steady expectation ("far fewer 429s for ACC") had been written when
 the best calibrated windows were 24–32, which had 51% 429 responses, and was not revised (Section IV-A, Disclosure).
 
 ## Appendix C. Selection Before the RQ1/RQ3 Test Phase
 
-The S3.4 pilot chain ran on development streams before the RQ1/RQ3 test-phase freeze.
+The selection chain ran on development streams before the RQ1/RQ3 test-phase freeze. Before the EEM sweep it was
+re-pinned (6ad55ac → 9042d06) because the GPU backend, numpy and the Python minor version had changed; the re-pin was
+accepted as a freeze addendum, 36 finished units were adopted by replay, and the six sweep units on stream 1010,
+which had not finished, were re-run.
 
 - *Documentation-tool wording:* three wordings of the `get_api_docs` instruction were run with C0 on development
   streams 1000–1001 (40 tasks each); W1 solved 15, W2 4 and W3 14, and W1 was kept (highest C0 success).
@@ -61,7 +64,7 @@ The S3.4 pilot chain ran on development streams before the RQ1/RQ3 test-phase fr
   both finished and passed verification.
 - *EEM selection sweep:* Table XI (Section IV-G).
 
-(Source: `docs/evidence/s34_chain_2026-11-27.json`, log entries n = 0, 1, 2, 7.)
+(The chain record is in the repository.)
 
 ## Appendix D. EEM Implementation Details
 
@@ -140,21 +143,21 @@ the outcome update and the re-check run when the successful response arrives.
 Observation lengths (400 characters for an error, status code included in the cut text; 1,500 for a success body;
 documentation responses in full); reflection: the LLM is asked for one instruction of at most 40 words (not enforced)
 and generates at most 60 tokens; the context limit (the prompt plus the action's 320 tokens and a margin of 4 must
-fit 8,192 tokens, else the task ends as a context overflow); EEM parameters from the S3.4
+fit 8,192 tokens, else the task ends as a context overflow); EEM parameters from the
 selection ($k = 5$, $k_s = 3$, $\theta_{\text{link}} = 0.65$); MaxSteps = minimal calls + 1 + 6.
 
 ### The example note in III-B
 
-From the S3.4 dev pilot (unit `s34-B-r1-rq1-s1002-C2`, note 2, `find_customer`, dev seed 1002): created in task 1,
+From the development pilot (EEM, development stream 1002, the note for `find_customer`): created in task 1,
 merged 49 times (later reflections replaced earlier ones), closed in task 19 at step 5 after the error at step 3,
-with the rename `email` -> `email_address`. The line shown is the note's final state, rendered in the store's format
-(verified by the fresh-context review). It also shows the limits the paper states: the reflection is vague, and the
+with the rename `email` -> `email_address`. The line shown is the note's final state, rendered in the store's format.
+It also shows the limits the paper states: the reflection is vague, and the
 first reflection of this note ("Use the <email>'s ID instead of email to find the <email>.") contains placeholders
 in odd places.
 
 ## Appendix E. Test-Phase Record
 
-The RQ1/RQ3 test phase ran as one automatic chain (final bundle: `docs/evidence/s35_results_2026-12-09/s35_bundle.json`).
+The RQ1/RQ3 test phase ran as one automatic chain (its final record is in the repository).
 
 | Step | Content | Units |
 |---|---|---|

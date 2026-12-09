@@ -39,17 +39,19 @@ SECTION2_IDS = ["R1", "R2", "R3", "R4", "R5", "R6"]
 # Changes first made in this draft (not in an earlier patch file).
 N1_TEXT = (
     "In a pre-registered evaluation, ACC was the only tested method that kept a simulated shared API within its "
-    "latency, call-success and overload limits in all eight loaded scenario cells, whereas EEM was not shown to be "
-    "non-inferior to an agent without memory when a 7B model met schema drift; under load, ACC raised the number of "
-    "tasks the agents solved, but not significantly."
+    "latency, call-success and overload limits in all eight loaded scenario cells, although a fixed window tuned for "
+    "each scenario did slightly better in two of the four regimes. EEM was not shown to be non-inferior to an agent "
+    "without memory when a 7B model met schema drift. Under load, both agents solved more tasks with ACC than "
+    "without a window, but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at "
+    "least as well (descriptive)."
 )
 R7A_ANCHOR = 'reported as HTTP 200 with an error body).'
 R7A_TEXT = (
     "Renamed parameters, new required fields and moved operations overlap with the API modifications of ToolQA-D "
-    "[32] (renamed APIs and parameters, new parameters, changed invocation formats), and type changes do so partly; "
-    "enum value changes and silent errors are additions. Unlike the setting of SchemaShield-Lite "
-    "[34], the agent's documentation stays outdated while the server enforces the new schema, unless the agent calls "
-    "the documentation tool."
+    "[32] (renamed APIs and parameters, new parameters, changed parameter formats), and type changes do so partly; "
+    "enum value changes and silent errors are additions. Unlike SchemaShield-Lite [34], where the "
+    "model is given the drifted interface, the agent here is given the old schema while the server enforces the new "
+    "one, unless it calls the documentation tool."
 )
 R7B_ANCHOR = "than C0 [−1.28, 0.11], two-sided $p = 0.117$."
 R7B_TEXT = (

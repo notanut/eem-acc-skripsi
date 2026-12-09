@@ -406,7 +406,7 @@ succeeded in 15.1% of exposures with informative errors and 4.0% with terse ones
 The design also stated no strong prior for C3 against C2 or for C2 against C1, which bears on how NI3 and S3 are
 read. The task-level GEE model (logistic, with condition, centred position and their interaction; stream-clustered,
 bias-reduced covariance) gives a C2-by-position interaction of −0.011 log-odds per task [−0.073, 0.050], i.e. no sign
-of a growing advantage. The frozen rule for quoting the mixed-effects model (D208) is not met, because its MAP fit
+of a growing advantage. The frozen rule for quoting the mixed-effects model is not met, because its MAP fit
 did not converge; the GEE model is therefore reported alone. C0 has no memory, so its higher second-half success is not
 learning; its position slope in the GEE model, 0.021 log-odds per task [−0.042, 0.084], is compatible with chance.
 
@@ -447,7 +447,7 @@ was of similar length in the four RQ1 conditions (median 76–92 characters; des
   change (1.7%) or a silent error (2.4%); by style, 15.1% with informative errors against 4.0% with terse ones (C0: 0%
   throughout, C1: at most 5.5%; C3 behaved like C2, 14.1% and 4.3%). The numbers of exposures per drift type and
   style are in the evidence files (59–138 per type for C2).
-- *Note correctness* (strict / loose type matching, D209). Before any successful call, a C2 note named the true
+- *Note correctness* (strict / loose type matching). Before any successful call, a C2 note named the true
   change (the new field, type, value or operation) in 14.8% of cases, and its LLM reflection line alone in 10.3% /
   10.7% (21 contradictions in 1,028 notes). C1's reflections, the like-for-like comparison, named it more often:
   15.4% / 16.5% (31 contradictions in 1,585). The outcome update records what changed in the call that later
@@ -459,8 +459,8 @@ was of similar length in the four RQ1 conditions (median 76–92 characters; des
   ones in 65% of calls for C2 (51% for C1). C1's retrievals were crowded by near-duplicate reflections: 95% of them
   contained duplicates, which filled 45% of the slots on average.
 
-Taken together, EEM recorded the drift partly (correct notes after a success, fewer repeat exposures failing on their
-first call), but C2 met more drift errors per task than C0 overall (4.43 against 4.01), and this did not translate
+Taken together, EEM recorded the drift partly (fewer repeat exposures failing on their first call, although before a success only
+14.8% of its notes named the true change), but C2 met more drift errors per task than C0 overall (4.43 against 4.01), and this did not translate
 into more solved tasks. The design does not isolate why. Descriptively, C2 had more other errors per task than C0
 (3.24 against 2.45), ran out of steps more often (76.4% against 63.9%) and carried more prompt tokens per task. Part
 of the "other" errors follows from the drift itself: the oracle arm R, which changes only the documentation, had 1.37
@@ -588,30 +588,35 @@ Table X. (`docs/evidence/s35_results_2026-12-09/fig_rq3_cells.png`)
 ## G. RQ4: Sensitivity to Hyperparameters
 
 RQ4 asks how sensitive the results are to the methods' hyperparameters. It was answered from the selection sweeps on
-development seeds that preceded each test phase; no test seed was used for it.
+development seeds that preceded each test phase; the test-seed results cited below are given only for comparison.
 
 **1) ACC.** Of the 243 configurations of the RQ2 grid, 56 were feasible on the development seeds, all of them with
-the lowest target margin, $\kappa = 0.8$; none of the 81 configurations with $\kappa = 0.9$ and none with
-$\kappa = 1.0$ was. Within the feasible set the score varied little: the five best configurations scored within 0.5%
-of each other (0.952–0.948). Moving each parameter of the selected configuration one step beyond the grid edge gave
-no better score (0.927–0.947 against 0.948; Section IV-B6), and the configuration chosen without each scenario in turn
-was feasible on the left-out scenario in all four folds (Section IV-B4). On the test seeds, the same configuration
-with $\kappa = 1$ violated the SLO in CAP-steady, and the $\kappa = 1$ configuration closest to feasible on the
-development seeds did as well (Table IV). Among the feasible configurations, ACC's score was therefore insensitive to $\alpha$, $\beta$, $\epsilon$ and
-$n_c$, but feasibility depended on $\kappa$: every feasible configuration used $\kappa = 0.8$. This is a larger margin
-than the band condition of Section III-C requires, since $\kappa(1+\epsilon) \le 1$ also holds for $\kappa = 0.9$ with
-$\epsilon \in \{0.05, 0.1\}$, and none of those configurations was feasible. Feasibility also depended on the other
-parameters: 56 of the 81 configurations with $\kappa = 0.8$ were feasible.
+the lowest grid value of the target margin, $\kappa = 0.8$; none of the 81 configurations with $\kappa = 0.9$ and none
+with $\kappa = 1.0$ was. The $\kappa = 0.9$ configurations failed almost only in CAP-steady (240 of their 243
+CAP-steady cells, out of 270 failing cells), the capacity-4 regime. Moving each parameter of the selected configuration
+one step beyond the grid edge gave no better score (0.927–0.947 against 0.948; Section IV-B6); the step to
+$\kappa = 0.7$ was also feasible (0.934). The configuration chosen without each scenario in turn was feasible on the
+left-out scenario in all four folds (Section IV-B4). For comparison, on the test seeds the same configuration with
+$\kappa = 1$ violated the SLO in CAP-steady, and so did the $\kappa = 1$ configuration closest to feasible on the
+development seeds (Table IV). Feasibility thus depended on $\kappa$: every feasible grid configuration used
+$\kappa = 0.8$. This is a larger margin than the band condition of Section III-C requires, since $\kappa(1+\epsilon)
+\le 1$ also holds for $\kappa = 0.9$ with $\epsilon \in \{0.05, 0.1\}$. Feasibility also depended on the other
+parameters: 56 of the 81 configurations with $\kappa = 0.8$ were feasible. Along the feasible Pareto front, the score
+fell with the additive step $\alpha$ (0.939–0.952 at $\alpha = 0.25$, 0.932–0.935 at $\alpha = 0.5$, 0.895 at
+$\alpha = 0.75$), while $\beta$, $\epsilon$ and $n_c$ changed it by at most about 0.02 (including $n_c = 64$ in the
+boundary check).
 
 **2) EEM.** Before the RQ1 test phase, six EEM configurations were run on four development streams (seeds 1007–1010,
 20 tasks each): $k \in \{3, 5\}$, with $k_s = 2$ for $k = 3$ and $k_s = 3$ for $k = 5$, crossed with
 $\theta_{\text{link}} \in \{0.5, 0.65, 0.8\}$ (Table XI). All six solved between 17 and 20 of the 80 tasks, within the
 pre-registered margin of one task per stream of the best, and they differed little in API calls per task (9.75–10.01)
 or LLM calls per task (17.2–18.1). The selection was therefore decided by the pre-registered tie-break (fewer API calls
-on jointly solved tasks): $k = 5$, $k_s = 3$, $\theta_{\text{link}} = 0.65$. EEM's success was thus insensitive to $k$ and $\theta_{\text{link}}$ in this range, and the sweep gives no sign that
-another configuration in it would have changed the RQ1 result; it has only four streams, however, and does not cover
-$k = 1$ (a single retrieved note) or values beyond the grid. On the test streams, EEM without links (C3) solved 45 tasks
-against EEM's 48; their equivalence was not shown (Section IV-D3), but the difference was small.
+on jointly solved tasks): $k = 5$, $k_s = 3$, $\theta_{\text{link}} = 0.65$. The sweep showed no detectable sensitivity to $k$ and $\theta_{\text{link}}$ in this range and gives no sign that
+another configuration in it would have changed the RQ1 result; with four streams, however, it could detect only large
+differences, and it does not cover $k = 1$ (a single retrieved note) or values beyond the grid. The best configuration
+(20 of 80, 25%) also stayed below the memory-less agent's development pilot (38 of 100, on other streams). For
+comparison, on the test streams EEM without links (C3) solved 45 tasks against EEM's 48; their equivalence was not
+shown (−0.011 [−0.047, 0.025], TOST $p = 0.029 > 0.025$, margin ±0.05; Section IV-D3), but the difference was small.
 
 *Table XI. EEM selection sweep on development streams 1007–1010 (4 streams × 20 tasks per configuration).*
 
@@ -624,6 +629,7 @@ against EEM's 48; their equivalence was not shown (Section IV-D3), but the diffe
 | cfg5 (selected) | 5 | 3 | 0.65 | 18 | 9.76 | 17.76 |
 | cfg6 | 5 | 3 | 0.80 | 17 | 10.01 | 18.08 |
 
-API and LLM calls per task are averages over all 80 tasks. The tie-break compared API calls on jointly solved
-tasks, which the table does not show; this is why cfg5 was selected although cfg2 has more solved tasks and fewer
-API calls per task here.
+API and LLM calls per task are averages over all 80 tasks. The tie-break compared mean API calls on the tasks that all
+six configurations solved, which the table does not show (the chain record keeps only the decision); this is why cfg5
+was selected although cfg2, the default configuration, has more solved tasks and fewer API calls per task
+here.

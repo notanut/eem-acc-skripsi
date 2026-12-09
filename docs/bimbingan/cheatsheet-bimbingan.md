@@ -68,10 +68,10 @@ uji); analisis utama bisa direproduksi **persis sama** (hash identik) dari hasil
 ### 2.5 Hasil dan penutup (±1,5 menit)
 
 > "ACC adalah satu-satunya metode yang memenuhi semua batas di 8 sel terbebani (4 skenario server). EEM tidak lebih baik dari agen
-> tanpa memori: 48 lawan 60 dari 280 tugas. Setelah ada panggilan yang berhasil, outcome update EEM memang
-> mencatat perubahan yang benar, tapi itu tidak menambah tugas yang selesai. Agen yang langsung diberi dokumentasi terbaru menyelesaikan
-> sekitar tiga kali lebih banyak tugas, jadi celahnya besar. Di RQ3, ACC menaikkan tugas yang selesai tapi tidak
-> signifikan. Kami ingin minta masukan cara framing hasil ini di paper."
+> tanpa memori: 48 lawan 60 dari 280 tugas. Sebelum ada panggilan yang berhasil, hanya 14,8% catatan EEM
+> yang menyebut perubahan yang benar. Agen yang langsung diberi dokumentasi terbaru menyelesaikan
+> sekitar tiga kali lebih banyak tugas, jadi celahnya besar. Di RQ3, dengan ACC kedua agen menyelesaikan lebih banyak
+> tugas, tapi uji pra-registrasinya tidak signifikan, dan untuk EEM window tetap 4 sama baiknya (deskriptif). Kami ingin minta masukan cara framing hasil ini di paper."
 
 ---
 
@@ -153,8 +153,9 @@ rezimnya lebih dulu."*
 
 ### RQ4 (sensitivitas, data dev)
 
-- ACC: 56 dari 243 konfigurasi feasible, **semuanya kappa = 0,8** (nilai terendah di grid). Di antara yang feasible,
-  skornya hampir sama (5 terbaik dalam 0,5%). Feasibility paling bergantung pada **kappa**; kappa = 0,9 tidak pernah
+- ACC: 56 dari 243 konfigurasi feasible, **semuanya kappa = 0,8** (nilai terendah di grid); kappa = 0,7 (hanya di
+  boundary check) juga feasible. Skor turun saat alpha naik (0,952 ke 0,895); beta, epsilon, n_c mengubahnya paling
+  banyak sekitar 0,02. Feasibility paling bergantung pada **kappa**; kappa = 0,9 tidak pernah
   feasible walaupun pita toleransinya sudah di bawah SLO.
 - EEM: keenam konfigurasi menyelesaikan 17-20 dari 80 tugas. Sweep ini tidak memberi tanda bahwa konfigurasi lain
   (dalam rentang itu) akan mengubah hasil RQ1, tapi hanya 4 stream dan tidak mencakup k = 1.
@@ -206,8 +207,8 @@ rezimnya lebih dulu."*
    belajar" dari "belajar tapi tidak terpakai". Hasil negatif ini informatif: celahnya besar (oracle ~3×), dan
    memori tidak menutupnya.
 3. **Evaluasi gabungan** drift + overload sekaligus (RQ3), yang sepengetahuan kami belum ada di literatur.
-4. **Implikasi praktis**: beri agen skema terbaru langsung saat operasi gagal; tulis catatan hanya setelah perbaikan
-   terkonfirmasi; kendalikan konkurensi berdasarkan latensi, bukan hanya 429.
+4. **Implikasi praktis**: beri agen skema terbaru secara langsung (apakah cukup hanya saat operasi gagal belum diuji);
+   kendalikan konkurensi berdasarkan latensi, bukan hanya 429.
 
 ---
 

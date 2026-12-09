@@ -77,3 +77,59 @@ An internal fresh-context review of the same files found 17 items. 16 were verif
 
 The remaining item, the commit hashes in Appendix E, was not verified by the reviewer. It was checked afterwards:
 both hashes are in `s35_bundle.json`.
+
+## Second opinion received (2026-12-09) and r2
+
+The user's second opinion reported 3 ERROR, 9 OVERCLAIM and several MINOR items. Each one was checked against the
+evidence before it was applied.
+
+**Applied in r2:**
+
+- **Section V, κ claim:** "lowest value tested, 0.8" was wrong, since κ = 0.7 was feasible in the boundary check (`boundary_dev.csv`). Now: "lowest grid value", with κ = 0.7 noted.
+- **Section V, "bounded 429 rate":** now "a 429 rate of 7.3% here (within the 10% limit)".
+- **IV-G, "insensitive":** this was wrong along the feasible Pareto front, where the score falls with α from 0.952 to 0.895 (`pareto_dev.csv`). Now: "the score fell with α; β, ε and n_c changed it by at most about 0.02".
+- **Abstract:**
+  - P1 removed, with P2 numbers given instead.
+  - "non-inferior only to reflection retrieval, which itself solved fewer tasks (38)".
+  - 14.8% replaces the by-construction 178/178.
+  - "both agents solved more tasks with ACC (49 vs 30, 41 vs 32); one test, not significant; W = 4 did as well".
+  - Blinding limited to the LLM-agent experiments.
+  - Contradicted endpoint flagged.
+  - "among static windows, token buckets and ablations".
+- **Section V:**
+  - Caveats added to the leave-one-scenario-out result.
+  - Reflection retrieval scoped to "in this setup … secondary test".
+  - Implication (ii) moved to future work as a hypothesis (arms A2 17% and C2-OU 16% against C2 20%).
+  - Implication (i) limited to "the current schema directly"; injection on failure is marked untested.
+  - The CAP-steady/CAP-burst wording now follows IV-B2.
+  - The oracle comparator is named, and the oracle is called an upper bound.
+  - "Sensitive to (descriptive, 5 seeds)" for the RQ3 effect of ACC.
+- **IV-G, other items:**
+  - "No detectable sensitivity" for the EEM sweep, plus a comparison with the development pilot.
+  - The κ = 0.9 failures are reported as mostly CAP-steady (240 of 243 CAP-steady cells, 270 in total; `extra_facts_output.txt`).
+  - C3 numbers added.
+  - "Test-seed results cited only for comparison".
+  - The tie-break note now matches `s34.select_config`.
+- **N1:** "raised" removed; "a fixed window tuned for each scenario did slightly better in two of the four regimes" added.
+- **R7a:** the SchemaShield-Lite contrast now concerns the schema the agent is given.
+- **Appendices:** the process note, internal IDs and "Source: docs/…" lines were removed; "kappa" became κ.
+- **References:** [41] DOI 10.1002/sim.3495 added (checked online); arXiv entries now use the "arXiv:ID" form with https; [32]'s URL dropped for consistency.
+
+**Not applied:**
+
+- **"[38] (RFC 5681) is never cited":** this is incorrect. It is cited in III-A as "[38, Sec. 3.1]" (timeouts), and `test_citations_and_reference_list_match` checks every entry.
+- **Page ranges for [1], [23] and [12]:** not added, because they have not been verified.
+- **Show tie-break values:** the chain record keeps only the decision, so the values are not available without re-running.
+- **Appendix E against IV-C:** kept for now. Appendix E is the record table and IV-C the short summary.
+- **Introduction motivation (W4), conference-length cuts and RQ order:** these are left to the user's decision.
+
+**Fresh-context check of r2 (8 findings, all verified and applied):**
+
+- **Fixed window of 4:** the W = 4 comparison exists only for EEM and is descriptive (46 vs 41), so the sentence is now scoped that way.
+- **"Worse still":** replaced by "C1 solved fewer tasks than C0 (secondary test)". The comparison of C1 with EEM was not significant.
+- **178/178 in IV-D:** removed as evidence, because it holds by construction.
+- **7.3%:** this is an overload rate, not only 429 responses.
+- **Note on arm A2:** removed from the future-work hypothesis. No arm tested it.
+- **R7a:** the patch's wording, "changed parameter formats", is now used.
+- **Internal IDs:** D208 and D209 removed from the paper text.
+- **Appendix C:** now discloses the re-pin of the selection chain (6ad55ac → 9042d06: backend, numpy and Python minor changed; 36 units adopted; the 6 stream-1010 sweep units re-run).

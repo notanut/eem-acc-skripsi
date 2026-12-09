@@ -136,7 +136,7 @@ succeeded in 15.1% of exposures with informative errors and 4.0% with terse ones
 The design also stated no strong prior for C3 against C2 or for C2 against C1, which bears on how NI3 and S3 are
 read. The task-level GEE model (logistic, with condition, centred position and their interaction; stream-clustered,
 bias-reduced covariance) gives a C2-by-position interaction of −0.011 log-odds per task [−0.073, 0.050], i.e. no sign
-of a growing advantage. The frozen rule for quoting the mixed-effects model (D208) is not met, because its MAP fit
+of a growing advantage. The frozen rule for quoting the mixed-effects model is not met, because its MAP fit
 did not converge; the GEE model is therefore reported alone. C0 has no memory, so its higher second-half success is not
 learning; its position slope in the GEE model, 0.021 log-odds per task [−0.042, 0.084], is compatible with chance.
 
@@ -177,7 +177,7 @@ was of similar length in the four RQ1 conditions (median 76–92 characters; des
   change (1.7%) or a silent error (2.4%); by style, 15.1% with informative errors against 4.0% with terse ones (C0: 0%
   throughout, C1: at most 5.5%; C3 behaved like C2, 14.1% and 4.3%). The numbers of exposures per drift type and
   style are in the evidence files (59–138 per type for C2).
-- *Note correctness* (strict / loose type matching, D209). Before any successful call, a C2 note named the true
+- *Note correctness* (strict / loose type matching). Before any successful call, a C2 note named the true
   change (the new field, type, value or operation) in 14.8% of cases, and its LLM reflection line alone in 10.3% /
   10.7% (21 contradictions in 1,028 notes). C1's reflections, the like-for-like comparison, named it more often:
   15.4% / 16.5% (31 contradictions in 1,585). The outcome update records what changed in the call that later
@@ -189,8 +189,8 @@ was of similar length in the four RQ1 conditions (median 76–92 characters; des
   ones in 65% of calls for C2 (51% for C1). C1's retrievals were crowded by near-duplicate reflections: 95% of them
   contained duplicates, which filled 45% of the slots on average.
 
-Taken together, EEM recorded the drift partly (correct notes after a success, fewer repeat exposures failing on their
-first call), but C2 met more drift errors per task than C0 overall (4.43 against 4.01), and this did not translate
+Taken together, EEM recorded the drift partly (fewer repeat exposures failing on their first call, although before a success only
+14.8% of its notes named the true change), but C2 met more drift errors per task than C0 overall (4.43 against 4.01), and this did not translate
 into more solved tasks. The design does not isolate why. Descriptively, C2 had more other errors per task than C0
 (3.24 against 2.45), ran out of steps more often (76.4% against 63.9%) and carried more prompt tokens per task. Part
 of the "other" errors follows from the drift itself: the oracle arm R, which changes only the documentation, had 1.37
