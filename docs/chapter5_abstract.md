@@ -21,18 +21,17 @@ and evaluate them in a pre-registered study, blinded for the experiments with LL
 (EEM) turns non-transient API errors into structured notes with a verbal reflection, shares them among agents,
 records what changed in a later successful call, and retrieves relevant notes into the prompt. The Adaptive
 Concurrency Controller (ACC) limits the API calls in flight for all agents and adapts the limit with
-additive-increase/multiplicative-decrease (AIMD) to measured latency and overload signals. In a discrete-event
-simulation with four server regimes, ACC was the only tested method (among static windows, token buckets and
-ablations) that met the latency SLO, call-success and overload limits in all eight loaded scenario cells. Against a
-fixed window tuned for each scenario, it lost 0.068 and 0.063 normalised goodput in two regimes, gained 0.35 where
-capacity changed, and, contrary to the pre-registered expectation, had a higher overload rate where a rate limit
-bound (7.3%, within the limit). With a 7B open-weight model on 14 task streams with schema drift, EEM was not shown to be
-non-inferior to an agent without memory (48 against 60 of 280 tasks solved); it was non-inferior only to reflection
-retrieval, which itself solved fewer tasks (38). Before a call succeeded, only 14.8% of EEM's notes named the true
-change. Under load, both agents solved more tasks with ACC than without a window (49 against 30 and 41 against 32
-of 200), but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at least as well (46
-against 41, descriptive). We release the
-simulation, the task suite, the test chain and all analysis code.
+additive-increase/multiplicative-decrease (AIMD) to measured latency and overload signals. With a 7B open-weight model
+on 14 task streams with schema drift, EEM was not shown to be non-inferior to an agent without memory (48 against 60
+of 280 tasks solved); it was non-inferior only to reflection retrieval, which itself solved fewer tasks (38). Before a
+call succeeded, only 14.8% of EEM's notes named the true change. In a discrete-event simulation with four server
+regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the latency SLO,
+call-success and overload limits in all eight loaded scenario cells. Against a fixed window tuned for each scenario,
+it lost 0.068 and 0.063 normalised goodput in two regimes, gained 0.35 where capacity changed, and, contrary to the
+pre-registered expectation, had a higher overload rate where a rate limit bound (7.3%, within the limit). Under load,
+both agents solved more tasks with ACC than without a window (49 against 30 and 41 against 32 of 200), but the one
+pre-registered test was not significant, and for EEM a fixed window of 4 did at least as well (46 against 41,
+descriptive). We release the simulation, the task suite, the test chain and all analysis code.
 
 *Index Terms* — LLM agents, tool learning, schema drift, self-reflection, agent memory, adaptive concurrency control,
 AIMD, rate limiting, pre-registration.
@@ -47,6 +46,18 @@ the methods' parameters (RQ4). The primary tests were pre-registered and run on 
 before the test phase, whose results stayed blinded until the primary analysis ran, and that analysis reproduces bit
 for bit from the exported runs.
 
+**EEM (RQ1).** EEM did not help the 7B agent solve more tasks: it solved fewer than the agent without memory (48
+against 60 of 280; non-inferiority not shown), met more drift errors per task, and ran out of steps more often. It
+recorded the drift only partly. Repeat exposures to a drifted operation failed less often than without memory (81.5%
+against 99.3%), and once a later call had succeeded, the outcome update recorded the true change in its notes (by
+construction); before a success, only 14.8% of its notes named the change. In this setup, reflection retrieval also solved
+fewer tasks than the agent without memory (38 against 60 of 280; secondary test). The study cannot say which of three explanations holds: the benefit per
+exposure is too small to change a task's outcome, notes are often wrong when they are used, or the extra prompt
+material distracts a small model. An oracle arm that sees the current schema of every operation from the start solved
+about three times as many tasks as the agent without memory (67% against 21%; descriptive, 5 streams). This is an
+upper bound, since the oracle also helps on first exposures, which no memory can; still, the gap is large, and in this
+setup no memory variant closed any of it.
+
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
 was the only tested method that kept every loaded scenario cell within the limits. On development seeds, a
 configuration selected without one scenario was still feasible on it, although the grid itself, including
@@ -58,19 +69,9 @@ margin $\kappa$: every feasible grid configuration used the lowest grid value, 0
 the boundary check, was also feasible), and along the feasible front its score fell as the additive step $\alpha$
 grew.
 
-**EEM (RQ1, RQ3).** EEM did not help the 7B agent solve more tasks: it solved fewer than the agent without memory (48
-against 60 of 280; non-inferiority not shown), met more drift errors per task, and ran out of steps more often. It
-recorded the drift only partly. Repeat exposures to a drifted operation failed less often than without memory (81.5%
-against 99.3%), and once a later call had succeeded, the outcome update recorded the true change in its notes (by
-construction); before a success, only 14.8% of its notes named the change. In this setup, reflection retrieval also solved
-fewer tasks than the agent without memory (38 against 60 of 280; secondary test). The study cannot say which of three explanations holds: the benefit per
-exposure is too small to change a task's outcome, notes are often wrong when they are used, or the extra prompt
-material distracts a small model. An oracle arm that sees the current schema of every operation from the start solved
-about three times as many tasks as the agent without memory (67% against 21%; descriptive, 5 streams). This is an
-upper bound, since the oracle also helps on first exposures, which no memory can; still, the gap is large, and in this
-setup no memory variant closed any of it. Under load, ACC protected the API in the presence of LLM agents; both agents
-solved more tasks with it than without a window, but the one pre-registered test was not significant, and for EEM a
-fixed window of 4 did at least as well (46 against 41, descriptive).
+**Both under load (RQ3).** ACC protected the API in the presence of LLM agents; both agents solved more tasks with it
+than without a window, but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at
+least as well (46 against 41, descriptive).
 
 **Implications.** For agents that call evolving APIs, the results argue for (i) giving the agent the current schema
 directly, rather than relying on it to look the schema up or to remember past errors (arm R: 67% against 21%,
