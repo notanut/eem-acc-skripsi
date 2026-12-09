@@ -1,11 +1,6 @@
-# IV. RESULTS — RQ4 part (draft r2)
+# IV. RESULTS — part E (draft r4)
 
-<!-- Draft for the user's review. RQ4 was answered from the selection sweeps that ran before the test phases, as the
-design planned (stage3_design.md section 1: "ACC: RQ2 dev grid + boundary check. EEM: the dev selection sweep"). No
-new runs. Sources: docs/evidence/rq2_v2_analysis_2026-12-08/ (pareto_dev.csv, boundary_dev.csv, loso_dev.csv,
-test_descriptive.csv) and docs/evidence/s34_chain_2026-11-27.json (log entry n = 7, step F). -->
-
-## G. RQ4: Sensitivity to Hyperparameters
+## E. RQ4: Sensitivity to Hyperparameters
 
 RQ4 asks how sensitive the results are to the methods' hyperparameters. It was answered from the selection sweeps on
 development seeds that preceded each test phase; the test-seed results cited below are given only for comparison.
@@ -14,11 +9,11 @@ development seeds that preceded each test phase; the test-seed results cited bel
 the lowest grid value of the target margin, $\kappa = 0.8$; none of the 81 configurations with $\kappa = 0.9$ and none
 with $\kappa = 1.0$ was. The $\kappa = 0.9$ configurations failed almost only in CAP-steady (240 of their 243
 CAP-steady cells, out of 270 failing cells), the capacity-4 regime. Moving each parameter of the selected configuration
-one step beyond the grid edge gave no better score (0.927–0.947 against 0.948; Section IV-B6); the step to
+one step beyond the grid edge gave no better score (0.927–0.947 against 0.948; Section IV-C6); the step to
 $\kappa = 0.7$ was also feasible (0.934). The configuration chosen without each scenario in turn was feasible on the
-left-out scenario in all four folds (Section IV-B4). For comparison, on the test seeds the same configuration with
+left-out scenario in all four folds (Section IV-C4). For comparison, on the test seeds the same configuration with
 $\kappa = 1$ violated the SLO in CAP-steady, and so did the $\kappa = 1$ configuration closest to feasible on the
-development seeds (Table IV). Feasibility thus depended on $\kappa$: every feasible grid configuration used
+development seeds (Table VIII). Feasibility thus depended on $\kappa$: every feasible grid configuration used
 $\kappa = 0.8$. This is a larger margin than the band condition of Section III-C requires, since $\kappa(1+\epsilon)
 \le 1$ also holds for $\kappa = 0.9$ with $\epsilon \in \{0.05, 0.1\}$. Feasibility also depended on the other
 parameters: 56 of the 81 configurations with $\kappa = 0.8$ were feasible. Along the feasible Pareto front, the score
@@ -36,7 +31,7 @@ another configuration in it would have changed the RQ1 result; with four streams
 differences, and it does not cover $k = 1$ (a single retrieved note) or values beyond the grid. The best configuration
 (20 of 80, 25%) also stayed below the memory-less agent's development pilot (38 of 100, on other streams). For
 comparison, on the test streams EEM without links (C3) solved 45 tasks against EEM's 48; their equivalence was not
-shown (−0.011 [−0.047, 0.025], TOST $p = 0.029 > 0.025$, margin ±0.05; Section IV-D3), but the difference was small.
+shown (−0.011 [−0.047, 0.025], TOST $p = 0.029 > 0.025$, margin ±0.05; Section IV-B3), but the difference was small.
 
 *Table XI. EEM selection sweep on development streams 1007–1010 (4 streams × 20 tasks per configuration).*
 
@@ -56,8 +51,5 @@ here.
 
 ## Provenance (not part of the paper text)
 
-- ACC: `pareto_dev.csv` / `reporting_facts.csv` (56 feasible, all kappa 0.8), `boundary_dev.csv`, `loso_dev.csv`,
-  `test_descriptive.csv` in `docs/evidence/rq2_v2_analysis_2026-12-08/`; the 81 kappa = 0.9 configurations from
-  `extra_facts_output.txt` there.
-- EEM: `docs/evidence/s34_chain_2026-11-27.json`, log entry n = 7 (step F, `decision.sweep`); configuration
-  definitions in `src/eem_acc/stage3/s34.py` (`CONFIGS`).
+Moved here from `chapter4_rq4.md (G)` when Chapter IV was reordered to RQ1 first (2026-12-09); the earlier provenance and review
+records, with the old section, table and figure numbers, are in `docs/chapter4_notes.md`.

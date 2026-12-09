@@ -1,7 +1,7 @@
 # 10. Hasil: apa yang ditemukan eksperimen
 
 > Level: semua level (baca bab 01, 05, dan 08 dulu untuk istilahnya). Sumber: `HANDOFF.md` bagian 8 (RQ2),
-> `docs/chapter4_rq2.md` (tulisan RQ2), `docs/evidence/s35_results_2026-12-09/` (RQ1/RQ3: `primary.json`,
+> `docs/chapter4.md` (Bab IV), `docs/evidence/s35_results_2026-12-09/` (RQ1/RQ3: `primary.json`,
 > `full_T.json`, `full_S.json`, `s35_bundle.json`). Setiap angka di bawah disalin dari file-file itu.
 > Interpretasi skripsi sendiri (Bab IV RQ1/RQ3) belum ditulis; bab ini melaporkan fakta dan menjelaskan cara
 > membacanya.
@@ -173,7 +173,7 @@ window tetap W = 4 dan token bucket 15/detik pada goodput ternormalisasi (+0,444
 untuk satu rezim bisa mengalahkannya di rezim itu (CAP-steady, CAP-burst); laju overload-nya di RATE-steady lebih
 tinggi dari pembandingnya, berlawanan dengan ekspektasi yang dipra-registrasi. ACC membayar harga di sisi klien: latensi
 end-to-end p95 10-22% di atas window oracle pada skenario yang dibatasi kapasitas dan 76% di atasnya pada RATE-steady
-(`docs/chapter4_rq2.md`).
+(`docs/chapter4_c_rq2.md`).
 
 ## 7. Ringkasan jujur untuk teman-temanmu
 

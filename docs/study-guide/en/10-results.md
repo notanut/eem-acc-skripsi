@@ -1,7 +1,7 @@
 # 10. Results: what the experiments found
 
 > Level: all levels (read chapters 01, 05 and 08 first for the terms). Sources: `HANDOFF.md` section 8 (RQ2),
-> `docs/chapter4_rq2.md` (RQ2 write-up), `docs/evidence/s35_results_2026-12-09/` (RQ1/RQ3: `primary.json`,
+> `docs/chapter4.md` (Chapter IV), `docs/evidence/s35_results_2026-12-09/` (RQ1/RQ3: `primary.json`,
 > `full_T.json`, `full_S.json`, `s35_bundle.json`). Every number below is copied from those files.
 > The thesis's own interpretation (Chapter IV RQ1/RQ3) is not written yet; this chapter reports the facts and
 > explains how to read them.
@@ -167,7 +167,7 @@ The frozen ACC configuration was the only method feasible in all 8 loaded test c
 15/s token bucket on normalised goodput (+0.444, +0.558); a fixed window tuned for one regime can beat it there
 (CAP-steady, CAP-burst); its RATE-steady overload rate was higher than the comparator, contrary to the pre-registered
 expectation. ACC pays a client-side price: end-to-end p95 latency 10-22% above the oracle window in the
-capacity-limited scenarios and 76% above in RATE-steady (`docs/chapter4_rq2.md`).
+capacity-limited scenarios and 76% above in RATE-steady (`docs/chapter4_c_rq2.md`).
 
 ## 7. The honest summary to give your friends
 

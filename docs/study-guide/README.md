@@ -48,6 +48,7 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | 2026-12-09 | `9e0f7a0` (S3.5 test phase over; primary hash reproduced; Chapter IV RQ2 r3) | New chapter 10 (RQ1/RQ3/RQ2 results); status updated in 01, 05, 06, 07, 08, 09; ablation renamed "no decrease" and client-side cost added in 03/04 / Bab 10 baru (hasil); status diperbarui di 01, 05, 06, 07, 08, 09; ablasi diganti nama "no decrease" dan biaya sisi klien ditambahkan di 03/04 |
 | 2026-12-09 | Chapter IV assembled (`tools/build_chapter4.py`), Figs. 4-5, LLM-step rates | 09 reference map (EN + ID): new tool row / peta referensi 09: baris alat baru |
 | 2026-12-09 | RQ4 section, Abstract/Conclusion, appendices, full paper draft (`tools/build_paper_draft.py`) | 09 reference map (EN + ID): new tool row / peta referensi 09: baris alat baru |
+| 2026-12-09 | Chapter IV reordered (RQ1 first; one part file per section) | 04, 09, 10 (EN + ID): paths to the new part files / path ke file bagian yang baru |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 results are the frozen analysis of the finished test phase

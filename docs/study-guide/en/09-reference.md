@@ -126,7 +126,8 @@ that this section lists every module, notebook, tool and experiment script by it
 |------|------------|
 | `docs/section3_revised.md` (+ `.docx`) | Section III Methodology, r8 (matches the frozen Stage 3 code) |
 | `docs/section4_eem_details.md` | EEM fine print moved out of Section III (outcome-update rules) |
-| `docs/chapter4_rq2.md` | Chapter IV, RQ2 part, draft r3 |
+| `docs/chapter4.md` | Chapter IV (assembled; RQ1 first): parts `docs/chapter4_a_setup.md` ... `chapter4_f_limitations.md`, records in `docs/chapter4_notes.md` |
+| `docs/paper_draft.md` | full paper draft (Sections I-V, references, appendices) |
 | `docs/evidence/rq2_v2_analysis_2026-12-08/` | RQ2 tables, figures and extra facts (re-computed 2026-12-08) |
 | `docs/evidence/s35_results_2026-12-09/` | RQ1/RQ3: `primary.json`, `full_T.json`, `full_S.json`, final bundle, reproduction scripts |
 | `docs/bimbingan/cheatsheet-bimbingan.md` | supervisor-meeting cheat sheet (Indonesian) |

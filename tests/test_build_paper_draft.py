@@ -28,10 +28,12 @@ def test_draft_is_up_to_date(draft):
 
 def test_every_change_is_marked_in_the_text(draft):
     text = draft.split("# Change log of this draft")[0]
-    for cid in ALL_IDS:
+    for cid in bpd.SUPERSEDED:
+        assert f"**[Δ {cid}]**" not in text, cid  # its text was replaced as a whole
+    for cid in [c for c in ALL_IDS if c not in bpd.SUPERSEDED]:
         assert f"**[Δ {cid}]**" in text, cid
     # W9 changes two sentences of one bullet; R1 adds two bullets; every other change is marked once.
-    counts = {cid: text.count(f"**[Δ {cid}]**") for cid in ALL_IDS}
+    counts = {cid: text.count(f"**[Δ {cid}]**") for cid in ALL_IDS if cid not in bpd.SUPERSEDED}
     assert counts.pop("W9") == 2 and counts.pop("R1") == 2
     assert set(counts.values()) == {1}
 
@@ -43,7 +45,7 @@ def test_change_log_lists_every_change(draft):
 
 
 def test_old_proposal_passages_are_gone(draft):
-    for old in ("She [21]", "tightly coupled", "achieves high task completion", "metrics.Large",
+    for old in ("She [21]", "tightly coupled", "unified agentic framework", "achieves high task completion", "metrics.Large",
                 "short-term memory", "execution logs", "[1] – [2]", "MCP) compliance",
                 "multiplicative- decrease"):
         assert old not in draft, old

@@ -93,5 +93,5 @@ sensitive (descriptive, 5 seeds).
   longer presented as a finding; the 14.8% is. Implication "notes only after a confirmed fix" moved to future work as
   a hypothesis (arms A2 17% and C2-OU 16% against C2 20% do not support it).
 - "Three times as many tasks": R 67% against C0 21% is 3.2 times; against C2 20% it is 3.35 times (streams 2000–2004,
-  descriptive, Table VIII).
-- RQ4 is answered in Section IV-G; the Conclusion folds the ACC part into the ACC paragraph.
+  descriptive, Table V).
+- RQ4 is answered in Section IV-E; the Conclusion folds the ACC part into the ACC paragraph.

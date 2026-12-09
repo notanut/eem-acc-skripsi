@@ -1,0 +1,43 @@
+# IV. RESULTS — part F (draft r4)
+
+## F. Limitations
+
+**RQ2.** The server is simulated, with one latency model and four regimes; the results show how
+the controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
+(5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling. ACC had a larger tuning budget than
+the static baselines (243 configurations against 12 and 15), and the selected $\kappa$ lies at the lowest grid value;
+the oracle comparison (P2), the $\kappa = 1$ configurations and the boundary check are the parts of the evaluation
+that do not favour ACC by construction. All five selected parameters lie at the edge of the grid, and the boundary
+check moves only one parameter at a time. The test seeds vary only the randomness, not the regimes, so the test
+results are in-sample with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the
+only out-of-regime evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator,
+nothing more. The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce (RQ3
+evaluates ACC with LLM agents). Finally, the scenario set itself was redesigned after a first calibration (Section
+IV-A2, Disclosure).
+
+**RQ1 and RQ3.**
+
+- *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
+  the development streams, which drew drift from a disjoint pool), and most failures were budget exhaustion; a
+  stronger model could use notes differently. The result is about EEM with this model, not about memory in general.
+- *Power.* With 14 streams, the MDD for success is about two tasks per stream; with 10 seeds, 2.2–2.5 tasks per run
+  for RQ3. Smaller effects in either direction could not be detected, and several tests had few untied streams.
+- *Dense, synthetic drift.* 61–70% of calls went to drifted operations, denser than we expect of production APIs; the
+  API suite, the error formats and EEM's parser were written by the same author.
+- *A prompt tuned for C0.* The documentation-tool wording was chosen to maximise C0's success on development streams,
+  and EEM was not re-tuned with it; this favours C0. The development pilot had already shown C2 below C0 (28 against
+  38 of 100).
+- *Modelled time.* Virtual completion times use a measured but modelled LLM time, and the RQ3 ACC effect within EEM
+  depends on it: on the same five seeds, R2's difference was +0.01 with the measured LLM time and +0.10 [0.01, 0.19]
+  with LLM times divided by three (descriptive).
+- *Descriptive arms* run on 5 streams or seeds and support no tests.
+- *RQ3 load.* The LLM agents' successful calls were about 1–1.5% of the scripted agents' (0.18–0.28 against 15–19
+  calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
+- *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes.
+- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps) is stated above; it changed no
+  agent, memory, API or analysis code.
+
+## Provenance (not part of the paper text)
+
+Moved here from `chapter4_rq2.md (B8) and chapter4_rq13.md (F)` when Chapter IV was reordered to RQ1 first (2026-12-09); the earlier provenance and review
+records, with the old section, table and figure numbers, are in `docs/chapter4_notes.md`.

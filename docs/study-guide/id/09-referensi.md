@@ -127,7 +127,8 @@ bahasa.
 |------|--------|
 | `docs/section3_revised.md` (+ `.docx`) | Section III Methodology, r8 (sesuai dengan kode Stage 3 yang dibekukan) |
 | `docs/section4_eem_details.md` | rincian EEM yang dipindahkan dari Section III (aturan outcome update) |
-| `docs/chapter4_rq2.md` | Bab IV, bagian RQ2, draf r3 |
+| `docs/chapter4.md` | Bab IV (sudah dirakit; RQ1 dulu): bagian `docs/chapter4_a_setup.md` ... `chapter4_f_limitations.md`, catatan di `docs/chapter4_notes.md` |
+| `docs/paper_draft.md` | draft paper lengkap (Bab I-V, referensi, lampiran) |
 | `docs/evidence/rq2_v2_analysis_2026-12-08/` | tabel, gambar, dan fakta tambahan RQ2 (dihitung ulang 2026-12-08) |
 | `docs/evidence/s35_results_2026-12-09/` | RQ1/RQ3: `primary.json`, `full_T.json`, `full_S.json`, bundle akhir, skrip reproduksi |
 | `docs/bimbingan/cheatsheet-bimbingan.md` | contekan untuk bimbingan dengan dosen pembimbing |

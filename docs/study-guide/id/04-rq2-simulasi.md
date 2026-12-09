@@ -107,7 +107,7 @@ Terpilih: **alpha 0.25, beta 0.25, epsilon 0.05, kappa 0.8, n_c 32**.
 - **Biaya sisi klien** (SLO dinilai dari latensi server, yang tidak mencakup antrean gateway): rata-rata antrean ACC
   berada dalam 6% dari antrean window oracle di CAP-steady dan CAP-burst, tetapi p95 end-to-end-nya 10-22% lebih tinggi
   di skenario yang dibatasi kapasitas dan 76% lebih tinggi di RATE-steady (setiap 429 menunggu Retry-After-nya). Tulisan
-  lengkapnya: `docs/chapter4_rq2.md` (draf Bab IV RQ2 r3); bukti di `docs/evidence/rq2_v2_analysis_2026-12-08/`.
+  lengkapnya: `docs/chapter4_c_rq2.md` (Bab IV, Bagian C; setup di `chapter4_a_setup.md`); bukti di `docs/evidence/rq2_v2_analysis_2026-12-08/`.
 
 **Pelajaran untuk sidang:** ACC tidak "selalu terbaik". ACC adalah satu-satunya metode yang tetap feasible di *semua*
 rezim tanpa tahu rezimnya lebih dulu; window tetap yang dituning untuk satu rezim bisa mengalahkannya di rezim itu tapi

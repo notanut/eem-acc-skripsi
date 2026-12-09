@@ -169,7 +169,7 @@ rezimnya lebih dulu."*
 | Semua eksperimen (RQ1-RQ4) | **Selesai** |
 | Bab I-II | Patch wording r3 dan patch Section II r4 sudah diterapkan di draft (ditandai **[Δ ...]**), menunggu review |
 | Bab III | Revisi r8 selesai |
-| Bab IV (Hasil) | Selesai (A-G), menunggu review |
+| Bab IV (Hasil) | Selesai (A-F, RQ1 dulu), menunggu review |
 | Abstract, Bab V, judul | Draft r1 (provisional, menunggu masukan framing dari dosen) |
 | Lampiran A-E | Draft r1 |
 | Referensi | [1]-[30] dikoreksi, [31]-[41] baru; penomoran ulang saat format akhir |
@@ -240,7 +240,9 @@ Lalu catat. Jangan mengarang.
    An Evaluation of ..." (proposal + tanda tanya). Apakah Bapak/Ibu setuju paper diposisikan sebagai evaluasi, dengan
    ACC sebagai hasil positif dan EEM sebagai hasil negatif yang dianalisis?
 2. **Pilihan judul**: tiga opsi ada di draft (Abstract dan judul masih provisional).
-3. **Urutan Bab IV**: RQ2 dulu (sekarang) atau RQ1 dulu (sesuai urutan nomor RQ)?
+3. **Urutan Bab IV** (sudah kami ubah: RQ1 dulu, lalu RQ2, RQ3, RQ4, dengan satu bagian setup). Apakah Bapak/Ibu
+   setuju? Motivasi studi gabungan di Pendahuluan juga kami ganti: bukan lagi "unified framework", tapi temuan bahwa
+   overload menyembunyikan drift (tanpa window, error drift yang teramati 56-61 per run, dengan window 78-82).
 4. **Format akhir**: template IEEE konferensi atau format Binus? Target publikasi dan tenggatnya?
 5. **Repo publik**: repo GitHub saat ini publik. Boleh tetap publik? (Kalimat terakhir Abstract, "We release ...",
    hanya dipertahankan kalau repo publik.)

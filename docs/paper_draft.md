@@ -42,7 +42,7 @@ Despite rapid progress, deploying LLM agents in production API ecosystems poses 
 
 2. Infrastructure Concurrency and SLO Protection: When many agents call the same API, their calls add up: beyond the server's capacity, latency rises and the server throttles or rejects calls. Multi-agent frameworks such as DynTaskMAS [12] execute a task graph's subtasks asynchronously and in parallel across agents, and uncoordinated agents that share a rate-limited endpoint fail under contention [20]. Overload control protects the Service Level Objectives (SLOs) of microservices and multi-tier systems [14]–[16]. On the client side, the ATB rate limiter for HTTP APIs [17] adapts each client's request rate to HTTP 429 responses only. A limiter that ignores rising latency lets an agent's task slow down unnoticed, because an agent's next call often depends on the result of the previous one. Recent work adapts database concurrency control to agents' SQL transactions [18], lets agents repair their plans after conflicting writes to shared state [19], and applies OS-style scheduling to agents' resources [20]–[22]. Whether a client-side window adapted to latency and overload signals protects a shared tool API from many agents is the question of RQ2, and, together with interface drift, of RQ3. **[Δ W3]**
 
-To bridge the gap between symbolic cognitive adaptation and low-level system execution control, we introduce a unified agentic framework: Self-Reflective Agentic AI with Adaptive Concurrency Control. Our approach introduces two complementary components: **[Δ W4]**
+The two problems are usually studied apart, but they meet in the same deployments and interact: an overloaded API can turn calls away before their arguments are validated, so overload hides drift from the agent and from any memory of its errors (in our simulated API, runs without a concurrency limit met 56–61 drift errors against 78–82 with one, because calls whose retries ran out never reached schema validation; Section IV-D3). We therefore study two complementary components, each aimed at one problem, alone and together: **[Δ N2]**
 
 - An Execution Experience Memory (EEM) that turns non-transient errors of the agents' API calls into a structured key and a short verbal reflection, stores them as a note in a memory shared by all agents, and, once the same agent's later call to that operation succeeds within the task, records the differences from the failed call that the documented schema does not explain; it retrieves relevant notes into the agents' prompts. **[Δ W12]**
 
@@ -115,16 +115,16 @@ A single store $\mathcal{M}$ is shared by all $M$ agents, so a lesson learned by
 **Trigger.** EEM handles only *non-transient* errors: any HTTP error status that the gateway does not retry (4xx other than 408 and 429, and 5xx other than 500, 502, 503 and 504), schema or validation errors, and HTTP 200 responses carrying an error payload. Errors that the gateway retries (408, 429, 500, 502, 503, 504 and client timeouts; Section III-C) never generate reflections; if their retries are exhausted, the agent receives a transient-failure observation. Errors of the documentation lookup tool (Section IV) do not generate reflections either. When an action $a_t$ with arguments $x_t$ yields such an exception state $e_t = (\text{StatusCode}, \text{ErrorPayload})$, the interceptor captures it. The agent always sees the server's own error (status code and body, truncated to a fixed length); EEM does not replace this observation but appends the note it has just written. The note is meant to carry the lesson rather than the task's data; $e_t$ is processed as follows.
 
 1. **Failure trajectory parsing.** A deterministic, rule-based parser (no LLM call) converts $e_t$ into the structured tuple $k_t = (\text{API\_Name}, \text{Schema\_Expected}, \text{Schema\_Received}, \text{Error\_Type})$. Its rules are written for the error formats of our API suite (Section IV); a format it does not recognise yields the type unknown. The parser and the error formats have the same authors, which we list as a threat to validity. $\text{API\_Name}$ is the operation identifier the agent called. $\text{Error\_Type}$ comes from a fixed taxonomy of 14 types: missing field, unknown field, type error, enumeration error, literal error, format error, value error, unspecified bad request, operation removed, route not found, resource not found, business rule, silent error (an HTTP 200 response with an error payload) and unknown. $\text{Schema\_Expected}$ is what the error states the server expects (e.g. a required or forbidden field, a type, the allowed values, or the identifier of a replacement operation), the error's message for resource and business-rule errors (value-free in our suite), or "unknown" when the error does not say. $\text{Schema\_Received}$ lists the keys of the sent arguments with their JSON types and without their values, except that for an enumeration error the sent value is kept if it is a documented value or one that the error itself lists; for a moved or unknown operation it is the called identifier. Since the agent chooses the operation and key names, the fields of $k_t$ are scrubbed like $c_t$ (step 2).
-2. **Verbal reflection synthesis.** The same LLM that drives the agent produces a concise natural-language fix instruction $c_t = \text{LLM}_{\text{reflect}}(s_t, a_t, x_t, k_t)$: one short imperative instruction, given the task instruction, the failed action with its arguments, and $k_t$ (if the reflection prompt would not fit the context, the note is stored without a reflection). Before $c_t$ is stored, every occurrence of a known task value in it is replaced by a typed placeholder such as `<customer_id>`: the task's entities and parameters and the scalar values of its call arguments and successful responses, also in normalised forms (e.g. with thousand separators). The constants of the documented schemas are kept (Section IV lists the other exceptions). Values that the LLM paraphrases or invents are not caught; the audit in Section IV searches the stored notes for the stream's entity values.
+2. **Verbal reflection synthesis.** The same LLM that drives the agent produces a concise natural-language fix instruction $c_t = \text{LLM}_{\text{reflect}}(s_t, a_t, x_t, k_t)$: one short imperative instruction, given the task instruction, the failed action with its arguments, and $k_t$ (if the reflection prompt would not fit the context, the note is stored without a reflection). Before $c_t$ is stored, every occurrence of a known task value in it is replaced by a typed placeholder such as `<customer_id>`: the task's entities and parameters and the scalar values of its call arguments and successful responses, also in normalised forms (e.g. with thousand separators). The constants of the documented schemas are kept (Appendix D lists the other exceptions). Values that the LLM paraphrases or invents are not caught; the audit described in Appendix D searches the stored notes for the stream's entity values.
 3. **Memory storage and retrieval.** A note $n=(c_t,k_t,z,\ell)$ with embedding $z=\text{Emb}(c_t \,\Vert\, k_t)$ and an initially empty outcome line $\ell$ (step 4) is inserted into a Zettelkasten-inspired store $\mathcal{M}$ [9]. The note also keeps the failed call's arguments $x_t$ as its *trigger arguments*, separately for each agent and task that wrote it; they are used only for the comparison in step 4, never shown to the agents and not embedded.
    - *Merge:* if a note with the same $(\text{API\_Name},\text{Error\_Type})$ key exists, its reflection, $k_t$ and embedding are replaced by the newer ones instead of creating a duplicate. Items of its outcome line are kept but marked as possibly outdated (re-checked as described in step 4), and the note is open again.
    - *Link:* the note is linked to existing notes whose cosine similarity with $z$ exceeds $\theta_{\text{link}}$ (links are undirected and recomputed when a note is merged).
    - *Retrieve:* at step $t$ the query is $q_t=\text{Emb}(\tilde{s}_t \,\Vert\, \text{desc}(\mathcal{A}_t))$, where $\tilde{s}_t$ summarises $s_t$ as the task instruction, the name and argument keys (without values) of the last action, and the beginning of the last observation (without an appended note). The top-$k_s$ notes by cosine similarity to $q_t$ are taken as seeds and expanded with their 1-hop linked neighbours (ranked by similarity to $q_t$) until $k$ notes are selected; if fewer than $k$ are reached, the next notes by similarity fill the selection. The selected notes $\mathcal{M}_{\text{rel}}$ enrich the prompt $\theta_t$ for the generation at step $t$ [8], each rendered as one plain-text line of bounded length that shows $k_t$, the reflection and the outcome line (example below).
-4. **Outcome update.** A reflection is a hypothesis; what eventually worked is recorded separately, without an LLM call. When an agent that wrote a note later calls the same operation successfully (HTTP 200 without an error payload) in the same task, its part of the note is *closed*: EEM compares that agent's trigger arguments with the successful arguments, key by key, against the documented schema the agent was given, and adds the result to the note's outcome line $\ell$, "Last working change: ...". Only differences that the documented schema does not already explain are recorded; a correction that just follows the documented schema adds nothing. The possible items are a renamed key (old $\rightarrow$ new, with its JSON type), a removed key, an added key with its JSON type, a new value of an undocumented key that the error named, a JSON type that differs from the documented one, a documented enumeration value replaced by an undocumented one (old $\rightarrow$ new), and, for an operation that has moved, its new identifier (learned from an error's pointer or from the documentation tool). No value is recorded for renamed, removed or type-changed keys or for keys named `id` or `*_id`. A new value is recorded only if it does not occur among the failed call's arguments; the only old value recorded is the documented enumeration value of a remap. Outcome lines are not scrubbed: the values that remain are schema constants only because the server rejects unknown keys and accepts only schema-defined values for a new field or an enumeration field, as our suite's validator does (Section IV); if such a field took free values, task values could enter the store. The audit in Section IV covers $k_t$, reflections and outcome lines. The line is labelled a *last working change*, not a verified fix: the call worked, but the difference is not proven to be the cause. It is not part of $z$, so it does not change retrieval.
+4. **Outcome update.** A reflection is a hypothesis; what eventually worked is recorded separately, without an LLM call. When an agent that wrote a note later calls the same operation successfully (HTTP 200 without an error payload) in the same task, its part of the note is *closed*: EEM compares that agent's trigger arguments with the successful arguments, key by key, against the documented schema the agent was given, and adds the result to the note's outcome line $\ell$, "Last working change: ...". Only differences that the documented schema does not already explain are recorded; a correction that just follows the documented schema adds nothing. The possible items are a renamed key (old $\rightarrow$ new, with its JSON type), a removed key, an added key with its JSON type, a new value of an undocumented key that the error named, a JSON type that differs from the documented one, a documented enumeration value replaced by an undocumented one (old $\rightarrow$ new), and, for an operation that has moved, its new identifier (learned from an error's pointer or from the documentation tool). No value is recorded for renamed, removed or type-changed keys or for keys named `id` or `*_id`. A new value is recorded only if it does not occur among the failed call's arguments; the only old value recorded is the documented enumeration value of a remap. Outcome lines are not scrubbed: the values that remain are schema constants only because the server rejects unknown keys and accepts only schema-defined values for a new field or an enumeration field, as our suite's validator does; if such a field took free values, task values could enter the store. The audit in Section IV covers $k_t$, reflections and outcome lines. The line is labelled a *last working change*, not a verified fix: the call worked, but the difference is not proven to be the cause. It is not part of $z$, so it does not change retrieval.
    - *Possibly outdated.* When a new error that can signal schema drift (any type except resource not found, business rule and unknown) occurs on an operation, the outcome lines of the other notes on that operation are marked as possibly outdated, and the mark is shown to the agents with the line. At the next success of that operation by any agent, each item of a marked line is re-checked against the successful call, and items that do not hold are removed; then the mark is cleared. The re-check only removes items, so it cannot add a lesson even after a logic error such as a wrong identifier; an item is removed only if a successful call contradicts it or does not send its key.
    - *Example* (a development stream, not a test stream): `- find_customer (bad_request): expected unknown; sent email: string. Fix: Use the correct customer lookup method for email. Last working change: 'email' is now 'email_address' (string)`. The terse error gave the parser nothing to report and the reflection is vague; the outcome line records the rename with which a later call in the same task succeeded.
 
-A new or merged note becomes visible to every agent once its reflection has been generated, and outcome updates take effect when the successful response arrives (Section IV gives the full timing rules for the shared store).
+A new or merged note becomes visible to every agent once its reflection has been generated, and outcome updates take effect when the successful response arrives (Appendix D gives the full timing rules for the shared store).
 
 ## C. Adaptive Concurrency Controller (ACC)
 
@@ -211,283 +211,13 @@ _Note:_ lines 4-6 execute without interleaving with other agents (in the asyncio
 
 # IV. RESULTS
 
-## A. RQ2 Experimental Setup
+## A. Experimental Setup
 
-RQ2 asks whether ACC protects a shared API under concurrency. It is evaluated in a discrete-event simulation of
-the API gateway of Section III-C, without an LLM: $M$ closed-loop agents each start at a uniform random time in [0, 1) s and then
-repeatedly think (exponential, mean 0.1 s) and issue one call, which the gateway dispatches under the method being evaluated. Every method uses the same
-gateway and the same retry policy (at most $r_{\max} = 6$ retries, truncated exponential backoff with jitter, base
-0.1 s, cap 4 s, honouring `Retry-After`; client timeout $T_{\text{out}} = 1.0$ s), so differences between methods
-come from the dispatch limit alone.
+Section IV first describes the setup of RQ1–RQ3 (A; RQ4 reuses their selection sweeps), then reports RQ1 (B), RQ2
+(C), RQ3 (D) and RQ4 (E), and closes with the limitations (F). RQ3 combines the LLM agents of RQ1 with the simulated server
+and the frozen ACC configuration of RQ2, so it follows both.
 
-**Simulated server.** The server has a capacity $c$ and a hard cap of $2c$ in-flight calls. A call admitted while
-$n$ calls are in flight takes a lognormal time (median 0.2 s, $\sigma = 0.25$) multiplied by
-$1 + 1.5\max(0, n/c - 1)$, fixed at admission, so throughput falls when the server is driven beyond its capacity. At the hard cap the
-server answers 503; an optional rate limit answers 429 with `Retry-After: 0.5`; both take 0.02 s. The SLO is a p95
-server latency of $L_{\text{target}} = 0.45$ s; the *SLO violation rate* is the share of latency samples (HTTP 200
-attempts and timed-out attempts) above it, so a timeout always counts as a violation. $T_{\text{out}} = 1.0$ s is about
-$2.2\,L_{\text{target}}$ and 3.3 times the unloaded p95 latency (0.303 s), so it fires only under heavy overload or
-in rare latency tails, and it is well below the backoff cap (4 s) and the length of a full retry chain (about 15 s),
-so a timed-out call can still succeed on a retry. A fixed client timeout is the common setting of HTTP clients
-(TCP's retransmission timeout, by contrast, is adaptive). *Call success* is measured over the calls requested before
-$T - 20$ s, because a closed-loop agent almost always has a call in flight at the end of the run; 20 s exceeds the
-longest retry chain.
-
-**Scenarios.** Four server regimes (Table I) at $M \in \{8, 32, 96\}$ give 12 cells. Each run lasts 120 s of
-simulated time. A cell is *loaded* if its offered demand exceeds a server limit by at least 20% at some time,
-computed from the parameters alone before any run; 8 of the 12 cells are loaded, and selection and scoring use only
-those. The light cells are reported as sanity checks.
-
-*Table I. RQ2 scenarios (capacity / hard cap; loaded cells).*
-
-| Scenario | Server | Event | Loaded at $M$ |
-|---|---|---|---|
-| CAP-steady | 4 / 8 | none | 8, 32, 96 |
-| RATE-steady | 48 / 96, rate limit 100/s (burst 20) | none | 96 |
-| CAP-drop | 24 / 48 | capacity and hard cap ×1/3 during [40, 80) s | 32, 96 |
-| CAP-burst | 24 / 48 | open-loop Poisson burst of 80 extra calls/s during [40, 60) s | 32, 96 |
-
-**Methods and tuning budget.** ACC (Section III-C) starts at $W_0 = 8$ with $W_{\min} = 1$, $W_{\max} = 128$; its
-five parameters were tuned on a grid of 243 configurations ($\alpha, \beta \in \{0.25, 0.5, 0.75\}$,
-$\epsilon \in \{0.05, 0.1, 0.2\}$, $n_c \in \{8, 16, 32\}$, $\kappa \in \{0.8, 0.9, 1.0\}$). The baselines are
-fixed windows (12 values from 1 to 96) and a token bucket with backoff (15 rates from 10 to 130 calls/s, burst 1).
-ACC thus had a larger tuning budget than either baseline (243 against 12 and 15 configurations); the comparisons
-that do not favour ACC by construction are stated below. ACC starts every run at $W_0 = 8$, and its warm-up (growing
-from 8 to the regime's working window) counts in its goodput; the fixed windows have no warm-up.
-
-**Selection (development seeds 0–4).** A configuration is *feasible* if, in every loaded cell (averaged over seeds),
-its SLO violation rate is at most 5%, its call success at least 99% and its overload rate (429, 503, 504 and
-timeouts per attempt) at most 10%. Its *score* is the mean over loaded cells of its goodput (successful calls per
-second) divided by the best goodput of any method feasible in that cell; these denominators are frozen with the
-configuration. In each family the feasible configuration with the highest score is chosen; candidates within 0.5% of the best score are treated as tied, and
-among them the one with the lowest mean SLO violation is chosen (then the lowest overload rate). If no candidate of a
-family is feasible, the *closest-to-feasible* one is used instead, i.e. the one feasible in the most loaded cells, then
-with the highest score (applied only to the global static baselines). This fallback, the secondary comparisons of
-Section IV-B2 and the choice of the reported $\kappa = 1$ configuration by the same ordering were adopted after the
-development results showed that no static value was feasible, but before any test seed was run; the pre-registered
-rule had been to stop and ask in that case. The selected configuration, the denominators and the analysis were
-committed before any test seed was run.
-
-**Test phase (seeds 100–109) and statistics.** Two primary comparisons were pre-registered with their expected
-direction. P1 compares ACC with the selected *global* (one value for all scenarios) fixed window and token-bucket rate on the
-score (expected: ACC
-higher). P2 compares ACC with the best fixed window *of each scenario*, an oracle that knows the scenario (expected:
-ACC lower in CAP-steady and CAP-burst, about equal goodput with a lower overload rate in RATE-steady, higher in
-CAP-drop). Primary endpoints use a paired exact sign-flip test over the 10 test seeds (all 1,024 sign patterns),
-Holm-corrected; the "about equal" endpoint is an equivalence test (TOST, margin ±0.05 normalised goodput). Effect
-sizes are reported with paired 95% $t$ intervals. Per-cell results are descriptive. Results that contradict the
-expected direction are reported as such.
-
-**Disclosure.** An earlier scenario set (v1) was never run as an experiment, but its calibration on development
-seeds showed a fixed window of 8 beating ACC almost everywhere, because every v1 regime had the same best window.
-The scenarios above were redesigned after seeing this. To keep the comparison fair, the expected direction of every
-comparison was stated in advance, ACC is compared with the per-scenario best fixed window (where it is expected to
-lose in two scenarios), and the selection is repeated leaving one scenario out (Section IV-B4). The expected
-directions were themselves derived from v2 calibration runs on development seeds, so confirming them on the test
-seeds shows that they hold for new seeds of the same simulator, not that they were predicted a priori. In particular,
-the RATE-steady overload expectation ("ACC lower") was written when the best calibrated windows there were 24–32
-(51% 429 responses); the window $W = 20$ was added to the grid later, when calibration already showed it with no 429
-responses, and the expectation was not revised. The v1 calibration
-evidence (432 development-seed runs) and the v2 calibration table are given in Appendices A and B.
-
-## B. RQ2 Results
-
-**1) Selection outcome.** On the development seeds, 56 of the 243 ACC configurations were feasible, all with
-$\kappa = 0.8$, the lowest value of the grid. The selected configuration is $\alpha = 0.25$, $\beta = 0.25$,
-$\epsilon = 0.05$, $n_c = 32$, $\kappa = 0.8$. It is fifth by score: the five best feasible configurations score
-within 0.5% of each other (0.952–0.948), so they are tied, and it has the lowest mean SLO violation among them (1.8%).
-It lies on the edge of the grid in all five dimensions. The value $\kappa = 0.8$ was itself first seen in a
-calibration run before the grid was fixed. None of the 81 configurations with $\kappa = 0.9$ was feasible; 240 of
-their 270 failing cells are in CAP-steady. The selected configuration's tolerance band lies within the SLO:
-$\kappa(1+\epsilon) = 0.84 \le 1$. No fixed window and no token-bucket rate was feasible in all loaded cells: small
-values keep the SLO in CAP-steady but leave a large backlog in CAP-burst, and larger values break the SLO in
-CAP-steady. The global baselines of P1 are therefore the closest-to-feasible values, a fixed window of 4 and a token
-bucket of 15 calls/s, each infeasible on development seeds in 2 of the 8 loaded cells. The best-scoring fixed window
-on development seeds, $W = 24$ (score 0.934 against 0.948 for ACC), is infeasible in 6 of 8 loaded cells (mean SLO
-violation 21.7%, mean overload rate 33.2%).
-
-**2) Primary comparisons (test seeds).** Table II lists the pre-registered endpoints. Six of the seven primary
-endpoints came out in the expected direction; in RATE-steady, ACC's overload rate is *higher* than that of the
-best fixed window for that scenario, not lower.
-
-*Table II. Pre-registered primary comparisons (10 paired test seeds). Difference = ACC minus baseline, in normalised
-goodput unless stated; exact sign-flip test, Holm-corrected over the seven primary endpoints.*
-
-| Endpoint | Expected | Difference [95% CI] | $p_{\text{Holm}}$ | Outcome |
-|---|---|---|---|---|
-| P1a: vs global fixed $W = 4$ (closest to feasible) | ACC higher | +0.444 [0.443, 0.445] | 0.012 | as expected |
-| P1b: vs token bucket 15/s (closest to feasible) | ACC higher | +0.558 [0.556, 0.559] | 0.012 | as expected |
-| P2 CAP-steady: vs $W = 4$ | ACC lower | −0.068 [−0.071, −0.066] | 0.012 | as expected |
-| P2 CAP-burst: vs $W = 24$ | ACC lower | −0.063 [−0.064, −0.061] | 0.012 | as expected |
-| P2 CAP-drop: vs $W = 12$ | ACC higher | +0.350 [0.348, 0.352] | 0.012 | as expected |
-| P2 RATE-steady: vs $W = 20$ | about equal (±0.05) | +0.008 [0.005, 0.011] | 0.007 (TOST) | equivalent |
-| P2 RATE-steady overload rate: vs $W = 20$ | ACC lower | +0.073 [0.071, 0.075] | 0.012 | **contradicts** |
-
-For reference next to P1a: the best-scoring fixed window on the development seeds, $W = 24$, is infeasible
-there (Section IV-B1). With 10 seeds the smallest possible two-sided sign-flip $p$ value is $2/1024 \approx 0.002$, which every
-two-sided endpoint reached (all 10 paired differences had the same sign). The paired-$t$ TOST agrees with the
-sign-flip TOST for RATE-steady (90% CI [0.006, 0.010], inside ±0.05). Two secondary comparisons with the
-closest-to-feasible values counted per scenario (fixed $W = 12$ and 33 calls/s, each infeasible only in CAP-steady
-on development seeds) also favour ACC: +0.288 [0.287, 0.289] and +0.430 [0.428, 0.431].
-
-P1 is close to certain by construction: to be feasible in CAP-steady (capacity 4), a single global window must be
-about 4 and a single rate about 14–15 calls/s, which wastes most of the capacity in the other scenarios. P2, which
-compares ACC with an oracle that knows the scenario, and the leave-one-scenario-out analysis (Section IV-B4) are the
-informative comparisons. In P2, ACC lost 0.068 and 0.063 normalised goodput where a single small window is optimal
-(CAP-steady) or where the optimal window is known in advance (CAP-burst), gained 0.350 where the capacity changes
-during the run (CAP-drop), and matched the oracle's goodput where a rate limit binds (RATE-steady).
-
-The contradicted endpoint is consistent with how AIMD finds a limit it does not know. The oracle window $W = 20$
-sits at the rate limit (20 calls in flight at about 0.2 s per call is about 100 calls/s; measured goodput 96.6 calls/s)
-and received no 429 response. ACC's window in RATE-steady at $M = 96$ ranged from its start value 8 up to 26 (mean
-20.8 over the run), so it spent part of each run above the oracle's window, where 429 responses occur. A fixed window
-avoids 429 responses only if it is set below the limit; AIMD finds the limit by exceeding it, here at an overload
-rate of 7.3% (within the 10% limit; the rate depends on $\beta$, $n_c$ and Retry-After) and an end-to-end p95
-latency 76% above the oracle's (1.76 s against 1.00 s), because each 429 waits out its Retry-After before the
-retry.
-
-**3) Feasibility and client-side cost.** Table III and Fig. 3 summarise each key method by scenario on the test seeds, and
-Fig. 2 places every tested method by score and worst-cell SLO violation. The
-frozen ACC met all three limits in every loaded cell (worst cell: SLO violation 3.48% in CAP-steady, $M = 96$; call
-success at least 99.98% in every loaded cell; overload rate at most 7.3%). It was the only tested method feasible in
-all four scenarios. Every static method failed in at least one: the small global values in CAP-burst (call success
-below 99% because the burst backlog is never cleared), the larger values in CAP-steady (worst-cell SLO violation up to 67%).
-
-*Table III. Test seeds, mean over the loaded cells of each scenario. First column per scenario: normalised goodput /
-SLO violation / overload rate (✗ = violates a limit in some loaded cell of the scenario); second column: client-side
-cost, end-to-end p95 latency (unfinished calls censored at the end of the run) / mean gateway queue length (calls).
-For the paper the two halves may be split into two tables.*
-
-| Method | CAP-steady | client | RATE-steady | client | CAP-drop | client | CAP-burst | client |
-|---|---|---|---|---|---|---|---|---|
-| ACC (frozen) | 0.931 / 3.1% / 0.0% | 2.66 s / 38.7 | 0.977 / 0.1% / 7.3% | 1.76 s / 61.7 | 0.967 / 1.5% / 1.6% | 1.71 s / 37.2 | 0.937 / 1.0% / 0.5% | 2.02 s / 54.2 |
-| Fixed $W = 4$ (global) | 1.000 / 0.1% / 0.0% | 2.42 s / 39.2 | 0.194 / 0.1% / 0.0% | 5.10 s / 89.6 | 0.240 / 0.1% / 0.0% | 3.41 s / 57.8 | 0.175 / 0.1% / 0.0% ✗ | 61.66 s / 568.8 |
-| Token bucket 15/s (global) | 0.775 / 1.2% / 0.0% | 3.08 s / 40.3 | 0.150 / 0.1% / 0.0% | 6.43 s / 90.9 | 0.186 / 0.1% / 0.0% | 4.30 s / 59.1 | 0.136 / 0.1% / 0.0% ✗ | 65.82 s / 675.8 |
-| Fixed $W = 12$ (best for CAP-drop) | 0.803 / 53.3% / 54.9% ✗ | 3.89 s / 0.3 | 0.582 / 0.1% / 0.0% | 1.68 s / 77.8 | 0.617 / 3.6% / 0.0% | 1.91 s / 46.8 | 0.525 / 0.1% / 0.0% | 11.41 s / 154.6 |
-| Fixed $W = 20$ (best for RATE-steady) | 0.802 / 53.1% / 55.0% ✗ | 3.88 s / 0.0 | 0.968 / 0.1% / 0.0% | 1.00 s / 66.0 | 0.922 / 8.7% / 27.1% ✗ | 2.36 s / 22.9 | 0.869 / 0.1% / 0.0% | 2.89 s / 68.3 |
-| Fixed $W = 24$ (best for CAP-burst) | 0.803 / 53.0% / 54.9% ✗ | 3.88 s / 0.0 | 1.002 / 0.1% / 51.0% ✗ | 2.60 s / 3.6 | 1.033 / 7.8% / 25.1% ✗ | 1.87 s / 19.9 | 0.999 / 0.1% / 0.0% | 1.66 s / 51.1 |
-| ACC, $\kappa = 1$ (ablation) | 0.882 / 10.4% / 0.0% ✗ | 2.79 s / 38.0 | 0.978 / 0.1% / 7.4% | 1.77 s / 61.7 | 0.949 / 4.6% / 1.7% ✗ | 1.81 s / 35.3 | 0.909 / 4.4% / 0.5% ✗ | 2.40 s / 55.5 |
-
-Normalised goodput can exceed 1 because the denominators are the best goodput of a method that was feasible on the
-development seeds; a method that overloads the server can exceed it while violating a limit.
-
-The SLO is judged on server latency, which excludes the time a call waits in the gateway queue. ACC could therefore
-meet the SLO by moving the wait to the client, so every table reports the client-side cost next to the SLO. ACC
-does not hold more calls back than the oracle: its mean gateway queue is within 6% of the oracle window's in
-CAP-steady and CAP-burst (38.7 against 39.2 and 54.2 against 51.1 calls, Table III) and lower in CAP-drop. Its
-end-to-end p95 latency (unfinished calls censored at the end of the run) is 10–22% higher in the capacity-limited
-scenarios (2.66 against 2.42 s in CAP-steady, 2.02 against 1.66 s in CAP-burst), in line with its 6–7% lower
-goodput there, and 76% higher in RATE-steady because of the 429 retries. When $M$ agents share a server that can
-serve 4 calls at a time, any method that respects the capacity must queue the rest. Windows that are too small do: in CAP-burst at $M = 32$, $W = 4$ has a mean queue of 508 calls over the run and
-an end-to-end p95 of 61 s.
-
-**4) Leave-one-scenario-out (development seeds).** When the selection is repeated without one scenario, the ACC
-configuration chosen on the other three is feasible on the left-out scenario in all four folds (always with
-$\kappa = 0.8$; worst case SLO violation 3.6% when CAP-steady is left out). The static baselines chosen the same way
-fail on the left-out scenario when CAP-steady or CAP-burst is left out (for example, the window chosen without
-CAP-steady, $W = 12$, has 52.6% SLO violation on it). When CAP-drop or RATE-steady is left out they pass on it, at a
-low normalised goodput (0.15–0.24), but in those two folds no static value was feasible on the three training
-scenarios, so the closest-to-feasible value was used. A configuration tuned without seeing a regime thus transferred
-to it in every fold for ACC, and for the static methods only in the two folds whose training set already forced the
-smallest values. The grid itself, in particular $\kappa = 0.8$, was set after calibration runs that included every
-regime, so the leave-one-scenario-out analysis tests the selection step, not the design of the grid.
-
-**5) Behaviour during events.** Fig. 1 shows one test seed (100) at $M = 32$; the numbers below are means over the
-10 test seeds unless stated. When the capacity drops to a third in CAP-drop, ACC's window in Fig. 1 falls from about 120 to about 9 within
-10 s, and its p95 latency stays above the SLO for about 8 s after the drop. Over the event window (10-seed means) its
-SLO violation is 9.9%, against 16.0% for the oracle $W = 12$ and 59.2% for $W = 24$, and its overload rate is 13.7%,
-against 0.0% for $W = 12$ and 57.0% for $W = 24$. It keeps slightly more than the oracle's goodput during the drop
-(35.6 against 33.3 calls/s; end-to-end p95 0.97 against 1.06 s) while serving 68% more calls before and after it
-(103.5 and 91.3 against 58.2 and 57.8 calls/s). During the burst in CAP-burst at $M = 32$, ACC has 5.1% SLO
-violation and 5.3% overload rate, against 0.0% and 0.0% for the oracle $W = 24$, at 106.8 against 116.3 calls/s. Two costs are visible. First, *window inflation*: when demand does
-not fill the window, every interval is healthy and the window keeps growing, up to $W_{\max} = 128$ at $M = 32$
-(mean window 57.7 in CAP-drop and 76.1 in CAP-burst at $M = 32$). The window then does not constrain anything, and
-after a sudden change it needs several intervals to come down. The event-window overload rates are consistent with
-this: an inflated window lets all 32 agents' calls reach a server whose hard cap has fallen to 16, which answers
-503, whereas $W = 12$ cannot reach that cap. Any window above the new capacity (8) sees a latency spike at the drop
-($W = 12$ has 16% violation); inflation makes the spike larger rather than causing it (in Fig. 1 the p95 latency
-peaks at about 0.76 s in CAP-drop and 0.71 s in CAP-burst). In CAP-burst at $M = 32$ the server's concurrency reached
-its hard cap of 48 calls. Second, *slow recovery*: after the capacity returns, ACC
-grows back additively (recovery times are measured on a trailing 5-s window and include up to 5 s of that lag for
-every method) and recovers in a median of 9 s ($M = 32$) and 10 s ($M = 96$), against 4.5–5 s for the fixed
-windows that degraded (their limit never changed; $W = 4$ and the 15 calls/s token bucket never degraded in
-CAP-drop). In CAP-burst, ACC recovers as fast as the oracle (median 5 s against 5 s at
-$M = 32$; 6.5 s against 6 s at $M = 96$), while $W = 4$ and the 15 calls/s token bucket do not recover before the end
-of the run at $M = 32$.
-
-**6) Ablations and $\kappa$.** Each branch of the update rule protects against a different failure (Table IV).
-Without the latency branch, ACC grows the window until it no longer limits dispatch (503 responses appear only where the
-calls in flight can exceed the hard cap: $M$ above it, or the open-loop burst) and violates the SLO in 7 of the 8 loaded cells (up to 52%; in CAP-steady at $M = 8$ it
-behaves exactly like a fixed window of 8 or more): the latency signal is what keeps the SLO when the server slows
-down before it rejects. In
-that ablation an interval without a latency sample grows the window, because it has no latency rule to hold on.
-Without the overload branch (it ignores 429, 503, 504 and timeouts), ACC is as good as the full controller in the
-capacity-limited scenarios, where latency rises before the server rejects, but in RATE-steady half of its attempts
-(50.3%) are 429 responses, because a rate limit rejects calls without slowing them down. The third
-ablation never decreases the window (it only grows or holds; in CAP-steady at $M = 8$ it is identical to a fixed
-window of 8): without any decrease, no loaded cell is feasible. This shows that decreases are needed; it says nothing
-about multiplicative against additive decrease. The target margin $\kappa$ also matters: the same configuration with
-$\kappa = 1$ violates the SLO in CAP-steady (10.4%), as Section III-C predicts for a tolerance band above the SLO.
-The $\kappa = 1$ configuration closest to feasible on the development seeds (feasible in 5 of 8 cells there, score
-0.919) is again infeasible in CAP-steady on the test seeds (8.9%). A boundary check on the development seeds moved each parameter of the frozen
-configuration one step beyond the grid edge it sits on ($\alpha = 0.125$, $\beta = 0.125$, $\epsilon = 0.025$,
-$n_c = 64$, $\kappa = 0.7$); no variant scored higher (0.927–0.947 against 0.948), and $\beta = 0.125$ was infeasible in
-one cell. No better configuration lies one step past the edge in any single dimension; $\kappa = 0.7$ trades
-score (0.934) for a lower SLO violation (1.0%).
-
-*Table IV. Ablations on the test seeds (8 loaded cells).*
-
-| Variant | Score | Feasible cells | Mean / worst SLO violation | Mean overload rate | Mean e2e p95 / queue |
-|---|---|---|---|---|---|
-| ACC (frozen) | 0.947 | 8 / 8 | 1.8% / 3.5% | 1.4% | 2.15 s / 45.0 |
-| No overload branch | 0.948 | 7 / 8 | 1.7% / 3.5% | 7.1% | 2.36 s / 38.0 |
-| No latency branch | 0.874 | 1 / 8 | 31.2% / 52.2% | 8.4% | 3.53 s / 43.0 |
-| No decrease (window only grows or holds) | 0.887 | 0 / 8 | 25.5% / 66.7% | 16.7% | 2.65 s / 30.9 |
-| $\kappa = 1$ (same configuration) | 0.917 | 3 / 8 | 6.1% / 11.0% | 1.5% | 2.32 s / 44.6 |
-| $\kappa = 1$, closest to feasible on dev (5/8 there) | 0.915 | 5 / 8 | 4.8% / 9.2% | 0.9% | 2.55 s / 47.8 |
-
-**7) Light cells and the objective $J$.** In the four light cells, where demand does not exceed any server limit,
-ACC reached 98.0–100% of the goodput of the best fixed window of the cell, over all 12 fixed windows run on the test
-seeds (lowest: 97.6 against 99.6 calls/s in RATE-steady at $M = 32$), with SLO violation below 1%, so it did not hurt where no control is
-needed. The reported objective $J$ of Eq. (1) has no throughput term: in the loaded CAP-drop and RATE-steady cells,
-$W = 4$ has $J = 1.000$, above ACC (0.964–0.996), although its goodput there is about a quarter or less of ACC's (19.3
-against 76–97 calls/s). The primary $J$ uses the latency excess over all latency samples (HTTP 200 and timeouts). In RQ2 there are no tasks, so the
-success term of Eq. (1) is call success, and $W = 4$ reaches $J = 1.000$ because every call succeeds without latency excess or
-overload signals. The
-variants agree: over the loaded cells ACC has $J = 0.991$ with $\lambda = \gamma = 0.5$, 0.991 with the latency
-excess over successful attempts only, and 0.983 with $\lambda = \gamma = 1$ (fixed $W = 4$: 0.973 in all three).
-$J$ is therefore reported next to goodput, never alone.
-
-**8) Limitations of RQ2.** The server is simulated, with one latency model and four regimes; the results show how
-the controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
-(5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling. ACC had a larger tuning budget than
-the static baselines (243 configurations against 12 and 15), and the selected $\kappa$ lies at the lowest grid value;
-the oracle comparison (P2), the $\kappa = 1$ configurations and the boundary check are the parts of the evaluation
-that do not favour ACC by construction. All five selected parameters lie at the edge of the grid, and the boundary
-check moves only one parameter at a time. The test seeds vary only the randomness, not the regimes, so the test
-results are in-sample with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the
-only out-of-regime evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator,
-nothing more. The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce (RQ3
-evaluates ACC with LLM agents). Finally, the scenario set itself was redesigned after a first calibration (Section
-IV-A, Disclosure).
-
-![](evidence/rq2_v2_analysis_2026-12-08/fig_rq2_timeseries.png)
-
-*Fig. 1.* One test seed (100), $M = 32$: frozen ACC, the scenario's best fixed window and the global fixed window
-$W = 4$. Top: window limit at dispatch (2-s mean); middle: successful calls per second; bottom: p95 server latency
-of HTTP 200 attempts and timeouts per 2-s bin, with the SLO (0.45 s) dashed. Shaded: the event.
-
-![](evidence/rq2_v2_analysis_2026-12-08/fig_rq2_frontier.png)
-
-*Fig. 2.* All test methods: score against the worst loaded-cell SLO violation (log scale). Filled marker: feasible
-in every loaded cell.
-
-![](evidence/rq2_v2_analysis_2026-12-08/fig_rq2_robustness.png)
-
-*Fig. 3.* Normalised goodput of the key methods per scenario on the test seeds; hatched cells violate a limit in
-some loaded cell of that scenario.
-
-## C. RQ1 and RQ3 Experimental Setup
+### 1) RQ1 and RQ3: LLM Agents
 
 **Model and runtime.** All LLM agents use Qwen2.5-7B-Instruct (4-bit GGUF) through llama-cpp-python on a Colab T4 GPU
 (context 8,192 tokens, greedy decoding: temperature 0, top-$k$ 1); note embeddings use all-MiniLM-L6-v2 on the CPU. Agents, gateway and API run on a
@@ -540,9 +270,9 @@ difference) cannot change the test statistic, so the smallest attainable $p$ is 
 $u$ is reported with every test, with the 95% $t$ interval and the minimum detectable difference (MDD) at the
 observed standard deviation (one-sided $\alpha/4$ for RQ1 and $\alpha/2$ for RQ3, power 0.8).
 
-**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4), 32 scripted agents and 4 LLM agents share one gateway;
+**RQ3 design.** In the CAP-steady regime of RQ2 (capacity 4; Section IV-A2), 32 scripted agents (the closed-loop agents of Section IV-A2) and 4 LLM agents share one gateway;
 each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
-crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration} (2 × 2); both keep the same retry policy. The EEM store
+crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
 is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
 The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
 (ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
@@ -567,11 +297,90 @@ audit check fired. All planned units finished (RQ1: 14 of 14 streams; RQ3: 10 of
 unfinished or never started, and all units ran on the same platform epoch. The primary analysis computed on Colab was reproduced from the
 exported units at the freeze commit: its canonical hash and the whole file are identical.
 
-## D. RQ1 Results
+### 2) RQ2: Simulated Server
 
-**1) Pre-registered tests.** Table V gives the solved tasks and Table VI the six hypotheses. Only NI3 was rejected:
+RQ2 asks whether ACC protects a shared API under concurrency. It is evaluated in a discrete-event simulation of
+the API gateway of Section III-C, without an LLM: $M$ closed-loop agents each start at a uniform random time in [0, 1) s and then
+repeatedly think (exponential, mean 0.1 s) and issue one call, which the gateway dispatches under the method being evaluated. Every method uses the same
+gateway and the same retry policy (at most $r_{\max} = 6$ retries, truncated exponential backoff with jitter, base
+0.1 s, cap 4 s, honouring `Retry-After`; client timeout $T_{\text{out}} = 1.0$ s), so differences between methods
+come from the dispatch limit alone.
+
+**Simulated server.** The server has a capacity $c$ and a hard cap of $2c$ in-flight calls. A call admitted while
+$n$ calls are in flight takes a lognormal time (median 0.2 s, $\sigma = 0.25$) multiplied by
+$1 + 1.5\max(0, n/c - 1)$, fixed at admission, so throughput falls when the server is driven beyond its capacity. At the hard cap the
+server answers 503; an optional rate limit answers 429 with `Retry-After: 0.5`; both take 0.02 s. The SLO is a p95
+server latency of $L_{\text{target}} = 0.45$ s; the *SLO violation rate* is the share of latency samples (HTTP 200
+attempts and timed-out attempts) above it, so a timeout always counts as a violation. $T_{\text{out}} = 1.0$ s is about
+$2.2\,L_{\text{target}}$ and 3.3 times the unloaded p95 latency (0.303 s), so it fires only under heavy overload or
+in rare latency tails, and it is well below the backoff cap (4 s) and the length of a full retry chain (about 15 s),
+so a timed-out call can still succeed on a retry. A fixed client timeout is the common setting of HTTP clients
+(TCP's retransmission timeout, by contrast, is adaptive). *Call success* is measured over the calls requested before
+$T - 20$ s, because a closed-loop agent almost always has a call in flight at the end of the run; 20 s exceeds the
+longest retry chain.
+
+**Scenarios.** Four server regimes (Table I) at $M \in \{8, 32, 96\}$ give 12 cells. Each run lasts 120 s of
+simulated time. A cell is *loaded* if its offered demand exceeds a server limit by at least 20% at some time,
+computed from the parameters alone before any run; 8 of the 12 cells are loaded, and selection and scoring use only
+those. The light cells are reported as sanity checks.
+
+*Table I. RQ2 scenarios (capacity / hard cap; loaded cells).*
+
+| Scenario | Server | Event | Loaded at $M$ |
+|---|---|---|---|
+| CAP-steady | 4 / 8 | none | 8, 32, 96 |
+| RATE-steady | 48 / 96, rate limit 100/s (burst 20) | none | 96 |
+| CAP-drop | 24 / 48 | capacity and hard cap ×1/3 during [40, 80) s | 32, 96 |
+| CAP-burst | 24 / 48 | open-loop Poisson burst of 80 extra calls/s during [40, 60) s | 32, 96 |
+
+**Methods and tuning budget.** ACC (Section III-C) starts at $W_0 = 8$ with $W_{\min} = 1$, $W_{\max} = 128$; its
+five parameters were tuned on a grid of 243 configurations ($\alpha, \beta \in \{0.25, 0.5, 0.75\}$,
+$\epsilon \in \{0.05, 0.1, 0.2\}$, $n_c \in \{8, 16, 32\}$, $\kappa \in \{0.8, 0.9, 1.0\}$). The baselines are
+fixed windows (12 values from 1 to 96) and a token bucket with backoff (15 rates from 10 to 130 calls/s, burst 1).
+ACC thus had a larger tuning budget than either baseline (243 against 12 and 15 configurations); the comparisons
+that do not favour ACC by construction are stated below. ACC starts every run at $W_0 = 8$, and its warm-up (growing
+from 8 to the regime's working window) counts in its goodput; the fixed windows have no warm-up.
+
+**Selection (development seeds 0–4).** A configuration is *feasible* if, in every loaded cell (averaged over seeds),
+its SLO violation rate is at most 5%, its call success at least 99% and its overload rate (429, 503, 504 and
+timeouts per attempt) at most 10%. Its *score* is the mean over loaded cells of its goodput (successful calls per
+second) divided by the best goodput of any method feasible in that cell; these denominators are frozen with the
+configuration. In each family the feasible configuration with the highest score is chosen; candidates within 0.5% of the best score are treated as tied, and
+among them the one with the lowest mean SLO violation is chosen (then the lowest overload rate). If no candidate of a
+family is feasible, the *closest-to-feasible* one is used instead, i.e. the one feasible in the most loaded cells, then
+with the highest score (applied only to the global static baselines). This fallback, the secondary comparisons of
+Section IV-C2 and the choice of the reported $\kappa = 1$ configuration by the same ordering were adopted after the
+development results showed that no static value was feasible, but before any test seed was run; the pre-registered
+rule had been to stop and ask in that case. The selected configuration, the denominators and the analysis were
+committed before any test seed was run.
+
+**Test phase (seeds 100–109) and statistics.** Two primary comparisons were pre-registered with their expected
+direction. P1 compares ACC with the selected *global* (one value for all scenarios) fixed window and token-bucket rate on the
+score (expected: ACC
+higher). P2 compares ACC with the best fixed window *of each scenario*, an oracle that knows the scenario (expected:
+ACC lower in CAP-steady and CAP-burst, about equal goodput with a lower overload rate in RATE-steady, higher in
+CAP-drop). Primary endpoints use a paired exact sign-flip test over the 10 test seeds (all 1,024 sign patterns),
+Holm-corrected; the "about equal" endpoint is an equivalence test (TOST, margin ±0.05 normalised goodput). Effect
+sizes are reported with paired 95% $t$ intervals. Per-cell results are descriptive. Results that contradict the
+expected direction are reported as such.
+
+**Disclosure.** An earlier scenario set (v1) was never run as an experiment, but its calibration on development
+seeds showed a fixed window of 8 beating ACC almost everywhere, because every v1 regime had the same best window.
+The scenarios above were redesigned after seeing this. To keep the comparison fair, the expected direction of every
+comparison was stated in advance, ACC is compared with the per-scenario best fixed window (where it is expected to
+lose in two scenarios), and the selection is repeated leaving one scenario out (Section IV-C4). The expected
+directions were themselves derived from v2 calibration runs on development seeds, so confirming them on the test
+seeds shows that they hold for new seeds of the same simulator, not that they were predicted a priori. In particular,
+the RATE-steady overload expectation ("ACC lower") was written when the best calibrated windows there were 24–32
+(51% 429 responses); the window $W = 20$ was added to the grid later, when calibration already showed it with no 429
+responses, and the expectation was not revised. The v1 calibration
+evidence (432 development-seed runs) and the v2 calibration table are given in Appendices A and B.
+
+## B. RQ1 Results
+
+**1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was rejected:
 EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
-(secondary, Section IV-D3), partly because near-duplicate reflections crowd its retrievals, so NI3 says that EEM is
+(secondary, Section IV-B3), partly because near-duplicate reflections crowd its retrievals (Section IV-B4), so NI3 says that EEM is
 not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
 (NI1): it solved 48 tasks against C0's 60, a mean of 0.86 tasks fewer per stream (95% CI −2.05 to +0.34 tasks). With
 NI1 not rejected, S1 receives no weight. On tasks solved by both conditions, EEM needed fewer API calls than C0 (0.82
@@ -581,7 +390,7 @@ untied streams its smallest attainable $p$ (0.0078) is above that level (0.00625
 another rejected hypothesis. The pre-registered version that counts failed units as unsolved gives the same results,
 because no unit failed.
 
-*Table V. RQ1 test streams (14 streams × 20 tasks): tasks solved (no task unfinished or never started).*
+*Table II. RQ1 test streams (14 streams × 20 tasks): tasks solved (no task unfinished or never started).*
 
 | Condition | Solved / 280 | Success |
 |---|---|---|
@@ -590,7 +399,7 @@ because no unit failed.
 | C2, EEM | 48 | 17.1% |
 | C3, EEM without links | 45 | 16.1% |
 
-*Table VI. Pre-registered RQ1 hypotheses. Mean difference = C2 minus comparator per stream (success: share of the 20
+*Table III. Pre-registered RQ1 hypotheses. Mean difference = C2 minus comparator per stream (success: share of the 20
 tasks, i.e. 0.05 = one task; API calls: calls per jointly solved task, negative = C2 fewer). One-sided exact sign-flip
 $p$; adjusted $p$ from the graphical procedure (family-wise one-sided 0.025).*
 
@@ -612,7 +421,7 @@ C0 (and two by both C2 and C1) and are left out of E2 (E4).
 and C1 in success": it held against C1 and did not hold against C0. (ii) "C2 needs fewer API calls than C0 and C1 on
 jointly solved tasks": the direction held, but neither test was rejected (E2, E4 above). (iii) "The C2 − C0 advantage
 grows with position in the stream": it did not hold. C2's success was the same in the first and second half of the
-streams (17.1% each), while C0's was 17.1% and 25.7% (Fig. 4). (iv) "With the outcome update, the advantage is at least as
+streams (17.1% each), while C0's was 17.1% and 25.7% (Fig. 1). (iv) "With the outcome update, the advantage is at least as
 large for terse as for informative errors" (descriptive): it did not hold. C2's first call at a drifted operation
 succeeded in 15.1% of exposures with informative errors and 4.0% with terse ones, against 0% for C0 in both styles.
 The design also stated no strong prior for C3 against C2 or for C2 against C1, which bears on how NI3 and S3 are
@@ -629,11 +438,11 @@ links (C3 against C2, margin one task per stream) is not shown by the frozen sig
 −0.011, 95% CI [−0.047, 0.025]), although the paired-$t$ check would call them equivalent. In the ratio-of-sums form of
 E2/E4, EEM used 15% fewer API calls than C0 (ratio 0.853 [0.768, 0.955]) and 10% fewer than C1 (0.896 [0.841,
 0.964]), again only on the tasks both conditions solved, which are the tasks the weaker condition could solve. Over
-all tasks, EEM did not make fewer calls (on streams 2000–2004: 9.94 calls per task against C0's 9.66). EEM's own cost is high (Table VII): per solved task it used 2.2 times as many LLM calls and
+all tasks, EEM did not make fewer calls (on streams 2000–2004: 9.94 calls per task against C0's 9.66). EEM's own cost is high (Table IV): per solved task it used 2.2 times as many LLM calls and
 1.7 times as many input tokens as C0, because it solved fewer tasks and adds a reflection call and notes to the
 prompt.
 
-*Table VII. RQ1 test streams, per task (errors, budget) and per solved task (cost).*
+*Table IV. RQ1 test streams, per task (errors, budget) and per solved task (cost).*
 
 | Condition | Drift errors / task | Other errors / task | Tasks out of steps | LLM calls / solved | Input tokens / solved |
 |---|---|---|---|---|---|
@@ -653,7 +462,7 @@ was of similar length in the four RQ1 conditions (median 76–92 characters; des
   call failed with the same drift error in 99.3% of C0's repeat exposures, 95.7% of C1's and 81.5% of C2's (C3 82.0%).
   So under EEM about one repeat exposure in five did not fail on its first call (descriptive), more often than under
   reflection retrieval. This is not a lower drift-error count overall: per task, C2 met more drift errors than C0
-  (4.43 against 4.01, Table VII).
+  (4.43 against 4.01, Table IV).
 - *First call at a drifted operation, by drift type and style.* EEM's first calls succeeded most often after a new
   required field (16.9%), a moved operation (11.9%), an enum change (9.0%) and a rename (8.7%), and rarely after a type
   change (1.7%) or a silent error (2.4%); by style, 15.1% with informative errors against 4.0% with terse ones (C0: 0%
@@ -676,14 +485,14 @@ Taken together, EEM recorded the drift partly (fewer repeat exposures failing on
 into more solved tasks. The design does not isolate why. Descriptively, C2 had more other errors per task than C0
 (3.24 against 2.45), ran out of steps more often (76.4% against 63.9%) and carried more prompt tokens per task. Part
 of the "other" errors follows from the drift itself: the oracle arm R, which changes only the documentation, had 1.37
-per task (Table VIII streams). Three readings are consistent with the observations, and none is tested. (a) The gain
+per task (Table V streams). Three readings are consistent with the observations, and none is tested. (a) The gain
 per exposure is too small to change task outcomes: C2's first calls at a drifted operation succeeded in only 15.1%
 (informative) and 4.0% (terse) of exposures, while 61–70% of calls go to drifted operations and most failures run
 out of steps. (b) Notes are often wrong when they are used: before a success, most notes did not name the true change.
 (c) The extra prompt material distracts the 7B model from the task. Retrieval alone does not explain the result:
-showing every note (AN, Section IV-D5) gave fewer failed repeat exposures but no higher success.
+showing every note (AN, Section IV-B5) gave fewer failed repeat exposures but no higher success.
 
-**5) Descriptive arms (5 streams, 2000–2004).** Table VIII lists the arms next to C0 and C2 on the same streams
+**5) Descriptive arms (5 streams, 2000–2004).** Table V lists the arms next to C0 and C2 on the same streams
 (100 tasks each). The oracle arm R, which sees the current schema, solved 67% of the tasks against 21% for C0, the
 largest difference of any arm (R − C2 +0.47 [0.31, 0.63]); R still failed a third of the tasks. No memory variant
 exceeded C0 on these streams (15–20% against 21%). Showing every note (AN) gave fewer failed repeat exposures (52%)
@@ -692,7 +501,7 @@ without higher success (17%), with the largest prompts (21,988 input tokens per 
 those of the arms from their 5 streams, so the two are not directly comparable. None of the arm differences is large
 relative to its interval, except R.
 
-*Table VIII. Descriptive arms on streams 2000–2004 (100 tasks each), descriptive only. Arm − C2: paired difference in
+*Table V. Descriptive arms on streams 2000–2004 (100 tasks each), descriptive only. Arm − C2: paired difference in
 success per stream [95% CI]. Failed repeat exposures: share of repeat exposures whose first call failed (C0–C3: all 14
 streams; arms: their 5 streams).*
 
@@ -715,7 +524,197 @@ updated the stale note after the re-drift in 4 of 5 streams, and the updated not
 re-drift, C2's first call at the re-drifted operation succeeded at its third and fourth exposures (1 of 2 and 1 of 1;
 0 of 4 and 0 of 3 at the first two), C0's never.
 
-## E. RQ3 Results
+![](evidence/s35_results_2026-12-09/fig_rq1_position.png)
+
+*Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
+positions, mean over streams; error bars ±1 standard error across streams for C0 and C2. Descriptive; the
+pre-registered position test is the GEE interaction in Section IV-B2.
+
+## C. RQ2 Results
+
+**1) Selection outcome.** On the development seeds, 56 of the 243 ACC configurations were feasible, all with
+$\kappa = 0.8$, the lowest value of the grid. The selected configuration is $\alpha = 0.25$, $\beta = 0.25$,
+$\epsilon = 0.05$, $n_c = 32$, $\kappa = 0.8$. It is fifth by score: the five best feasible configurations score
+within 0.5% of each other (0.952–0.948), so they are tied, and it has the lowest mean SLO violation among them (1.8%).
+It lies on the edge of the grid in all five dimensions. The value $\kappa = 0.8$ was itself first seen in a
+calibration run before the grid was fixed. None of the 81 configurations with $\kappa = 0.9$ was feasible; 240 of
+their 270 failing cells are in CAP-steady. The selected configuration's tolerance band lies within the SLO:
+$\kappa(1+\epsilon) = 0.84 \le 1$. No fixed window and no token-bucket rate was feasible in all loaded cells: small
+values keep the SLO in CAP-steady but leave a large backlog in CAP-burst, and larger values break the SLO in
+CAP-steady. The global baselines of P1 are therefore the closest-to-feasible values, a fixed window of 4 and a token
+bucket of 15 calls/s, each infeasible on development seeds in 2 of the 8 loaded cells. The best-scoring fixed window
+on development seeds, $W = 24$ (score 0.934 against 0.948 for ACC), is infeasible in 6 of 8 loaded cells (mean SLO
+violation 21.7%, mean overload rate 33.2%).
+
+**2) Primary comparisons (test seeds).** Table VI lists the pre-registered endpoints. Six of the seven primary
+endpoints came out in the expected direction; in RATE-steady, ACC's overload rate is *higher* than that of the
+best fixed window for that scenario, not lower.
+
+*Table VI. Pre-registered primary comparisons (10 paired test seeds). Difference = ACC minus baseline, in normalised
+goodput unless stated; exact sign-flip test, Holm-corrected over the seven primary endpoints.*
+
+| Endpoint | Expected | Difference [95% CI] | $p_{\text{Holm}}$ | Outcome |
+|---|---|---|---|---|
+| P1a: vs global fixed $W = 4$ (closest to feasible) | ACC higher | +0.444 [0.443, 0.445] | 0.012 | as expected |
+| P1b: vs token bucket 15/s (closest to feasible) | ACC higher | +0.558 [0.556, 0.559] | 0.012 | as expected |
+| P2 CAP-steady: vs $W = 4$ | ACC lower | −0.068 [−0.071, −0.066] | 0.012 | as expected |
+| P2 CAP-burst: vs $W = 24$ | ACC lower | −0.063 [−0.064, −0.061] | 0.012 | as expected |
+| P2 CAP-drop: vs $W = 12$ | ACC higher | +0.350 [0.348, 0.352] | 0.012 | as expected |
+| P2 RATE-steady: vs $W = 20$ | about equal (±0.05) | +0.008 [0.005, 0.011] | 0.007 (TOST) | equivalent |
+| P2 RATE-steady overload rate: vs $W = 20$ | ACC lower | +0.073 [0.071, 0.075] | 0.012 | **contradicts** |
+
+For reference next to P1a: the best-scoring fixed window on the development seeds, $W = 24$, is infeasible
+there (Section IV-C1). With 10 seeds the smallest possible two-sided sign-flip $p$ value is $2/1024 \approx 0.002$, which every
+two-sided endpoint reached (all 10 paired differences had the same sign). The paired-$t$ TOST agrees with the
+sign-flip TOST for RATE-steady (90% CI [0.006, 0.010], inside ±0.05). Two secondary comparisons with the
+closest-to-feasible values counted per scenario (fixed $W = 12$ and 33 calls/s, each infeasible only in CAP-steady
+on development seeds) also favour ACC: +0.288 [0.287, 0.289] and +0.430 [0.428, 0.431].
+
+P1 is close to certain by construction: to be feasible in CAP-steady (capacity 4), a single global window must be
+about 4 and a single rate about 14–15 calls/s, which wastes most of the capacity in the other scenarios. P2, which
+compares ACC with an oracle that knows the scenario, and the leave-one-scenario-out analysis (Section IV-C4) are the
+informative comparisons. In P2, ACC lost 0.068 and 0.063 normalised goodput where a single small window is optimal
+(CAP-steady) or where the optimal window is known in advance (CAP-burst), gained 0.350 where the capacity changes
+during the run (CAP-drop), and matched the oracle's goodput where a rate limit binds (RATE-steady).
+
+The contradicted endpoint is consistent with how AIMD finds a limit it does not know. The oracle window $W = 20$
+sits at the rate limit (20 calls in flight at about 0.2 s per call is about 100 calls/s; measured goodput 96.6 calls/s)
+and received no 429 response. ACC's window in RATE-steady at $M = 96$ ranged from its start value 8 up to 26 (mean
+20.8 over the run), so it spent part of each run above the oracle's window, where 429 responses occur. A fixed window
+avoids 429 responses only if it is set below the limit; AIMD finds the limit by exceeding it, here at an overload
+rate of 7.3% (within the 10% limit; the rate depends on $\beta$, $n_c$ and Retry-After) and an end-to-end p95
+latency 76% above the oracle's (1.76 s against 1.00 s), because each 429 waits out its Retry-After before the
+retry.
+
+**3) Feasibility and client-side cost.** Fig. 2 places every tested method by score and worst-cell SLO violation, and
+Table VII and Fig. 3 summarise each key method by scenario on the test seeds. The
+frozen ACC met all three limits in every loaded cell (worst cell: SLO violation 3.48% in CAP-steady, $M = 96$; call
+success at least 99.98% in every loaded cell; overload rate at most 7.3%). It was the only tested method feasible in
+all four scenarios. Every static method failed in at least one: the small global values in CAP-burst (call success
+below 99% because the burst backlog is never cleared), the larger values in CAP-steady (worst-cell SLO violation up to 67%).
+
+*Table VII. Test seeds, mean over the loaded cells of each scenario. First column per scenario: normalised goodput /
+SLO violation / overload rate (✗ = violates a limit in some loaded cell of the scenario); second column: client-side
+cost, end-to-end p95 latency (unfinished calls censored at the end of the run) / mean gateway queue length (calls).
+For the paper the two halves may be split into two tables.*
+
+| Method | CAP-steady | client | RATE-steady | client | CAP-drop | client | CAP-burst | client |
+|---|---|---|---|---|---|---|---|---|
+| ACC (frozen) | 0.931 / 3.1% / 0.0% | 2.66 s / 38.7 | 0.977 / 0.1% / 7.3% | 1.76 s / 61.7 | 0.967 / 1.5% / 1.6% | 1.71 s / 37.2 | 0.937 / 1.0% / 0.5% | 2.02 s / 54.2 |
+| Fixed $W = 4$ (global) | 1.000 / 0.1% / 0.0% | 2.42 s / 39.2 | 0.194 / 0.1% / 0.0% | 5.10 s / 89.6 | 0.240 / 0.1% / 0.0% | 3.41 s / 57.8 | 0.175 / 0.1% / 0.0% ✗ | 61.66 s / 568.8 |
+| Token bucket 15/s (global) | 0.775 / 1.2% / 0.0% | 3.08 s / 40.3 | 0.150 / 0.1% / 0.0% | 6.43 s / 90.9 | 0.186 / 0.1% / 0.0% | 4.30 s / 59.1 | 0.136 / 0.1% / 0.0% ✗ | 65.82 s / 675.8 |
+| Fixed $W = 12$ (best for CAP-drop) | 0.803 / 53.3% / 54.9% ✗ | 3.89 s / 0.3 | 0.582 / 0.1% / 0.0% | 1.68 s / 77.8 | 0.617 / 3.6% / 0.0% | 1.91 s / 46.8 | 0.525 / 0.1% / 0.0% | 11.41 s / 154.6 |
+| Fixed $W = 20$ (best for RATE-steady) | 0.802 / 53.1% / 55.0% ✗ | 3.88 s / 0.0 | 0.968 / 0.1% / 0.0% | 1.00 s / 66.0 | 0.922 / 8.7% / 27.1% ✗ | 2.36 s / 22.9 | 0.869 / 0.1% / 0.0% | 2.89 s / 68.3 |
+| Fixed $W = 24$ (best for CAP-burst) | 0.803 / 53.0% / 54.9% ✗ | 3.88 s / 0.0 | 1.002 / 0.1% / 51.0% ✗ | 2.60 s / 3.6 | 1.033 / 7.8% / 25.1% ✗ | 1.87 s / 19.9 | 0.999 / 0.1% / 0.0% | 1.66 s / 51.1 |
+| ACC, $\kappa = 1$ (ablation) | 0.882 / 10.4% / 0.0% ✗ | 2.79 s / 38.0 | 0.978 / 0.1% / 7.4% | 1.77 s / 61.7 | 0.949 / 4.6% / 1.7% ✗ | 1.81 s / 35.3 | 0.909 / 4.4% / 0.5% ✗ | 2.40 s / 55.5 |
+
+Normalised goodput can exceed 1 because the denominators are the best goodput of a method that was feasible on the
+development seeds; a method that overloads the server can exceed it while violating a limit.
+
+The SLO is judged on server latency, which excludes the time a call waits in the gateway queue. ACC could therefore
+meet the SLO by moving the wait to the client, so every table reports the client-side cost next to the SLO. ACC
+does not hold more calls back than the oracle: its mean gateway queue is within 6% of the oracle window's in
+CAP-steady and CAP-burst (38.7 against 39.2 and 54.2 against 51.1 calls, Table VII) and lower in CAP-drop. Its
+end-to-end p95 latency (unfinished calls censored at the end of the run) is 10–22% higher in the capacity-limited
+scenarios (2.66 against 2.42 s in CAP-steady, 2.02 against 1.66 s in CAP-burst), in line with its 6–7% lower
+goodput there, and 76% higher in RATE-steady because of the 429 retries. When $M$ agents share a server that can
+serve 4 calls at a time, any method that respects the capacity must queue the rest. Windows that are too small do: in CAP-burst at $M = 32$, $W = 4$ has a mean queue of 508 calls over the run and
+an end-to-end p95 of 61 s.
+
+**4) Leave-one-scenario-out (development seeds).** When the selection is repeated without one scenario, the ACC
+configuration chosen on the other three is feasible on the left-out scenario in all four folds (always with
+$\kappa = 0.8$; worst case SLO violation 3.6% when CAP-steady is left out). The static baselines chosen the same way
+fail on the left-out scenario when CAP-steady or CAP-burst is left out (for example, the window chosen without
+CAP-steady, $W = 12$, has 52.6% SLO violation on it). When CAP-drop or RATE-steady is left out they pass on it, at a
+low normalised goodput (0.15–0.24), but in those two folds no static value was feasible on the three training
+scenarios, so the closest-to-feasible value was used. A configuration tuned without seeing a regime thus transferred
+to it in every fold for ACC, and for the static methods only in the two folds whose training set already forced the
+smallest values. The grid itself, in particular $\kappa = 0.8$, was set after calibration runs that included every
+regime, so the leave-one-scenario-out analysis tests the selection step, not the design of the grid.
+
+**5) Behaviour during events.** Fig. 4 shows one test seed (100) at $M = 32$; the numbers below are means over the
+10 test seeds unless stated. When the capacity drops to a third in CAP-drop, ACC's window in Fig. 4 falls from about 120 to about 9 within
+10 s, and its p95 latency stays above the SLO for about 8 s after the drop. Over the event window (10-seed means) its
+SLO violation is 9.9%, against 16.0% for the oracle $W = 12$ and 59.2% for $W = 24$, and its overload rate is 13.7%,
+against 0.0% for $W = 12$ and 57.0% for $W = 24$. It keeps slightly more than the oracle's goodput during the drop
+(35.6 against 33.3 calls/s; end-to-end p95 0.97 against 1.06 s) while serving 68% more calls before and after it
+(103.5 and 91.3 against 58.2 and 57.8 calls/s). During the burst in CAP-burst at $M = 32$, ACC has 5.1% SLO
+violation and 5.3% overload rate, against 0.0% and 0.0% for the oracle $W = 24$, at 106.8 against 116.3 calls/s. Two costs are visible. First, *window inflation*: when demand does
+not fill the window, every interval is healthy and the window keeps growing, up to $W_{\max} = 128$ at $M = 32$
+(mean window 57.7 in CAP-drop and 76.1 in CAP-burst at $M = 32$). The window then does not constrain anything, and
+after a sudden change it needs several intervals to come down. The event-window overload rates are consistent with
+this: an inflated window lets all 32 agents' calls reach a server whose hard cap has fallen to 16, which answers
+503, whereas $W = 12$ cannot reach that cap. Any window above the new capacity (8) sees a latency spike at the drop
+($W = 12$ has 16% violation); inflation makes the spike larger rather than causing it (in Fig. 4 the p95 latency
+peaks at about 0.76 s in CAP-drop and 0.71 s in CAP-burst). In CAP-burst at $M = 32$ the server's concurrency reached
+its hard cap of 48 calls. Second, *slow recovery*: after the capacity returns, ACC
+grows back additively (recovery times are measured on a trailing 5-s window and include up to 5 s of that lag for
+every method) and recovers in a median of 9 s ($M = 32$) and 10 s ($M = 96$), against 4.5–5 s for the fixed
+windows that degraded (their limit never changed; $W = 4$ and the 15 calls/s token bucket never degraded in
+CAP-drop). In CAP-burst, ACC recovers as fast as the oracle (median 5 s against 5 s at
+$M = 32$; 6.5 s against 6 s at $M = 96$), while $W = 4$ and the 15 calls/s token bucket do not recover before the end
+of the run at $M = 32$.
+
+**6) Ablations and $\kappa$.** Each branch of the update rule protects against a different failure (Table VIII).
+Without the latency branch, ACC grows the window until it no longer limits dispatch (503 responses appear only where the
+calls in flight can exceed the hard cap: $M$ above it, or the open-loop burst) and violates the SLO in 7 of the 8 loaded cells (up to 52%; in CAP-steady at $M = 8$ it
+behaves exactly like a fixed window of 8 or more): the latency signal is what keeps the SLO when the server slows
+down before it rejects. In
+that ablation an interval without a latency sample grows the window, because it has no latency rule to hold on.
+Without the overload branch (it ignores 429, 503, 504 and timeouts), ACC is as good as the full controller in the
+capacity-limited scenarios, where latency rises before the server rejects, but in RATE-steady half of its attempts
+(50.3%) are 429 responses, because a rate limit rejects calls without slowing them down. The third
+ablation never decreases the window (it only grows or holds; in CAP-steady at $M = 8$ it is identical to a fixed
+window of 8): without any decrease, no loaded cell is feasible. This shows that decreases are needed; it says nothing
+about multiplicative against additive decrease. The target margin $\kappa$ also matters: the same configuration with
+$\kappa = 1$ violates the SLO in CAP-steady (10.4%), as Section III-C predicts for a tolerance band above the SLO.
+The $\kappa = 1$ configuration closest to feasible on the development seeds (feasible in 5 of 8 cells there, score
+0.919) is again infeasible in CAP-steady on the test seeds (8.9%). A boundary check on the development seeds moved each parameter of the frozen
+configuration one step beyond the grid edge it sits on ($\alpha = 0.125$, $\beta = 0.125$, $\epsilon = 0.025$,
+$n_c = 64$, $\kappa = 0.7$); no variant scored higher (0.927–0.947 against 0.948), and $\beta = 0.125$ was infeasible in
+one cell. No better configuration lies one step past the edge in any single dimension; $\kappa = 0.7$ trades
+score (0.934) for a lower SLO violation (1.0%).
+
+*Table VIII. Ablations on the test seeds (8 loaded cells).*
+
+| Variant | Score | Feasible cells | Mean / worst SLO violation | Mean overload rate | Mean e2e p95 / queue |
+|---|---|---|---|---|---|
+| ACC (frozen) | 0.947 | 8 / 8 | 1.8% / 3.5% | 1.4% | 2.15 s / 45.0 |
+| No overload branch | 0.948 | 7 / 8 | 1.7% / 3.5% | 7.1% | 2.36 s / 38.0 |
+| No latency branch | 0.874 | 1 / 8 | 31.2% / 52.2% | 8.4% | 3.53 s / 43.0 |
+| No decrease (window only grows or holds) | 0.887 | 0 / 8 | 25.5% / 66.7% | 16.7% | 2.65 s / 30.9 |
+| $\kappa = 1$ (same configuration) | 0.917 | 3 / 8 | 6.1% / 11.0% | 1.5% | 2.32 s / 44.6 |
+| $\kappa = 1$, closest to feasible on dev (5/8 there) | 0.915 | 5 / 8 | 4.8% / 9.2% | 0.9% | 2.55 s / 47.8 |
+
+**7) Light cells and the objective $J$.** In the four light cells, where demand does not exceed any server limit,
+ACC reached 98.0–100% of the goodput of the best fixed window of the cell, over all 12 fixed windows run on the test
+seeds (lowest: 97.6 against 99.6 calls/s in RATE-steady at $M = 32$), with SLO violation below 1%, so it did not hurt where no control is
+needed. The reported objective $J$ of Eq. (1) has no throughput term: in the loaded CAP-drop and RATE-steady cells,
+$W = 4$ has $J = 1.000$, above ACC (0.964–0.996), although its goodput there is about a quarter or less of ACC's (19.3
+against 76–97 calls/s). The primary $J$ uses the latency excess over all latency samples (HTTP 200 and timeouts). In RQ2 there are no tasks, so the
+success term of Eq. (1) is call success, and $W = 4$ reaches $J = 1.000$ because every call succeeds without latency excess or
+overload signals. The
+variants agree: over the loaded cells ACC has $J = 0.991$ with $\lambda = \gamma = 0.5$, 0.991 with the latency
+excess over successful attempts only, and 0.983 with $\lambda = \gamma = 1$ (fixed $W = 4$: 0.973 in all three).
+$J$ is therefore reported next to goodput, never alone.
+
+![](evidence/rq2_v2_analysis_2026-12-08/fig_rq2_frontier.png)
+
+*Fig. 2.* All test methods: score against the worst loaded-cell SLO violation (log scale). Filled marker: feasible
+in every loaded cell.
+
+![](evidence/rq2_v2_analysis_2026-12-08/fig_rq2_robustness.png)
+
+*Fig. 3.* Normalised goodput of the key methods per scenario on the test seeds; hatched cells violate a limit in
+some loaded cell of that scenario.
+
+![](evidence/rq2_v2_analysis_2026-12-08/fig_rq2_timeseries.png)
+
+*Fig. 4.* One test seed (100), $M = 32$: frozen ACC, the scenario's best fixed window and the global fixed window
+$W = 4$. Top: window limit at dispatch (2-s mean); middle: successful calls per second; bottom: p95 server latency
+of HTTP 200 attempts and timeouts per 2-s bin, with the SLO (0.45 s) dashed. Shaded: the event.
+
+## D. RQ3 Results
 
 *Table IX. RQ3 (10 seeds × 20 LLM tasks per cell; CAP-steady, 32 scripted + 4 LLM agents). LLM overload rate: share
 of the LLM agents' attempts; LLM SLO violation: share of their latency samples; background: the scripted agents;
@@ -730,7 +729,7 @@ finished completion times are identical.*
 | C2 + ACC | 41 | 63.0 | 0.0% | 1.6% | 0.20 | 17.9 | 1.00 | 81.5 | 19.2 |
 | C2 + fixed $W = 4$ (descriptive) | 46 | 61.8 | 0.0% | 0.1% | 0.23 | 19.2 | 1.00 | 77.8 | 18.6 |
 
-**1) Pre-registered tests.** None of the three hypotheses was rejected (Table X; per-seed results in Fig. 5). Under ACC, EEM solved 0.8 tasks
+**1) Pre-registered tests.** None of the three hypotheses was rejected (Tables IX and X; per-seed results in Fig. 5). Under ACC, EEM solved 0.8 tasks
 fewer per seed than C0 (−0.040 [−0.119, 0.039]); its non-inferiority was not shown, so an EEM effect under load was not
 observed, although the interval still includes an advantage of up to 0.8 tasks per seed. Within EEM, ACC solved 0.9
 tasks more per seed than no window (+0.045 [−0.023, 0.113]), not significant. Of the two RQ3 expectations, "ACC raises
@@ -760,18 +759,12 @@ are exhausted never reach schema validation.
 **4) Descriptive cells.** The fixed window $W = 4$, RQ2's global baseline, was at least as good as ACC on every measure
 in this regime: 46 against 41 solved (+0.025 [−0.034, 0.084] per seed), SLO violation 0.1% against 1.6%, background
 goodput 19.2 against 17.9 calls/s, and tasks 1.2 s shorter. This is consistent with RQ2's P2 in CAP-steady, the regime
-where a window of 4 is optimal (Section IV-B). With LLM times three times shorter (seeds 4000–4004), the R2 difference was +0.10 per seed [0.01, 0.19] (cells: C0
+where a window of 4 is optimal (Section IV-C2). With LLM times three times shorter (seeds 4000–4004), the R2 difference was +0.10 per seed [0.01, 0.19] (cells: C0
 25% and 14%, C2 21% and 11%, with and without ACC), against +0.01 on the same five seeds in the main runs; C0's ACC
 difference was +0.11, close to its main-run value (+0.095 over 10 seeds), and C2 − C0 under ACC was −0.04. These are
 descriptive values on 5 seeds, not a test, and they do not show why C2's ACC difference changed. A private store per LLM
 agent instead of the shared one changed success by +0.01 [−0.10, 0.12] per seed (5 seeds), so the data give no
 evidence for or against sharing the store.
-
-![](evidence/s35_results_2026-12-09/fig_rq1_position.png)
-
-*Fig. 4.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
-positions, mean over streams; error bars ±1 standard error across streams for C0 and C2. Descriptive; the
-pre-registered position test is the GEE interaction in Section IV-D2.
 
 ![](evidence/s35_results_2026-12-09/fig_rq3_cells.png)
 
@@ -779,29 +772,7 @@ pre-registered position test is the GEE interaction in Section IV-D2.
 window and with ACC; black ticks are medians. C2 with the fixed window $W = 4$ is a descriptive cell. The tests are in
 Table X.
 
-## F. Limitations of RQ1 and RQ3
-
-- *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
-  the development streams, which drew drift from a disjoint pool), and most failures were budget exhaustion; a
-  stronger model could use notes differently. The result is about EEM with this model, not about memory in general.
-- *Power.* With 14 streams, the MDD for success is about two tasks per stream; with 10 seeds, 2.2–2.5 tasks per run
-  for RQ3. Smaller effects in either direction could not be detected, and several tests had few untied streams.
-- *Dense, synthetic drift.* 61–70% of calls went to drifted operations, denser than we expect of production APIs; the
-  API suite, the error formats and EEM's parser were written by the same author.
-- *A prompt tuned for C0.* The documentation-tool wording was chosen to maximise C0's success on development streams,
-  and EEM was not re-tuned with it; this favours C0. The development pilot had already shown C2 below C0 (28 against
-  38 of 100).
-- *Modelled time.* Virtual completion times use a measured but modelled LLM time, and the RQ3 ACC effect within EEM
-  depends on it: on the same five seeds, R2's difference was +0.01 with the measured LLM time and +0.10 [0.01, 0.19]
-  with LLM times divided by three (descriptive).
-- *Descriptive arms* run on 5 streams or seeds and support no tests.
-- *RQ3 load.* The LLM agents' successful calls were about 1–1.5% of the scripted agents' (0.18–0.28 against 15–19
-  calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
-- *Mechanism explanations* in Sections IV-D4 and IV-D5 are observations, not tested causes.
-- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps) is stated above; it changed no
-  agent, memory, API or analysis code.
-
-## G. RQ4: Sensitivity to Hyperparameters
+## E. RQ4: Sensitivity to Hyperparameters
 
 RQ4 asks how sensitive the results are to the methods' hyperparameters. It was answered from the selection sweeps on
 development seeds that preceded each test phase; the test-seed results cited below are given only for comparison.
@@ -810,11 +781,11 @@ development seeds that preceded each test phase; the test-seed results cited bel
 the lowest grid value of the target margin, $\kappa = 0.8$; none of the 81 configurations with $\kappa = 0.9$ and none
 with $\kappa = 1.0$ was. The $\kappa = 0.9$ configurations failed almost only in CAP-steady (240 of their 243
 CAP-steady cells, out of 270 failing cells), the capacity-4 regime. Moving each parameter of the selected configuration
-one step beyond the grid edge gave no better score (0.927–0.947 against 0.948; Section IV-B6); the step to
+one step beyond the grid edge gave no better score (0.927–0.947 against 0.948; Section IV-C6); the step to
 $\kappa = 0.7$ was also feasible (0.934). The configuration chosen without each scenario in turn was feasible on the
-left-out scenario in all four folds (Section IV-B4). For comparison, on the test seeds the same configuration with
+left-out scenario in all four folds (Section IV-C4). For comparison, on the test seeds the same configuration with
 $\kappa = 1$ violated the SLO in CAP-steady, and so did the $\kappa = 1$ configuration closest to feasible on the
-development seeds (Table IV). Feasibility thus depended on $\kappa$: every feasible grid configuration used
+development seeds (Table VIII). Feasibility thus depended on $\kappa$: every feasible grid configuration used
 $\kappa = 0.8$. This is a larger margin than the band condition of Section III-C requires, since $\kappa(1+\epsilon)
 \le 1$ also holds for $\kappa = 0.9$ with $\epsilon \in \{0.05, 0.1\}$. Feasibility also depended on the other
 parameters: 56 of the 81 configurations with $\kappa = 0.8$ were feasible. Along the feasible Pareto front, the score
@@ -832,7 +803,7 @@ another configuration in it would have changed the RQ1 result; with four streams
 differences, and it does not cover $k = 1$ (a single retrieved note) or values beyond the grid. The best configuration
 (20 of 80, 25%) also stayed below the memory-less agent's development pilot (38 of 100, on other streams). For
 comparison, on the test streams EEM without links (C3) solved 45 tasks against EEM's 48; their equivalence was not
-shown (−0.011 [−0.047, 0.025], TOST $p = 0.029 > 0.025$, margin ±0.05; Section IV-D3), but the difference was small.
+shown (−0.011 [−0.047, 0.025], TOST $p = 0.029 > 0.025$, margin ±0.05; Section IV-B3), but the difference was small.
 
 *Table XI. EEM selection sweep on development streams 1007–1010 (4 streams × 20 tasks per configuration).*
 
@@ -849,6 +820,43 @@ API and LLM calls per task are averages over all 80 tasks. The tie-break compare
 six configurations solved, which the table does not show (the chain record keeps only the decision); this is why cfg5
 was selected although cfg2, the default configuration, has more solved tasks and fewer API calls per task
 here.
+
+## F. Limitations
+
+**RQ2.** The server is simulated, with one latency model and four regimes; the results show how
+the controller behaves under these regimes, not how a particular production API behaves. Client timeouts were rare
+(5,027 of 23.4 million test attempts), so RQ2 says little about timeout handling. ACC had a larger tuning budget than
+the static baselines (243 configurations against 12 and 15), and the selected $\kappa$ lies at the lowest grid value;
+the oracle comparison (P2), the $\kappa = 1$ configurations and the boundary check are the parts of the evaluation
+that do not favour ACC by construction. All five selected parameters lie at the edge of the grid, and the boundary
+check moves only one parameter at a time. The test seeds vary only the randomness, not the regimes, so the test
+results are in-sample with respect to the scenarios; the leave-one-scenario-out analysis (development seeds) is the
+only out-of-regime evidence. Exact $p$ values at their floor show consistency across ten seeds of one simulator,
+nothing more. The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce (RQ3
+evaluates ACC with LLM agents). Finally, the scenario set itself was redesigned after a first calibration (Section
+IV-A2, Disclosure).
+
+**RQ1 and RQ3.**
+
+- *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
+  the development streams, which drew drift from a disjoint pool), and most failures were budget exhaustion; a
+  stronger model could use notes differently. The result is about EEM with this model, not about memory in general.
+- *Power.* With 14 streams, the MDD for success is about two tasks per stream; with 10 seeds, 2.2–2.5 tasks per run
+  for RQ3. Smaller effects in either direction could not be detected, and several tests had few untied streams.
+- *Dense, synthetic drift.* 61–70% of calls went to drifted operations, denser than we expect of production APIs; the
+  API suite, the error formats and EEM's parser were written by the same author.
+- *A prompt tuned for C0.* The documentation-tool wording was chosen to maximise C0's success on development streams,
+  and EEM was not re-tuned with it; this favours C0. The development pilot had already shown C2 below C0 (28 against
+  38 of 100).
+- *Modelled time.* Virtual completion times use a measured but modelled LLM time, and the RQ3 ACC effect within EEM
+  depends on it: on the same five seeds, R2's difference was +0.01 with the measured LLM time and +0.10 [0.01, 0.19]
+  with LLM times divided by three (descriptive).
+- *Descriptive arms* run on 5 streams or seeds and support no tests.
+- *RQ3 load.* The LLM agents' successful calls were about 1–1.5% of the scripted agents' (0.18–0.28 against 15–19
+  calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
+- *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes.
+- *One deviation* (the re-pin after block 5 that added the descriptive-phase steps) is stated above; it changed no
+  agent, memory, API or analysis code.
 
 # V. CONCLUSION
 
@@ -985,7 +993,7 @@ sensitive (descriptive, 5 seeds).
 
 ## Appendix A. RQ2 Scenario Redesign (Disclosure)
 
-The RQ2 scenarios reported in Section IV-A are the second version (v2). A first version (v1) was never run as an
+The RQ2 scenarios reported in Section IV-A2 are the second version (v2). A first version (v1) was never run as an
 experiment, but its calibration on development seeds (432 simulated runs) showed that a fixed window of 8, the
 controller's start value, beat ACC almost everywhere. An independent review of v1 found why:
 
@@ -1028,7 +1036,7 @@ $\alpha = 0.75$, $\beta = 0.5$, $\epsilon = 0.05$, $n_c = 32$, $\kappa = 0.8$.
 The windows $W = 12$ and $W = 20$ were added to the grid after this table, because the grid had
 nothing between 16 and 24: in a calibration run of RATE-steady at $M = 96$ (seed 0), $W = 20$ reached 97.0 calls/s with
 no 429 responses, against 96.4 for ACC. The RATE-steady expectation ("far fewer 429s for ACC") had been written when
-the best calibrated windows were 24–32, which had 51% 429 responses, and was not revised (Section IV-A, Disclosure).
+the best calibrated windows were 24–32, which had 51% 429 responses, and was not revised (Section IV-A2, Disclosure).
 
 ## Appendix C. Selection Before the RQ1/RQ3 Test Phase
 
@@ -1043,7 +1051,7 @@ which had not finished, were re-run.
   pre-registered switch fired (grammar-fallback and truncation rates below their thresholds).
 - *RQ3 wiring check:* one run each of two RQ3 cells (C2 with ACC, C0 without a window) on development seed 5001;
   both finished and passed verification.
-- *EEM selection sweep:* Table XI (Section IV-G).
+- *EEM selection sweep:* Table XI (Section IV-E).
 
 (The chain record is in the repository.)
 
@@ -1161,7 +1169,7 @@ GPU-hours since the start of the benchmark were 54.9, of which about 43.5 in the
 | W1 | First paragraph (items 1, 2, 13; required edit 1) | section12_wording_patch.md r3 |
 | W2 | Challenge 1 (items 3, 4, 15) | section12_wording_patch.md r3 |
 | W3 | Challenge 2 (items 5, 6, 7, 14; required edit 4) | section12_wording_patch.md r3 |
-| W4 | Contribution paragraph (required edits 2, 3) | section12_wording_patch.md r3 |
+| W4 | Contribution paragraph (required edits 2, 3) (superseded by N2) | section12_wording_patch.md r3 |
 | W5 | ACC bullet (consistency with Section III-C) | section12_wording_patch.md r3 |
 | W6 | Last sentence (item 8; required edit 3) | section12_wording_patch.md r3 |
 | W7 | II-A, survey sentence (item 16) | section12_wording_patch.md r3 |
@@ -1178,6 +1186,7 @@ GPU-hours since the start of the benchmark were 54.9, of which about 43.5 in the
 | R4 | Section II-C, "OS-Inspired Agent Schedulers" bullet, second sentence | section2_patch.md r4 |
 | R5 | Section II-C, "Adaptive Rate Control & Microservices" bullet, added sentence | section2_patch.md r4 |
 | R6 | Section II-C, new closing paragraph (after the "Agent Governance & Exchange Protocols" bullet) | section2_patch.md r4 |
+| N2 | Introduction, contribution paragraph: motivates the joint study by "overload hides drift" instead of a "unified framework" (replaces W4) | this draft (user's decision, second opinion Q4) |
 | N1 | Introduction, last paragraph: one sentence stating the findings (W6 asked for it after Section IV) | this draft |
-| R7a | Section IV-C, schema drift: overlap with ToolQA-D [32] and difference from SchemaShield-Lite [34] | section2_patch.md R7 ("Section IV (setup)") |
-| R7b | Section IV-D3, C1 result: relation to ReliabilityBench [35] | section2_patch.md R7 ("Section IV/V (discussion)") |
+| R7a | Section IV-A1, schema drift: overlap with ToolQA-D [32] and difference from SchemaShield-Lite [34] | section2_patch.md R7 ("Section IV (setup)") |
+| R7b | Section IV-B3, C1 result: relation to ReliabilityBench [35] | section2_patch.md R7 ("Section IV/V (discussion)") |

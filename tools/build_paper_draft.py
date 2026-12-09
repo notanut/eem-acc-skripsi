@@ -45,6 +45,14 @@ N1_TEXT = (
     "without a window, but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at "
     "least as well (descriptive)."
 )
+N2_TEXT = (
+    "The two problems are usually studied apart, but they meet in the same deployments and interact: an overloaded API "
+    "can turn calls away before their arguments are validated, so overload hides drift from the agent and from any "
+    "memory of its errors (in our simulated API, runs without a concurrency limit met 56–61 drift errors against "
+    "78–82 with one, because calls whose retries ran out never reached schema validation; Section IV-D3). We therefore study two complementary components, each aimed at one problem, alone and together:"
+)
+# W4's new text is replaced as a whole by N2 (the user's decision of 2026-12-09); W4 stays in the change log.
+SUPERSEDED = {"W4": "N2"}
 R7A_ANCHOR = 'reported as HTTP 200 with an error body).'
 R7A_TEXT = (
     "Renamed parameters, new required fields and moved operations overlap with the API modifications of ToolQA-D "
@@ -60,11 +68,13 @@ R7B_TEXT = (
     "same task, and RQ1 injects drift only."
 )
 NEW_CHANGES = {
+    "N2": ("Introduction, contribution paragraph: motivates the joint study by \"overload hides drift\" instead of a "
+           "\"unified framework\" (replaces W4)", "this draft (user's decision, second opinion Q4)"),
     "N1": ("Introduction, last paragraph: one sentence stating the findings (W6 asked for it after Section IV)",
            "this draft"),
-    "R7a": ("Section IV-C, schema drift: overlap with ToolQA-D [32] and difference from SchemaShield-Lite [34]",
+    "R7a": ("Section IV-A1, schema drift: overlap with ToolQA-D [32] and difference from SchemaShield-Lite [34]",
             "section2_patch.md R7 (\"Section IV (setup)\")"),
-    "R7b": ("Section IV-D3, C1 result: relation to ReliabilityBench [35]",
+    "R7b": ("Section IV-B3, C1 result: relation to ReliabilityBench [35]",
             "section2_patch.md R7 (\"Section IV/V (discussion)\")"),
 }
 
@@ -205,6 +215,11 @@ def apply_section2(paras: list[str], blocks: dict[str, dict]) -> list[str]:
     return paras
 
 
+def apply_n2(paras: list[str], blocks: dict[str, dict]) -> list[str]:
+    w4 = f"{' '.join(blocks['W4']['new'])} {marker('W4')}"
+    return replace_once(paras, w4, f"{N2_TEXT} {marker('N2')}")
+
+
 def apply_n1(paras: list[str]) -> list[str]:
     return replace_once(paras, "(RQ4). Section II reviews", f"(RQ4). {N1_TEXT} {marker('N1')} Section II reviews")
 
@@ -228,7 +243,9 @@ def proposal_paragraphs() -> list[str]:
 
 def sections_i_ii() -> str:
     paras = proposal_paragraphs()
-    paras = apply_wording(paras, parse_patch(WORDING.read_text(encoding="utf-8"), "###"))
+    wording = parse_patch(WORDING.read_text(encoding="utf-8"), "###")
+    paras = apply_wording(paras, wording)
+    paras = apply_n2(paras, wording)
     paras = apply_section2(paras, parse_patch(SECTION2.read_text(encoding="utf-8"), "##"))
     paras = apply_n1(paras)
     out = []
@@ -308,7 +325,8 @@ def change_log() -> str:
     section2 = parse_patch(SECTION2.read_text(encoding="utf-8"), "##")
     rows = ["| Mark | Where | Source |", "|---|---|---|"]
     for cid in sorted(WORDING_IDS, key=lambda c: int(c[1:])):
-        rows.append(f"| {cid} | {wording[cid]['title']} | section12_wording_patch.md r3 |")
+        note = f" (superseded by {SUPERSEDED[cid]})" if cid in SUPERSEDED else ""
+        rows.append(f"| {cid} | {wording[cid]['title']}{note} | section12_wording_patch.md r3 |")
     for cid in SECTION2_IDS:
         rows.append(f"| {cid} | {section2[cid]['title']} | section2_patch.md r4 |")
     for cid, (where, source) in NEW_CHANGES.items():

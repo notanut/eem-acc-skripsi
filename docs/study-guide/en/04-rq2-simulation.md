@@ -104,7 +104,7 @@ Selected: **alpha 0.25, beta 0.25, epsilon 0.05, kappa 0.8, n_c 32**.
 - **Client-side cost** (the SLO is judged on server latency, which excludes the gateway queue): ACC's mean queue is
   within 6% of the oracle window's in CAP-steady and CAP-burst, but its end-to-end p95 is 10-22% higher in the
   capacity-limited scenarios and 76% higher in RATE-steady (each 429 waits out its Retry-After). Full write-up:
-  `docs/chapter4_rq2.md` (Chapter IV RQ2 draft r3); evidence in `docs/evidence/rq2_v2_analysis_2026-12-08/`.
+  `docs/chapter4_c_rq2.md` (Chapter IV, Section C; setup in `chapter4_a_setup.md`); evidence in `docs/evidence/rq2_v2_analysis_2026-12-08/`.
 
 **Lesson for your defence:** ACC is not "always best". It is the only method that stays feasible across *all*
 regimes without knowing the regime in advance; a fixed window tuned for one regime can beat it there and fail elsewhere

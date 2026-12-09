@@ -4,7 +4,7 @@
 
 ## Appendix A. RQ2 Scenario Redesign (Disclosure)
 
-The RQ2 scenarios reported in Section IV-A are the second version (v2). A first version (v1) was never run as an
+The RQ2 scenarios reported in Section IV-A2 are the second version (v2). A first version (v1) was never run as an
 experiment, but its calibration on development seeds (432 simulated runs) showed that a fixed window of 8, the
 controller's start value, beat ACC almost everywhere. An independent review of v1 found why:
 
@@ -47,7 +47,7 @@ $\alpha = 0.75$, $\beta = 0.5$, $\epsilon = 0.05$, $n_c = 32$, $\kappa = 0.8$.
 The windows $W = 12$ and $W = 20$ were added to the grid after this table, because the grid had
 nothing between 16 and 24: in a calibration run of RATE-steady at $M = 96$ (seed 0), $W = 20$ reached 97.0 calls/s with
 no 429 responses, against 96.4 for ACC. The RATE-steady expectation ("far fewer 429s for ACC") had been written when
-the best calibrated windows were 24–32, which had 51% 429 responses, and was not revised (Section IV-A, Disclosure).
+the best calibrated windows were 24–32, which had 51% 429 responses, and was not revised (Section IV-A2, Disclosure).
 
 ## Appendix C. Selection Before the RQ1/RQ3 Test Phase
 
@@ -62,7 +62,7 @@ which had not finished, were re-run.
   pre-registered switch fired (grammar-fallback and truncation rates below their thresholds).
 - *RQ3 wiring check:* one run each of two RQ3 cells (C2 with ACC, C0 without a window) on development seed 5001;
   both finished and passed verification.
-- *EEM selection sweep:* Table XI (Section IV-G).
+- *EEM selection sweep:* Table XI (Section IV-E).
 
 (The chain record is in the repository.)
 
