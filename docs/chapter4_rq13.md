@@ -39,7 +39,7 @@ outcome update). EEM's parameters were selected on development streams before th
 $\theta_{\text{link}} = 0.65$. All six candidate configurations were within one task per stream of the best, so the
 pre-registered tie-break (fewer API calls on jointly solved tasks) decided. In the development pilot (5 streams,
 default EEM parameters), C0 solved 38 of 100 tasks and C2 28 of 100; this was known before the test phase, and the
-pre-registered expectations below were not changed after it.
+pre-registered expectations below were not changed after it (Appendix C).
 
 **RQ1 design and statistics.** Each condition runs the same 14 test streams of 20 tasks (seeds 2000–2013; same tasks,
 order, drift and error styles), so the unit of analysis is the stream and all comparisons are paired. The

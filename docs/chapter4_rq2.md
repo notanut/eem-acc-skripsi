@@ -81,7 +81,7 @@ seeds shows that they hold for new seeds of the same simulator, not that they we
 the RATE-steady overload expectation ("ACC lower") was written when the best calibrated windows there were 24–32
 (51% 429 responses); the window $W = 20$ was added to the grid later, when calibration already showed it with no 429
 responses, and the expectation was not revised. The v1 calibration
-evidence (432 development-seed runs) and the v2 calibration table are given in Appendix [X].
+evidence (432 development-seed runs) and the v2 calibration table are given in Appendices A and B.
 
 ## B. RQ2 Results
 

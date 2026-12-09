@@ -109,7 +109,8 @@ that this section lists every module, notebook, tool and experiment script by it
 | `notebooks/06_s35.ipynb` | S3.5 test chain |
 | `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py` | notebook generators |
 | `tools/build_section3_docx.py` | Section III .docx from markdown |
-| `tools/build_chapter4.py` | assembles `docs/chapter4.md` (paper text) from the RQ2 and RQ1/RQ3 part drafts |
+| `tools/build_chapter4.py` | assembles `docs/chapter4.md` (paper text) from the RQ2, RQ1/RQ3 and RQ4 part drafts |
+| `tools/build_paper_draft.py` | assembles the full paper draft `docs/paper_draft.md`: proposal Sections I-II with the pending patches applied and marked, Sections III-V, references, appendices |
 | `tools/fetch_test_models.py` | tiny GGUF fixtures for CPU tests |
 | `tools/make_s31_evidence.py` | S3.1 evidence files |
 | `tools/mutation_check.py` | reverts each review fix and checks the tests catch it |

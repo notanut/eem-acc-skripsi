@@ -14,7 +14,8 @@ def test_chapter4_is_up_to_date():
 def test_chapter4_has_all_sections_once_and_no_provenance():
     text = mod.build()
     for h in ("## A. RQ2 Experimental Setup", "## B. RQ2 Results", "## C. RQ1 and RQ3 Experimental Setup",
-              "## D. RQ1 Results", "## E. RQ3 Results", "## F. Limitations of RQ1 and RQ3"):
+              "## D. RQ1 Results", "## E. RQ3 Results", "## F. Limitations of RQ1 and RQ3",
+              "## G. RQ4: Sensitivity to Hyperparameters"):
         assert text.count(h) == 1, h
     assert "## Provenance" not in text and "## Review record" not in text
 
@@ -48,6 +49,6 @@ def test_paper_text_refuses_missing_or_double_provenance(tmp_path):
 
 def test_sections_in_order():
     text = mod.build()
-    heads = ["## A. ", "## B. ", "## C. ", "## D. ", "## E. ", "## F. "]
+    heads = ["## A. ", "## B. ", "## C. ", "## D. ", "## E. ", "## F. ", "## G. "]
     pos = [text.index(h) for h in heads]
     assert pos == sorted(pos)
