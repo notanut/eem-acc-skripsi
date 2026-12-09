@@ -111,6 +111,7 @@ bahasa.
 | `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py` | generator notebook |
 | `tools/build_section3_docx.py` | .docx Section III dari markdown |
 | `tools/build_chapter4.py` | menyusun `docs/chapter4.md` (teks paper) dari draf bagian RQ2, RQ1/RQ3 dan RQ4 |
+| `tools/build_ieee_paper.py` | menyusun versi IEEE 6 halaman (`docs/paper_ieee/`): referensi urut kutipan pertama, lalu `pdflatex`, cek jumlah halaman |
 | `tools/build_paper_draft.py` | menyusun draft paper lengkap `docs/paper_draft.md`: Bab I-II proposal dengan patch yang tertunda diterapkan dan ditandai, Bab III-V, referensi, lampiran |
 | `tools/fetch_test_models.py` | fixture GGUF kecil untuk test CPU |
 | `tools/make_s31_evidence.py` | file bukti S3.1 |
