@@ -234,9 +234,11 @@ def units(methods: list[dict], seeds: tuple[int, ...]) -> list[tuple[str, str, i
 from .acc.baselines import AIMDDropConfig, GradientConfig, VegasConfig   # noqa: E402
 
 FOLLOWUP_KINDS = ("gradient", "vegas", "aimd_drop")
-GRADIENT_GRID = dict(tolerance=(1.5, 2.0, 2.5), smoothing=(0.1, 0.2, 0.5), long_window=(10, 50, 200),
-                     queue=("2", "4", "sqrt"), n_c=(8, 16, 32))                                     # 243
-VEGAS_GRID = dict(alpha_factor=(2.0, 3.0, 4.0), beta_factor=(4.0, 6.0, 8.0), smoothing=(0.2, 0.5, 1.0),
+# Grids widened before any valid run (user, 2026-12-10, after the code review: Gradient and Vegas do not know the SLO,
+# so lower tolerances / queue thresholds are needed for the small-capacity cells). Gradient: 270, Vegas: 243.
+GRADIENT_GRID = dict(tolerance=(1.0, 1.1, 1.25, 1.5, 2.0), smoothing=(0.1, 0.2, 0.5), long_window=(10, 50, 200),
+                     queue=("2", "sqrt"), n_c=(8, 16, 32))                                          # 270
+VEGAS_GRID = dict(alpha_factor=(1.0, 2.0, 3.0), beta_factor=(3.0, 4.0, 6.0), smoothing=(0.2, 0.5, 1.0),
                   probe_multiplier=(10, 30, 100), n_c=(8, 16, 32))                                   # 243
 AIMD_DROP_GRID = dict(backoff=(0.5, 0.75, 0.9), increase=(1, 2, 4), n_c=(8, 16, 32))                # 27
 VALIDATION_MODES = ("half", "limited")
@@ -246,13 +248,13 @@ NEW_REGIMES = {
     "RATE_LOW":  dict(capacity=48, hard_cap=96, rate_limit=50.0, burst=10),
     "MIXED":     dict(capacity=16, hard_cap=32, rate_limit=60.0, burst=12),
 }
-_RAMP_ANALYSIS = AnalysisConfig(windows=(("pre", 20.0, 40.0), ("during", 40.0, 100.0), ("post", 100.0, 120.0)),
-                                event=(40.0, 100.0), pre=(20.0, 40.0))
+_RAMP_ANALYSIS = AnalysisConfig(windows=(("pre", 10.0, 30.0), ("during", 30.0, 75.0), ("post", 75.0, 95.0)),
+                                event=(30.0, 75.0), pre=(10.0, 30.0))      # steps moved earlier (user, 2026-12-10)
 NEW_SCENARIOS: dict[str, dict[str, Any]] = {
     "N-CAP-mid":   dict(regime="CAP_MID", capacity_events=(), burst=None, analysis=AnalysisConfig()),
     "N-RATE-low":  dict(regime="RATE_LOW", capacity_events=(), burst=None, analysis=AnalysisConfig()),
-    "N-CAP-ramp":  dict(regime="CAP_LARGE", capacity_events=((40.0, 2 / 3), (60.0, 1 / 3), (80.0, 2 / 3),
-                                                             (100.0, 1.0)),
+    "N-CAP-ramp":  dict(regime="CAP_LARGE", capacity_events=((30.0, 2 / 3), (45.0, 1 / 3), (60.0, 2 / 3),
+                                                             (75.0, 1.0)),
                         burst=None, analysis=_RAMP_ANALYSIS),
     "N-mixed":     dict(regime="MIXED", capacity_events=(), burst=None, analysis=AnalysisConfig()),
 }

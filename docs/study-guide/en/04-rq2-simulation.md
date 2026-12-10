@@ -136,11 +136,32 @@ Read it like this: without a window, 75% of attempts are 503s, 3.4 attempts per 
 the SLO. ACC finds a window near 4-5 on its own; W = 4 is slightly better *here* because it is the oracle for this
 regime.
 
-## 9. Self-check
+## 9. The RQ2 follow-up (after the conference reviews)
+
+A strict reviewer said ACC was only compared with *static* limits, tuned on the same scenarios. The follow-up
+(`docs/rq2_followup_design.md`, fixed before any valid run) asks three things:
+
+- **F1, adaptive baselines.** Three published client-side limiters, re-implemented in `acc/baselines.py` from the
+  Netflix concurrency-limits library: *Gradient2* (compares a short-term RTT with a long-term average; does not look
+  at 429/503), *Vegas* (estimates the queue from RTT / minimum RTT; cuts on a drop) and an *overload-only AIMD*
+  (halves on 429/503/504/timeout, grows by a step otherwise, like a client-side 429 limiter). Each is tuned on the dev
+  seeds with about ACC's budget and selected with ACC's rule.
+- **F2, new regimes.** Four server set-ups not used to design the scenarios (a mid-size server, a low rate limit, a
+  stepped capacity ramp, a mixed server), on fresh seeds 200-209.
+- **F3, window validation.** ACC's window inflates when demand does not fill it (Section 7). RFC 7661's idea: grow
+  only if the window was actually in use. `ACCConfig.validation = "half"` grows only if at least half of the window
+  was used (or a call had to wait); `"limited"` only if the window was full.
+
+Two safety habits in the runner: every result carries a hash of the configuration *and* of the controller code, so a
+resume never mixes results from different code; and the selection file records a digest of the dev results it was
+made from.
+
+## 10. Self-check
 
 1. Why are only 8 of 12 cells "loaded", and why decide that before running?
 2. Why normalise goodput per cell instead of averaging raw goodput?
 3. Why must the frozen config be committed before the first test seed?
 4. What does "ACC higher overload in RATE-steady" mean for the paper's claims?
+5. Why can an SLO-unaware limiter like Gradient2 not be feasible in CAP-steady, however long it runs?
 
 Next: [05. EEM](05-eem.md).

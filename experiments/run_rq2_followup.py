@@ -1,8 +1,8 @@
 """RQ2 follow-up runner (docs/rq2_followup_design.md, 2026-12-10). Resumable (finished units are skipped).
 
 Phases
-  fdev     equal-budget adaptive baselines on the ORIGINAL 8 loaded cells, dev seeds 0-4:
-           Gradient2-style (243), Vegas-style (243), overload-only AIMD (27)
+  fdev     adaptive baselines on the ORIGINAL 8 loaded cells, dev seeds 0-4 (design version 2):
+           Gradient2-style (270), Vegas-style (243), overload-only AIMD (27): 540 x 8 x 5 = 21,600 units
   fselect  per family, the same selection rule as ACC with the FROZEN dev denominators of configs/rq2_frozen.json
            -> configs/rq2_followup_selected.json
   ftest    original 12 cells, test seeds 100-109: frozen ACC (re-run, reproducibility check), ACC + validation
@@ -17,6 +17,7 @@ Outputs: <ROOT>/results/rq2fu/<phase>/units/*.json
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import multiprocessing as mp
 import sys
@@ -38,6 +39,53 @@ import run_rq2  # noqa: E402  (spec_hash, source_hash)
 FROZEN_PATH = REPO / "configs" / "rq2_frozen.json"
 SELECTED_PATH = REPO / "configs" / "rq2_followup_selected.json"
 FAMILIES = ("gradient", "vegas", "aimd_drop")
+CODE_FILES = ("src/eem_acc/acc/baselines.py", "src/eem_acc/acc/controller.py", "src/eem_acc/agent/gateway.py",
+              "src/eem_acc/metrics.py", "src/eem_acc/sim.py", "src/eem_acc/scenarios.py")
+
+
+def code_hash() -> str:
+    """Hash of the controller code. spec_hash covers the configuration, not the controller code, so a fix to a
+    baseline would otherwise keep the same unit ids and hashes (review B1, 2026-12-10)."""
+    h = hashlib.sha256()
+    for f in CODE_FILES:
+        h.update((REPO / f).read_bytes())
+    return h.hexdigest()[:16]
+
+
+# computed ONCE, when the module is imported (before any worker starts), so results are stamped with the code that
+# was loaded, not with whatever is on disk later (re-review BUG 1)
+CODE_HASH = code_hash()
+SOURCE_HASH = run_rq2.source_hash()
+
+
+def check_results(phase: str, root: Path) -> dict[str, bool]:
+    """ONE pass over the phase's result files: every file must belong to the phase's unit list and carry that
+    unit's current spec_hash and code hash; otherwise ValueError (use a new --root). Returns {unit_id: True}."""
+    expected = {u[0]: u for u in phase_units(phase)}
+    store = ResultStore(root / "results" / "rq2fu" / phase / "units")
+    ch, sh, ok, bad = code_hash(), run_rq2.source_hash(), {}, []
+    for uid, res in store.iter_results():
+        meta = res.get("meta", {}) if isinstance(res, dict) else {}
+        u = expected.get(uid)
+        if (u is not None and meta.get("code_hash") == ch and meta.get("source_hash") == sh
+                and meta.get("spec_hash") == run_rq2.spec_hash(*u[1:])):
+            ok[uid] = True
+        else:
+            bad.append(uid)
+    if bad:
+        raise ValueError(f"{len(bad)} result(s) in {store.root} do not match the current code/configuration or are "
+                         f"not part of phase {phase} (e.g. {bad[0]}); use a new --root")
+    return ok
+
+
+def digest(phase: str, root: Path) -> str:
+    """Digest of a COMPLETE phase's results (unit ids, spec hashes, code hash), to tie the selection to its runs."""
+    done = check_results(phase, root)
+    units = phase_units(phase)
+    if len(done) != len(units):
+        raise ValueError(f"{phase} is not complete ({len(units) - len(done)} units missing)")
+    blob = "\n".join(f"{u[0]}:{run_rq2.spec_hash(*u[1:])}" for u in sorted(units)) + "\n" + code_hash()
+    return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
 def _frozen() -> dict:
@@ -89,14 +137,15 @@ def _run_unit(u: tuple) -> tuple[str, dict]:
     r = run_scenario(S.build(scn, m, meth, seed))
     return uid, {"meta": {"scenario": scn, "M": m, "method": meth, "seed": seed,
                           "spec_hash": run_rq2.spec_hash(scn, m, meth, seed), "sim_version": SIM_VERSION,
-                          "numpy": np.__version__, "source_hash": run_rq2.source_hash()},
+                          "numpy": np.__version__, "source_hash": SOURCE_HASH, "code_hash": CODE_HASH},
                  "metrics": r["metrics"]}
 
 
 def run_phase(phase: str, root: Path, workers: int = 2, budget_s: float | None = None) -> int:
     units = phase_units(phase)
     store = ResultStore(root / "results" / "rq2fu" / phase / "units")
-    todo = [u for u in units if not store.is_valid(u[0])]
+    done = check_results(phase, root)
+    todo = [u for u in units if u[0] not in done]
     print(f"{phase}: {len(units)} units, {len(units) - len(todo)} done, {len(todo)} to run", flush=True)
     t0 = time.time()
     n = 0
@@ -122,11 +171,12 @@ def load(root: Path, phase: str):
 def do_select(root: Path) -> dict:
     """Same rule as ACC (analysis.choose) with the frozen dev denominators; if no configuration of a family is
     feasible in all 8 loaded cells, the closest-to-feasible one (most feasible cells, then score)."""
+    fdev_digest = digest("fdev", root)           # raises unless fdev is complete and from the current code
     df = load(root, "fdev")
     loaded = S.loaded_cells()
     scored = score_methods(df, loaded, denoms=_frozen()["denominators"])
     out = {"denominators": "configs/rq2_frozen.json (frozen dev denominators)", "n_dev_runs": int(len(df)),
-           "sim_version": SIM_VERSION}
+           "sim_version": SIM_VERSION, "fdev_digest": fdev_digest, "code_hash": code_hash()}
     for fam in FAMILIES:
         fs = scored[scored["m_kind"] == fam]
         row = choose(scored, fam)
@@ -155,6 +205,13 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--budget-s", type=float, default=None, help="stop after this many seconds (resume later)")
     a = ap.parse_args()
+    if a.phase in ("ftest", "fnew"):
+        if not SELECTED_PATH.exists():
+            print("run fselect first", file=sys.stderr)
+            return 2
+        if _selected().get("fdev_digest") != digest("fdev", a.root):
+            print("configs/rq2_followup_selected.json was not made from this root's fdev results", file=sys.stderr)
+            return 2
     if a.phase == "fselect":
         print(json.dumps(do_select(a.root), indent=1, default=str)[:4000])
         return 0

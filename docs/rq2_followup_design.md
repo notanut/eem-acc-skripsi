@@ -1,6 +1,10 @@
 # RQ2 follow-up design: adaptive baselines, window validation, new regimes (2026-12-10)
 
-**Status: pre-specified before any follow-up run** (committed before the `fdev` phase started). Asked for by the
+**Status: pre-specified before any valid follow-up run.** Version 1 was committed before an `fdev` run started (commit
+7d8dd3a). That run was stopped after about 3,600 of 20,520 units and discarded, because the code review
+(`reviews/2026-12-10-rq2-followup-code-review-record.md`) found fidelity problems in the Vegas and Gradient baselines.
+**Version 2 (this text)** fixes them and, by the user's decision (2026-12-10), widens the Gradient and Vegas grids and
+moves the N-CAP-ramp steps earlier; all runs use a new result root. No version-1 result is used. Asked for by the
 user ("just do it in order", 2026-12-10) after the strict review's W1/W2 points. This is a follow-up to the
 published RQ2 analysis, not part of the original pre-registration: everything here is reported as a pre-specified
 follow-up, and the original RQ2 results stay as they are.
@@ -23,21 +27,25 @@ in use at a grant during the interval. Implementations: `src/eem_acc/acc/baselin
 
 | Family | Source | Rule (per interval) | Grid (configurations) |
 |---|---|---|---|
-| Gradient | Netflix concurrency-limits Gradient2Limit [48] | longRtt = EWMA of the interval mean RTT over `long_window` intervals (×0.95 if longRtt/shortRtt > 2); hold if inflight < limit/2; gradient = clamp(tolerance·longRtt/shortRtt, 0.5, 1); limit ← (1−s)·limit + s·(gradient·limit + queue). Drops ignored, as in the library. | tolerance {1.5, 2, 2.5} × smoothing {0.1, 0.2, 0.5} × long_window {10, 50, 200} × queue {2, 4, √limit} × n_c {8, 16, 32} = 243 |
-| Vegas | Netflix VegasLimit [48] | rtt = interval mean; rtt_noload = minimum (re-probed every probe_multiplier·limit intervals); on a drop limit − log10(limit); hold if inflight·2 < limit; queue = ⌈limit·(1 − noload/rtt)⌉; ≤ log10 → + β; < α → + log10; > β → − log10; smoothing. α = a·log10(limit), β = b·log10(limit), log10 floored at 1. | a {2, 3, 4} × b {4, 6, 8} × smoothing {0.2, 0.5, 1} × probe_multiplier {10, 30, 100} × n_c {8, 16, 32} = 243 |
+| Gradient | Netflix concurrency-limits Gradient2Limit [48] | longRtt = the library's ExpAvgMeasurement of the interval mean RTT (mean of the first 10 samples, then factor 2/(long_window+1); ×0.95 if longRtt/shortRtt > 2); hold if inflight < limit/2; gradient = clamp(tolerance·longRtt/shortRtt, 0.5, 1); limit ← (1−s)·limit + s·(gradient·limit + queue), queue √ = max(1, ⌊√⌊limit⌋⌋). Drops ignored, as in the library. | tolerance {1.0, 1.1, 1.25, 1.5, 2.0} × smoothing {0.1, 0.2, 0.5} × long_window {10, 50, 200} × queue {2, √limit} × n_c {8, 16, 32} = 270 |
+| Vegas | Netflix VegasLimit [48] | rtt = interval mean; rtt_noload = minimum (re-probed every probe_multiplier·limit intervals); on a drop limit − lg (also in an interval with only overload responses: a deliberate choice, since the library's per-request and windowed paths differ here; it never favours Vegas); hold if inflight·2 < limit; queue = ⌈limit·(1 − noload/rtt)⌉; ≤ lg → + β; < α → + lg; > β → − lg; smoothing. lg = max(1, ⌊log10⌊limit⌋⌋) (integer, as the library), α = ⌊a·lg⌋, β = ⌊b·lg⌋. | a {1, 2, 3} × b {3, 4, 6} × smoothing {0.2, 0.5, 1} × probe_multiplier {10, 30, 100} × n_c {8, 16, 32} = 243 |
 | Overload-only AIMD | Netflix AIMDLimit; client-side 429 limiter (ATB-like [17]) | drop → ⌊limit·backoff⌋; else if inflight·2 ≥ limit → + increase | backoff {0.5, 0.75, 0.9} × increase {1, 2, 4} × n_c {8, 16, 32} = 27 (all combinations of its parameters) |
 | ACC + validation | RFC 7661 [47] | ACC (frozen parameters, not retuned); the additive increase is applied only if the window was in use: `half` = peak in-use ≥ W/2 or the window was limiting (RFC 7661's validated phase); `limited` = a grant filled the window or a call waited for a slot | 2 variants |
 
 Simplifications against the libraries (stated in the paper if used): interval statistics instead of per-request
-samples; no probe jitter; an interval without a latency sample holds the limit (as ACC). The Gradient and Vegas grids
-have the same size as ACC's (243); the overload-only AIMD has 3 parameters, so its full 3×3×3 grid is used.
+samples; no probe jitter; an interval without a latency sample holds the limit (as ACC). The Vegas grid has the
+size of ACC's (243), the Gradient grid 270 (five tolerances, from 1.0, below the SLO-to-base-latency ratio of about
+1.49, to 2.0); the overload-only AIMD has 3 parameters, so its full 3×3×3 grid is used. Gradient and Vegas do not know
+the SLO: with grids that start too high they could not pass the small-capacity cells, which is why the grids were
+widened (version 2).
 
 ## 3. Phases, seeds and selection
 
 | Phase | Cells | Seeds | Methods |
 |---|---|---|---|
-| fdev | the 8 original loaded cells | dev 0–4 | 513 follow-up configurations |
+| fdev | the 8 original loaded cells | dev 0–4 | 540 follow-up configurations (21,600 units) |
 | fselect | — | — | per family: ACC's rule (feasible in all 8 loaded cells, best score with the **frozen** dev denominators of `configs/rq2_frozen.json`, ties within 0.5% → lowest mean SLO violation, overload, larger n_c, tag); if none is feasible, closest-to-feasible (most feasible cells, score, SLO violation, tag) |
+| (all) | results carry the configuration hash and a hash of the controller code; a resume or `fselect` refuses results from other code, and `fselect` requires a complete `fdev` | | |
 | ftest | all 12 original cells | test 100–109 | frozen ACC (re-run: must reproduce the stored test cell table), ACC + `half`, ACC + `limited`, the three selected configurations |
 | fnew | the 12 cells of the new regimes | fresh 200–209 | ftest methods + all 12 fixed windows + all 15 token-bucket rates of the original dev grid |
 
@@ -47,7 +55,7 @@ have the same size as ACC's (243); the overload-only AIMD has 3 parameters, so i
 |---|---|---|---|
 | N-CAP-mid | 12 / 24 | none | 32, 96 |
 | N-RATE-low | 48 / 96, 50/s (burst 10) | none | 32, 96 |
-| N-CAP-ramp | 24 / 48 | capacity and cap ×2/3 at 40 s, ×1/3 at 60 s, ×2/3 at 80 s, ×1 at 100 s | 32, 96 |
+| N-CAP-ramp | 24 / 48 | capacity and cap ×2/3 at 30 s, ×1/3 at 45 s, ×2/3 at 60 s, ×1 at 75 s (windows pre 10–30, during 30–75, post 75–95 s) | 32, 96 |
 | N-mixed | 16 / 32, 60/s (burst 12) | none | 32, 96 |
 
 Denominators for the new cells: the best goodput of any method feasible in that cell on the fresh seeds (there is
@@ -61,17 +69,23 @@ reported as an oracle.
   10 test seeds with an exact two-sided sign-flip test and a 95% t interval (one test per family, Holm over 3).
 - F2: per method, loaded new cells feasible (of 8), worst-cell SLO violation, overload rate and call success,
   score, end-to-end p95. No test (fresh regimes, descriptive).
-- F3: CAP-drop M = 32 event-window overload rate and SLO violation, ACC + validation − ACC, paired over the 10 test
-  seeds, exact two-sided sign-flip test (one test per variant, Holm over 2); feasibility in the 8 original and 8 new
+- F3: CAP-drop M = 32 event-window ("during") overload rate, ACC + validation − ACC, paired over the 10 test
+  seeds, exact two-sided sign-flip test (one test per variant, Holm over 2: the only F3 tests); the SLO violation in
+  that window is descriptive; feasibility in the 8 original and 8 new
   loaded cells; recovery time; mean window. Same for CAP-burst M = 32 descriptively.
 - Everything else is descriptive. Thresholds are the original ones (SLO 5%, success 99%, overload 10%).
 
 ## 5. Reproducibility check
 
 The ftest re-run of the frozen ACC must reproduce `docs/evidence/rq2_v2_analysis_2026-12-08/cell_table.csv`
-(goodput, SLO violation, overload, success per cell; tolerance 1e-9). A mismatch stops the analysis.
+(goodput, SLO violation, overload, success per cell; tolerance 1e-9; 10 seeds per cell; a missing value counts as a
+mismatch). A mismatch stops the analysis, as do incomplete phases or results from other code. The selection file
+records a digest of the `fdev` results it was made from; `ftest`, `fnew` and the analysis check it.
 
 ## 6. What this cannot show
+
+N-CAP-ramp uses the same server and the same 1/3 trough as CAP-drop; it is a CAP-drop variant with a stepped ramp,
+not an independent regime.
 
 The scripted closed-loop clients are the same as in RQ2, so this still tests generic API clients, not LLM agents.
 The new regimes use the same latency model and server; "fresh" means unseen by the design, not real.

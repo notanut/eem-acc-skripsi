@@ -16,7 +16,8 @@ bahasa.
 | `src/eem_acc/keyed.py` | undian acak ber-kunci yang tidak bergantung urutan (common random numbers) | 02 |
 | `src/eem_acc/env/vtime.py` | event loop asyncio waktu virtual, `run_virtual` | 02 |
 | `src/eem_acc/env/server.py` | server tiruan: token bucket (429), hard cap (503), latensi bergantung beban, capacity event | 04 |
-| `src/eem_acc/acc/controller.py` | ACC: update window AIMD, flag ablasi, bisa di-checkpoint | 03 |
+| `src/eem_acc/acc/controller.py` | ACC: update window AIMD, flag ablasi, validasi window (follow-up), bisa di-checkpoint | 03 |
+| `src/eem_acc/acc/baselines.py` | baseline follow-up RQ2: limiter gaya Netflix Gradient2, Vegas dan AIMD khusus overload | 04 |
 | `src/eem_acc/agent/gateway.py` | `SlotPool`, `Gateway` (window + retry + timeout), `TokenBucketPacer` | 03 |
 | `src/eem_acc/agent/scripted.py` | agen terskrip, mode horizon, sumber burst open-loop | 04 |
 | `src/eem_acc/sim.py` | `Scenario`, `run_scenario`, `SIM_VERSION` | 04 |
@@ -119,6 +120,7 @@ bahasa.
 | `tools/mutation_check.py` | membatalkan tiap perbaikan hasil review dan mengecek test menangkapnya |
 | `tools/s35_dry_run.py`, `tools/s35_dev_check.py` | dry run analisis S3.5 |
 | `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | run RQ2 dan analisis Bab IV |
+| `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | follow-up RQ2 (`docs/rq2_followup_design.md`): baseline adaptif, validasi window, regime baru; run dan analisis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |
 | `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | prompt canary, pin library |

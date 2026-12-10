@@ -15,7 +15,8 @@ that this section lists every module, notebook, tool and experiment script by it
 | `src/eem_acc/keyed.py` | order-independent keyed random draws (common random numbers) | 02 |
 | `src/eem_acc/env/vtime.py` | virtual-time asyncio loop, `run_virtual` | 02 |
 | `src/eem_acc/env/server.py` | mock server: token bucket (429), hard cap (503), load-dependent latency, capacity events | 04 |
-| `src/eem_acc/acc/controller.py` | ACC: AIMD window update, ablation flags, checkpointable | 03 |
+| `src/eem_acc/acc/controller.py` | ACC: AIMD window update, ablation flags, window validation (follow-up), checkpointable | 03 |
+| `src/eem_acc/acc/baselines.py` | RQ2 follow-up baselines: Netflix-style Gradient2, Vegas and overload-only AIMD limiters | 04 |
 | `src/eem_acc/agent/gateway.py` | `SlotPool`, `Gateway` (window + retries + timeouts), `TokenBucketPacer` | 03 |
 | `src/eem_acc/agent/scripted.py` | scripted agents, horizon mode, open-loop burst source | 04 |
 | `src/eem_acc/sim.py` | `Scenario`, `run_scenario`, `SIM_VERSION` | 04 |
@@ -118,6 +119,7 @@ that this section lists every module, notebook, tool and experiment script by it
 | `tools/mutation_check.py` | reverts each review fix and checks the tests catch it |
 | `tools/s35_dry_run.py`, `tools/s35_dev_check.py` | S3.5 analysis dry runs |
 | `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | RQ2 runs and Chapter IV analysis |
+| `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | RQ2 follow-up (`docs/rq2_followup_design.md`): adaptive baselines, window validation, new regimes; runs and analysis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | design aid, smoke test (not results) |
 | `configs/rq2_frozen.json` | frozen ACC config + dev margins |
 | `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | canary prompts, library pins |

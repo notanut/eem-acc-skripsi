@@ -139,11 +139,32 @@ Cara membacanya: tanpa window, 75% attempt adalah 503, rata-rata 3,4 attempt per
 dilayani melanggar SLO. ACC menemukan window sekitar 4-5 dengan sendirinya; W = 4 sedikit lebih baik *di sini* karena
 ia adalah oracle untuk rezim ini.
 
-## 9. Cek pemahaman
+## 9. Follow-up RQ2 (setelah review konferensi)
+
+Reviewer yang ketat bilang ACC hanya dibandingkan dengan limit *statis* yang di-tune pada skenario yang sama.
+Follow-up ini (`docs/rq2_followup_design.md`, ditetapkan sebelum run yang valid) menanyakan tiga hal:
+
+- **F1, baseline adaptif.** Tiga limiter sisi klien yang sudah dipublikasikan, diimplementasikan ulang di
+  `acc/baselines.py` dari library Netflix concurrency-limits: *Gradient2* (membandingkan RTT jangka pendek dengan
+  rata-rata jangka panjang; tidak melihat 429/503), *Vegas* (memperkirakan antrean dari RTT / RTT minimum; turun saat
+  ada drop) dan *AIMD khusus overload* (dipotong saat 429/503/504/timeout, naik satu langkah kalau tidak, seperti
+  limiter 429 di sisi klien). Masing-masing di-tune pada seed dev dengan budget kira-kira sama dengan ACC dan dipilih
+  dengan aturan ACC.
+- **F2, regime baru.** Empat konfigurasi server yang tidak dipakai untuk mendesain skenario (server ukuran menengah,
+  rate limit rendah, kapasitas yang turun bertahap, server campuran), pada seed baru 200-209.
+- **F3, validasi window.** Window ACC membengkak kalau permintaan tidak memenuhinya (bagian 7). Ide RFC 7661: hanya
+  naik kalau window benar-benar dipakai. `ACCConfig.validation = "half"` naik hanya kalau minimal setengah window
+  terpakai (atau ada panggilan yang harus menunggu); `"limited"` hanya kalau window penuh.
+
+Dua kebiasaan aman di runner: setiap hasil membawa hash konfigurasi *dan* hash kode controller, jadi resume tidak
+pernah mencampur hasil dari kode yang berbeda; dan file seleksi mencatat digest hasil dev yang dipakai.
+
+## 10. Cek pemahaman
 
 1. Kenapa hanya 8 dari 12 sel yang "terbebani", dan kenapa itu diputuskan sebelum menjalankan eksperimen?
 2. Kenapa goodput dinormalisasi per sel, bukan dirata-ratakan mentah?
 3. Kenapa konfigurasi beku harus di-commit sebelum seed uji pertama?
 4. Apa arti "overload ACC lebih tinggi di RATE-steady" untuk klaim di paper?
+5. Kenapa limiter yang tidak tahu SLO, seperti Gradient2, tidak bisa feasible di CAP-steady, selama apa pun ia berjalan?
 
 Berikutnya: [05. EEM](05-eem.md).

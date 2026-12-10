@@ -44,7 +44,7 @@ def test_new_regimes_have_eight_loaded_cells_and_differ_from_the_original_ones()
 
 def test_grid_sizes_and_unique_tags():
     g = S.followup_grid_methods()
-    assert {k: len(v) for k, v in g.items()} == {"gradient": 243, "vegas": 243, "aimd_drop": 27}
+    assert {k: len(v) for k, v in g.items()} == {"gradient": 270, "vegas": 243, "aimd_drop": 27}   # widened grids (user, 2026-12-10)
     tags = [S.method_tag(m) for ms in g.values() for m in ms]
     assert len(tags) == len(set(tags))
     assert S.method_tag(S.acc_method(**FROZEN, validation="half")).endswith("_valhalf")
@@ -105,8 +105,8 @@ def test_gradient_holds_when_app_limited_and_cuts_on_rising_latency():
     c.record(200, 0.2)                           # gradient 1 (clamped) -> 20 + 2
     assert c.window == 22
     c.observe_grant(22, 22)
-    c.record(200, 2.0)                           # latency x10 -> gradient clamped at 0.5 -> 11 + 2
-    assert c.window == 13
+    c.record(200, 2.0)                           # warm-up mean long RTT = (0.2 + 0.2 + 2.0) / 3 = 0.8
+    assert c.window == 15                        # gradient 1.5 * 0.8 / 2.0 = 0.6 -> 22 * 0.6 + 2 = 15.2
 
 
 def test_gradient_ignores_drops_and_holds_without_latency_samples():
@@ -122,15 +122,14 @@ def test_vegas_increase_decrease_and_drop():
     c.record(200, 0.2)                           # sets rtt_noload
     assert c.window == 20
     c.observe_grant(20, 20)
-    c.record(200, 0.2)                           # queue 0 <= threshold -> + beta = 6 * log10(20)
-    assert math.isclose(c.limit, 20 + 6 * math.log10(20))
-    lim = c.limit
+    c.record(200, 0.2)                           # queue 0 <= threshold -> + beta = 6 * (int) log10(20) = 6
+    assert c.limit == 26
     c.observe_grant(30, 30)
-    c.record(503, 0.02)                          # drop (no latency sample) -> hold, like ACC
-    assert c.limit == lim
+    c.record(503, 0.02)                          # drop without a latency sample -> still a decrease (library: didDrop)
+    assert c.limit == 25
     c.observe_grant(30, 30)
-    c.record(-1, 1.0)                            # timeout: a latency sample AND a drop -> limit - log10(limit)
-    assert math.isclose(c.limit, lim - math.log10(lim))
+    c.record(-1, 1.0)                            # timeout: a latency sample AND a drop -> limit - (int) log10(limit)
+    assert c.limit == 24
 
 
 def test_aimd_drop_backoff_and_app_limited_increase():
@@ -166,3 +165,59 @@ def test_grant_hook_does_not_change_acc_without_validation(monkeypatch):
     monkeypatch.delattr(ACCController, "observe_grant")
     without = run_scenario(sc)
     assert with_hook == without
+
+
+def test_integer_log10_and_vegas_thresholds_match_library():
+    from eem_acc.acc.baselines import _log10
+    assert [_log10(x) for x in (0.5, 1, 9.9, 10, 99.9, 100, 128)] == [1, 1, 1, 1, 1, 2, 2]
+
+
+def test_gradient_long_rtt_warmup_then_exponential_and_sqrt_queue():
+    c = GradientController(GradientConfig(tolerance=2.0, smoothing=0.5, long_window=9, queue="sqrt", n_c=1,
+                                          w0=8, w_min=1, w_max=128))
+    for _ in range(10):
+        c.record(200, 0.1)
+    assert math.isclose(c.long_rtt, 0.1)
+    c.record(200, 0.3)                           # factor 2 / (9 + 1) = 0.2 after the 10 warm-up samples
+    assert math.isclose(c.long_rtt, 0.1 * 0.8 + 0.3 * 0.2)
+    c.limit = 15.9
+    assert c._queue() == 3.0                     # max(1, (int) sqrt((int) 15.9)) = 3
+
+
+def test_validation_flags_survive_checkpoint():
+    from eem_acc.acc.controller import ACCController
+    cfg = S.build("CAP-drop", 32, S.acc_method(**FROZEN, validation="half"), 0).acc
+    a = ACCController(cfg)
+    a.observe_grant(5, 8, waited=True)
+    b = ACCController(cfg)
+    b.load_state_dict(a.state_dict())
+    assert b._peak_in_use == a._peak_in_use and b._limiting == a._limiting
+
+
+def test_ramp_regime_steps_earlier():
+    assert S.NEW_SCENARIOS["N-CAP-ramp"]["capacity_events"] == ((30.0, 2 / 3), (45.0, 1 / 3), (60.0, 2 / 3), (75.0, 1.0))
+    assert S.NEW_SCENARIOS["N-CAP-ramp"]["analysis"].event == (30.0, 75.0)
+
+
+def test_check_results_rejects_stale_code_and_foreign_units(tmp_path, monkeypatch):
+    import run_rq2_followup as R
+    units = R.phase_units("fdev")[:2]
+    monkeypatch.setattr(R, "phase_units", lambda phase: units)
+    store = R.ResultStore(tmp_path / "results" / "rq2fu" / "fdev" / "units")
+    uid, scn, m, meth, seed = units[0]
+    good = {"meta": {"spec_hash": R.run_rq2.spec_hash(scn, m, meth, seed), "code_hash": R.code_hash(),
+                     "source_hash": R.run_rq2.source_hash()}, "metrics": {}}
+    store.save(uid, good)
+    assert set(R.check_results("fdev", tmp_path)) == {uid}
+    store.save(units[1][0], {"meta": {"spec_hash": R.run_rq2.spec_hash(*units[1][1:]), "code_hash": "old",
+                                      "source_hash": R.run_rq2.source_hash()}, "metrics": {}})
+    with pytest.raises(ValueError):
+        R.check_results("fdev", tmp_path)
+
+
+def test_choose_breaks_remaining_ties_by_tag():
+    import pandas as pd
+    from eem_acc.analysis import choose
+    rows = [{"tag": t, "m_kind": "aimd_drop", "feasible": True, "score": 0.9, "mean_slo_violation": 0.01,
+             "mean_throttle_rate": 0.0, "m_n_c": 16} for t in ("aimd_b", "aimd_a")]
+    assert choose(pd.DataFrame(rows), "aimd_drop")["tag"] == "aimd_a"

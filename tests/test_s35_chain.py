@@ -148,12 +148,40 @@ def test_s34_inputs_checked_against_the_evidence(tmp_path):
         S35.s34_inputs(tmp_path)
 
 
-def test_d188_s34_code_is_unchanged_since_s34s_last_snapshot(tmp_path):
+S35_FREEZE = "22caee6"   # tag s35-freeze: the code the S3.5 test phase ran with
+PRE_FOLLOWUP = "653f343"  # last commit before the RQ2 follow-up (2026-12-10) extended the RQ2 simulator modules
+
+
+@pytest.fixture
+def protocol_at_pre_followup(monkeypatch):
+    """The S3.4/S3.5 protocol checks are about the code the chain ran with. After the chain finished, the RQ2
+    follow-up extended shared simulator modules (acc/, agent/gateway.py, sim.py, scenarios.py; original RQ2 hashes
+    pinned in tests/test_rq2_followup.py), so checks that read the protocol sources read them at PRE_FOLLOWUP."""
+    srcs = S34.sources_at(PRE_FOLLOWUP)
+    monkeypatch.setattr(S34, "protocol_sources", lambda root=None: dict(srcs))
+    monkeypatch.setattr(S35, "protocol_sources", lambda root=None: dict(srcs), raising=False)
+
+
+def test_d188_s34_code_is_unchanged_since_s34s_last_snapshot(tmp_path, monkeypatch):
     """The real D188 comparison: S3.4's last accepted snapshot is rebuilt from git (its sha256 must match the
-    recorded one) and compared with the current S3.4 behaviour code. Expected: no difference (S3.5 adds files only)."""
+    recorded one) and compared with the S3.4 behaviour code AT THE S3.5 FREEZE. Expected: no difference (S3.5 adds
+    files only). Fixed 2026-12-10: this compared with the working tree, which the RQ2 follow-up (after the S3.5 test
+    phase had finished) legitimately extends (acc/baselines.py, ACC window validation, new regimes; the original RQ2
+    hashes are pinned in tests/test_rq2_followup.py). The guarantee D188 gives is about the code the chain ran with."""
     s34_drive(tmp_path)
     ch = TestChainFake(tmp_path).chain
+    monkeypatch.setattr(S34, "protocol_sources", lambda root=None: S34.sources_at(S35_FREEZE))
     assert ch._s34_behaviour_diff(S35.s34_inputs(tmp_path)) == []
+
+
+def test_after_the_freeze_only_rq2_followup_code_changed_s34_behaviour_modules(tmp_path):
+    """Everything that differs from the S3.4 snapshot in the working tree lies in the RQ2 simulator modules the
+    follow-up extends, never in the LLM-agent stage (stage3/)."""
+    s34_drive(tmp_path)
+    ch = TestChainFake(tmp_path).chain
+    diff = ch._s34_behaviour_diff(S35.s34_inputs(tmp_path))
+    allowed = ("acc/", "agent/gateway.py", "scenarios.py", "sim.py", "analysis.py")
+    assert [k for k in diff if not k.startswith(allowed)] == []
 
 
 # -------------------------------------------------------------------------------------------- the fake platform chain
@@ -910,10 +938,9 @@ def test_sources_at_head_rebuilds_the_s35_protocol():
 
 def test_d188_finds_a_changed_s34_behaviour_module(tmp_path, monkeypatch):
     s34_drive(tmp_path)
-    real = S34.protocol_sources
 
-    def changed(root=None):
-        out = real(root)
+    def changed(root=None):          # the freeze code (see S35_FREEZE) plus one new function
+        out = S34.sources_at(S35_FREEZE)
         out["stage3/agent/memory.py"] += "\n\ndef extra():\n    return 2\n"
         return out
     monkeypatch.setattr(S34, "protocol_sources", changed)
@@ -983,7 +1010,7 @@ def real_chain(root, commit=C, repin=False, logs=None, runtime=None, repin_for=N
                          repin_for=repin_for), pf
 
 
-def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch):
+def test_end_to_end_on_the_real_runner(tmp_path, dev_seeds, monkeypatch, protocol_at_pre_followup):
     s34_drive(tmp_path)
     logs: list = []
     ch, pf = real_chain(tmp_path, logs=logs)
@@ -1535,7 +1562,7 @@ def test_the_d212_repin_changes_only_the_chain_and_notebook_06():
     if subprocess.run(["git", "cat-file", "-e", "22caee6^{commit}"], cwd=repo).returncode:
         pytest.skip("the frozen commit 22caee6 is not in this checkout")
     before = S34.protocol_detail(S35.sources_at("22caee6"))
-    now = S34.protocol_detail(S35.protocol_sources())
+    now = S34.protocol_detail(S35.sources_at(PRE_FOLLOWUP))    # the re-pinned code, before the RQ2 follow-up
     diff = sorted(k for k in set(before) | set(now) if before.get(k) != now.get(k))
     files = {k.split(":")[0] for k in diff}
     assert files <= {"stage3/s35.py", "notebooks/06_s35.ipynb"}, files

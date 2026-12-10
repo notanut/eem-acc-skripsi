@@ -142,10 +142,12 @@ class ACCController:
     # -- checkpointing -------------------------------------------------------
     def state_dict(self) -> dict[str, Any]:
         return {"window": self.window, "buf": list(self._buf), "n_updates": self.n_updates,
-                "trace": list(self.trace)}
+                "trace": list(self.trace), "peak_in_use": self._peak_in_use, "limiting": self._limiting}
 
     def load_state_dict(self, s: dict[str, Any]) -> None:
         self.window = int(s["window"])
         self._buf = [tuple(x) for x in s["buf"]]
         self.n_updates = int(s["n_updates"])
         self.trace = [tuple(x) for x in s["trace"]]
+        self._peak_in_use = int(s.get("peak_in_use", 0))
+        self._limiting = bool(s.get("limiting", False))

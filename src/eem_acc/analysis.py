@@ -140,6 +140,8 @@ def choose(scored: pd.DataFrame, family: str) -> pd.Series | None:
     asc = [True, True] + [a for _, a in FAMILY_ORDER[family]]
     cols_present = [c for c in cols if c in tied.columns]
     asc_present = [a for c, a in zip(cols, asc) if c in tied.columns]
+    if family in S.FOLLOWUP_KINDS:          # RQ2 follow-up design section 3: the tag is the last tie-break
+        cols_present, asc_present = cols_present + ["tag"], asc_present + [True]
     return tied.sort_values(cols_present, ascending=asc_present).iloc[0]
 
 

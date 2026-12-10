@@ -10,11 +10,11 @@ overload signal (429, 503, 504 or a client timeout). `inflight` is the largest n
 during the interval (the analogue of the in-flight count the Netflix limiters check against limit / 2).
 
 - GradientController follows Netflix concurrency-limits Gradient2Limit (v0.3.x `_update`): a long-term
-  exponential average of the RTT, a gradient clamp(tolerance * longRtt / shortRtt, 0.5, 1), new = gradient * limit
+  exponential average of the RTT (ExpAvgMeasurement: warm-up mean of 10 samples, then factor 2 / (L + 1)), a gradient clamp(tolerance * longRtt / shortRtt, 0.5, 1), new = gradient * limit
   + queue, exponential smoothing, and no change while inflight < limit / 2. Drops are ignored, as in the library.
-- VegasController follows Netflix VegasLimit: rtt_noload = minimum interval RTT (re-probed every
+- VegasController follows Netflix VegasLimit (integer log10 functions, as in the library): rtt_noload = minimum interval RTT (re-probed every
   probe_multiplier * limit intervals, without the library's random jitter), queue = ceil(limit * (1 - noload / rtt)),
-  decrease on a drop, no change while inflight * 2 < limit, then the threshold / alpha / beta rule with log10
+  decrease on a drop (also in an interval of overload responses only), no change while inflight * 2 < limit, then the threshold / alpha / beta rule with log10
   functions scaled by alpha_factor and beta_factor, and exponential smoothing.
 - AIMDDropController follows Netflix AIMDLimit: on a drop, limit * backoff; else, if inflight * 2 >= limit,
   limit + increase. It reacts to overload signals only (no latency signal), like a client-side 429 limiter.
@@ -33,9 +33,9 @@ import numpy as np
 from ..status import LATENCY_SAMPLE, OVERLOAD
 
 
-def _log10(x: float) -> float:
-    """log10 with a floor of 1 (Netflix Log10RootFunction returns at least 1 for small limits)."""
-    return max(1.0, math.log10(max(x, 1.0)))
+def _log10(x: float) -> int:
+    """Netflix Log10RootFunction / Log10RootIntFunction: max(1, (int) log10((int) limit)), an integer."""
+    return max(1, int(math.log10(max(int(x), 1))))
 
 
 @dataclass(frozen=True)
@@ -84,7 +84,7 @@ class _IntervalController:
         self._buf: list[tuple[int, float]] = []
         self._inflight = 0
         self.n_updates = 0
-        self.trace: list[tuple[float, int, float, Any]] = []
+        self.trace: list[tuple[float, int, float, Any]] = []   # (time, window, overload share, inflight)
 
     def observe_grant(self, in_use: int, limit: int, waited: bool = False) -> None:
         self._inflight = max(self._inflight, int(in_use))
@@ -117,10 +117,27 @@ class GradientController(_IntervalController):
             raise ValueError("bad GradientConfig")
         self.cfg = cfg
         self.long_rtt: float | None = None
+        self._long_count = 0            # ExpAvgMeasurement warm-up: sum / count of the first WARMUP raw samples
+        self._long_sum = 0.0
+
+    WARMUP = 10
 
     def _queue(self) -> float:
+        """Library queueSize functions take (int) limit; SquareRootFunction = max(1, (int) sqrt(limit))."""
         q = self.cfg.queue
-        return math.sqrt(self.limit) if q == "sqrt" else float(q)
+        return float(max(1, int(math.sqrt(int(self.limit))))) if q == "sqrt" else float(q)
+
+    def _add_long(self, x: float) -> float:
+        """Netflix ExpAvgMeasurement(window, warmupWindow=10).add: mean during warm-up, then an exponential average
+        with factor 2 / (window + 1)."""
+        if self._long_count < self.WARMUP:
+            self._long_count += 1
+            self._long_sum += x
+            self.long_rtt = self._long_sum / self._long_count     # a x0.95 step during warm-up is overwritten
+        else:
+            f = 2.0 / (self.cfg.long_window + 1)
+            self.long_rtt = self.long_rtt * (1 - f) + x * f
+        return self.long_rtt
 
     def _update(self, lat, dropped, inflight):
         if not lat:
@@ -128,9 +145,7 @@ class GradientController(_IntervalController):
         short = float(np.mean(lat))
         if short <= 0:
             return self.limit
-        a = 1.0 / self.cfg.long_window
-        self.long_rtt = short if self.long_rtt is None else (1 - a) * self.long_rtt + a * short
-        long_ = self.long_rtt
+        long_ = self._add_long(short)
         if long_ / short > 2:                                    # Gradient2: let the baseline drift down
             self.long_rtt = self.long_rtt * 0.95
         if inflight < self.limit / 2:                            # app-limited: no change
@@ -152,6 +167,10 @@ class VegasController(_IntervalController):
     def _update(self, lat, dropped, inflight):
         c = self.cfg
         if not lat:
+            if dropped:          # only overload responses: decrease (a deliberate choice; the library's per-request
+                                 # and windowed paths differ here, and this one never favours Vegas)
+                lim = self.limit
+                return (1 - c.smoothing) * lim + c.smoothing * self._clamp(lim - _log10(lim))
             return self.limit
         rtt = float(np.mean(lat))
         if rtt <= 0:
@@ -172,7 +191,7 @@ class VegasController(_IntervalController):
         else:
             queue = math.ceil(lim * (1 - self.rtt_noload / rtt))
             lg = _log10(lim)
-            alpha, beta, threshold = c.alpha_factor * lg, c.beta_factor * lg, lg
+            alpha, beta, threshold = int(c.alpha_factor * lg), int(c.beta_factor * lg), lg
             if queue <= threshold:
                 new = lim + beta
             elif queue < alpha:
