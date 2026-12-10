@@ -1,0 +1,164 @@
+{
+  "aimd_drop": {
+    "how": "closest_to_feasible",
+    "method": {
+      "backoff": 0.5,
+      "increase": 1,
+      "kind": "aimd_drop",
+      "n_c": 8
+    },
+    "n_configs": 27,
+    "n_feasible_cells": 3,
+    "n_feasible_configs": 0,
+    "score": 0.8624618052902447,
+    "tag": "aimd_b0.5_i1_n8",
+    "top5": [
+      {
+        "mean_slo_violation": 0.2039233465351673,
+        "mean_throttle_rate": 0.13146638071009462,
+        "n_feasible_cells": 1,
+        "score": 0.9023091458528667,
+        "tag": "aimd_b0.75_i4_n16"
+      },
+      {
+        "mean_slo_violation": 0.20852322553840927,
+        "mean_throttle_rate": 0.14156568660911548,
+        "n_feasible_cells": 1,
+        "score": 0.901582322310957,
+        "tag": "aimd_b0.75_i4_n8"
+      },
+      {
+        "mean_slo_violation": 0.2170912376424226,
+        "mean_throttle_rate": 0.08512802314012681,
+        "n_feasible_cells": 2,
+        "score": 0.8996817819715685,
+        "tag": "aimd_b0.75_i2_n8"
+      },
+      {
+        "mean_slo_violation": 0.21271040248682116,
+        "mean_throttle_rate": 0.07999591899799947,
+        "n_feasible_cells": 2,
+        "score": 0.8982900480931119,
+        "tag": "aimd_b0.75_i2_n16"
+      },
+      {
+        "mean_slo_violation": 0.1955069262622273,
+        "mean_throttle_rate": 0.12674209520575294,
+        "n_feasible_cells": 2,
+        "score": 0.8970153695915825,
+        "tag": "aimd_b0.75_i4_n32"
+      }
+    ]
+  },
+  "code_hash": "e4b6c6fba4217bcc",
+  "denominators": "configs/rq2_frozen.json (frozen dev denominators)",
+  "fdev_digest": "072c49684f98d985",
+  "gradient": {
+    "how": "closest_to_feasible",
+    "method": {
+      "kind": "gradient",
+      "long_window": 200,
+      "n_c": 32,
+      "queue": "2",
+      "smoothing": 0.2,
+      "tolerance": 1.0
+    },
+    "n_configs": 270,
+    "n_feasible_cells": 4,
+    "n_feasible_configs": 0,
+    "score": 0.866622737408824,
+    "tag": "grad_t1_s0.2_L200_q2_n32",
+    "top5": [
+      {
+        "mean_slo_violation": 0.22482584901861588,
+        "mean_throttle_rate": 0.2891810088629248,
+        "n_feasible_cells": 2,
+        "score": 0.9042640944664743,
+        "tag": "grad_t1_s0.5_L200_q2_n8"
+      },
+      {
+        "mean_slo_violation": 0.21830258183611775,
+        "mean_throttle_rate": 0.2900340058494147,
+        "n_feasible_cells": 3,
+        "score": 0.9032705419715426,
+        "tag": "grad_t1_s0.5_L200_q2_n16"
+      },
+      {
+        "mean_slo_violation": 0.21223743004189038,
+        "mean_throttle_rate": 0.28985200888546286,
+        "n_feasible_cells": 3,
+        "score": 0.8979346722116991,
+        "tag": "grad_t1_s0.5_L200_q2_n32"
+      },
+      {
+        "mean_slo_violation": 0.23591296609491957,
+        "mean_throttle_rate": 0.2909360016282591,
+        "n_feasible_cells": 1,
+        "score": 0.8934523695135451,
+        "tag": "grad_t1_s0.2_L200_q2_n8"
+      },
+      {
+        "mean_slo_violation": 0.2815557309854828,
+        "mean_throttle_rate": 0.3392384317138814,
+        "n_feasible_cells": 1,
+        "score": 0.8911146140259478,
+        "tag": "grad_t1_s0.5_L50_q2_n8"
+      }
+    ]
+  },
+  "n_dev_runs": 21600,
+  "sim_version": "6",
+  "vegas": {
+    "how": "closest_to_feasible",
+    "method": {
+      "alpha_factor": 3.0,
+      "beta_factor": 6.0,
+      "kind": "vegas",
+      "n_c": 16,
+      "probe_multiplier": 30,
+      "smoothing": 1.0
+    },
+    "n_configs": 243,
+    "n_feasible_cells": 5,
+    "n_feasible_configs": 0,
+    "score": 0.9172529674580948,
+    "tag": "vegas_a3_b6_s1_p30_n16",
+    "top5": [
+      {
+        "mean_slo_violation": 0.19780260419167442,
+        "mean_throttle_rate": 0.03761185589750409,
+        "n_feasible_cells": 5,
+        "score": 0.9172529674580948,
+        "tag": "vegas_a3_b6_s1_p30_n16"
+      },
+      {
+        "mean_slo_violation": 0.1943708283204929,
+        "mean_throttle_rate": 0.03577898797184253,
+        "n_feasible_cells": 5,
+        "score": 0.916525224446983,
+        "tag": "vegas_a3_b6_s1_p100_n16"
+      },
+      {
+        "mean_slo_violation": 0.2045947478211304,
+        "mean_throttle_rate": 0.055626874026406786,
+        "n_feasible_cells": 4,
+        "score": 0.9135598067845596,
+        "tag": "vegas_a3_b6_s1_p10_n16"
+      },
+      {
+        "mean_slo_violation": 0.2147128631294685,
+        "mean_throttle_rate": 0.06595687408242137,
+        "n_feasible_cells": 3,
+        "score": 0.9124601184591186,
+        "tag": "vegas_a3_b4_s1_p10_n32"
+      },
+      {
+        "mean_slo_violation": 0.1997807284551942,
+        "mean_throttle_rate": 0.07063608445569695,
+        "n_feasible_cells": 5,
+        "score": 0.9117614005959541,
+        "tag": "vegas_a3_b6_s1_p100_n32"
+      }
+    ]
+  }
+}
