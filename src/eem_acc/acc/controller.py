@@ -49,6 +49,10 @@ class ACCConfig:
     multiplicative_decrease: bool = True   # False -> "additive-only" ablation (never decreases)
     frozen: bool = False                   # True -> fixed window baseline (W stays at w0)
     kappa: float = 1.0                     # controller target L_ctrl = kappa * l_target (l_target = the SLO); 1 = paper's base
+    validation: str = "none"               # window validation (RQ2 follow-up, docs/rq2_followup_design.md):
+                                           # "none" = paper's ACC; "half" = RFC 7661 style (grow only if the
+                                           # interval's peak in-use >= W/2 or the window was limiting);
+                                           # "limited" = grow only if the window was limiting in the interval
 
     def __post_init__(self) -> None:
         if not (1 <= self.w_min <= self.w0 <= self.w_max):
@@ -59,6 +63,8 @@ class ACCConfig:
             raise ValueError("l_target must be > 0")
         if not (0 < self.kappa <= 1):
             raise ValueError("kappa must be in (0, 1]")
+        if self.validation not in ("none", "half", "limited"):
+            raise ValueError("validation must be 'none', 'half' or 'limited'")
 
     @property
     def l_ctrl(self) -> float:
@@ -72,6 +78,22 @@ class ACCController:
         self._buf: list[tuple[int, float]] = []   # (status, server latency) of current interval
         self.n_updates = 0
         self.trace: list[tuple[float, int, float, float]] = []  # (t, W after update, F, dL)
+        self._peak_in_use = 0          # largest in-use count at a grant in the current interval (validation only)
+        self._limiting = False         # a grant filled the window or a call waited for a slot in this interval
+
+    def observe_grant(self, in_use: int, limit: int, waited: bool = False) -> None:
+        """Called by the gateway on every slot grant; used only by window validation."""
+        self._peak_in_use = max(self._peak_in_use, int(in_use))
+        if waited or in_use >= limit:
+            self._limiting = True
+
+    def _may_grow(self, w: int) -> bool:
+        v = self.cfg.validation
+        if v == "none":
+            return True
+        if v == "limited":
+            return self._limiting
+        return self._limiting or 2 * self._peak_in_use >= w          # "half" (RFC 7661 Section 4.3/4.4)
 
     # -- signals -------------------------------------------------------------
     @staticmethod
@@ -99,7 +121,7 @@ class ACCController:
                 return w
             return max(c.w_min, math.floor(w * (1.0 - c.alpha * dl) + _FLOOR_EPS))
         if (not c.use_latency_branch) or dl <= 0:  # (dl is not None here when the latency branch is used)
-            return min(w + 1, c.w_max)
+            return min(w + 1, c.w_max) if self._may_grow(w) else w
         return w
 
     def record(self, status: int, latency: float, now: float = 0.0) -> bool:
@@ -112,6 +134,7 @@ class ACCController:
         dl = self.latency_degradation(buf)
         if not self.cfg.frozen:
             self.window = self.next_window(self.window, f, dl)
+        self._peak_in_use, self._limiting = 0, False
         self.n_updates += 1
         self.trace.append((float(now), self.window, f, dl))
         return True

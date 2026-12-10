@@ -53,8 +53,14 @@ def phase_units(phase: str, frozen: dict | None):
 def spec_hash(scn: str, m: int, meth: dict, seed: int) -> str:
     """Hash of the FULL resolved configuration of one run + simulator version. Stored in every result;
     a resume that would mix results from a different configuration is refused."""
-    blob = json.dumps({"sim": SIM_VERSION, "scenario": dataclasses.asdict(S.build(scn, m, meth, seed))},
-                      sort_keys=True, default=str)
+    d = dataclasses.asdict(S.build(scn, m, meth, seed))
+    # fields added for the RQ2 follow-up (2026-12-10) are dropped at their defaults, so the hashes of the
+    # original RQ2 units are unchanged (tests/test_rq2_followup.py pins three of them)
+    if d.get("baseline") is None:
+        d.pop("baseline", None)
+    if d["acc"].get("validation", "none") == "none":
+        d["acc"].pop("validation", None)
+    blob = json.dumps({"sim": SIM_VERSION, "scenario": d}, sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 

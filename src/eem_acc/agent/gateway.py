@@ -211,6 +211,9 @@ class Gateway:
                 self._queue(-1)
             t_dispatch = loop.time()
             queue_wait += t_dispatch - t_wait
+            obs = getattr(self.controller, "observe_grant", None)
+            if obs is not None:                      # window validation / adaptive baselines (RQ2 follow-up)
+                obs(in_use, window_now, t_dispatch > t_wait)
             try:
                 resp = await self._send(request)
                 n += 1

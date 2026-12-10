@@ -51,8 +51,8 @@ LOAD_MARGIN = 1.2
 def offered_load(scenario: str, m_agents: int) -> dict[str, float]:
     """Peak offered concurrency c = M * L0 / (L0 + think) (+ burst rate * L0) and offered rate c / L0, together with
     the tightest capacity and the rate limit, over the run."""
-    sc = SCENARIOS[scenario]
-    reg = REGIMES[sc["regime"]]
+    sc = _scenario(scenario)
+    reg = _regime(sc["regime"])
     l0 = _COMMON["base_latency"]
     c = m_agents * l0 / (l0 + THINK_MEAN)
     if sc["burst"] is not None:
@@ -122,6 +122,9 @@ def method_tag(m: dict) -> str:
     flags = "_no429" if m.get("use_throttle_branch") is False else ""
     flags += "_nolat" if m.get("use_latency_branch") is False else ""
     flags += "_additive" if m.get("multiplicative_decrease") is False else ""
+    flags += f"_val{m['validation']}" if m.get("validation", "none") != "none" else ""
+    if k in FOLLOWUP_KINDS:
+        return _followup_tag(m)
     return (f"acc_a{m['alpha']:g}_b{m['beta']:g}_e{m['epsilon']:g}_n{m['n_c']}"
             f"_k{m.get('kappa', 1.0):g}{flags}")
 
@@ -131,15 +134,16 @@ def unit_id(scenario: str, m_agents: int, method: dict, seed: int) -> str:
 
 
 def build(scenario: str, m_agents: int, method: dict, seed: int) -> Scenario:
-    sc = SCENARIOS[scenario]
-    server = ServerConfig(**_COMMON, **REGIMES[sc["regime"]], capacity_events=sc["capacity_events"])
+    sc = _scenario(scenario)
+    server = ServerConfig(**_COMMON, **_regime(sc["regime"]), capacity_events=sc["capacity_events"])
     wl = WorkloadConfig(n_agents=m_agents, calls_per_agent=None, phases=((0.0, THINK_MEAN),),
                         start_jitter=START_JITTER, horizon=HORIZON, burst=sc["burst"])
     k = method["kind"]
     pacer = None
+    baseline = None
     if k == "acc":
-        flags = {f: method[f] for f in ("use_throttle_branch", "use_latency_branch", "multiplicative_decrease")
-                 if f in method}
+        flags = {f: method[f] for f in ("use_throttle_branch", "use_latency_branch", "multiplicative_decrease",
+                                        "validation") if f in method}
         acc = ACCConfig(alpha=method["alpha"], beta=method["beta"], epsilon=method["epsilon"], n_c=method["n_c"],
                         kappa=method.get("kappa", 1.0), l_target=L_TARGET, **ACC_FIXED, **flags)
     elif k == "fixed":
@@ -150,10 +154,14 @@ def build(scenario: str, m_agents: int, method: dict, seed: int) -> Scenario:
         acc = ACCConfig(alpha=0.5, beta=0.5, epsilon=0.1, n_c=16, l_target=L_TARGET,
                         w0=UNCONSTRAINED_W, w_min=1, w_max=UNCONSTRAINED_W, frozen=True)
         pacer = PacerConfig(rate=method["rate"], burst=PACER_BURST)
+    elif k in FOLLOWUP_KINDS:
+        acc = ACCConfig(alpha=0.5, beta=0.5, epsilon=0.1, n_c=16, l_target=L_TARGET, **ACC_FIXED, frozen=True)
+        baseline = _baseline_config(method)
     else:
         raise ValueError(f"unknown method kind: {k}")
     analysis = dataclasses.replace(sc["analysis"], success_grace=SUCCESS_GRACE, recovery_e2e_factor=RECOVERY_E2E_FACTOR)
-    return Scenario(server=server, workload=wl, retry=RETRY, acc=acc, seed=seed, pacer=pacer, analysis=analysis)
+    return Scenario(server=server, workload=wl, retry=RETRY, acc=acc, seed=seed, pacer=pacer, analysis=analysis,
+                    baseline=baseline)
 
 
 # ---- phase unit lists -----------------------------------------------------------
@@ -217,3 +225,89 @@ def units(methods: list[dict], seeds: tuple[int, ...]) -> list[tuple[str, str, i
                 for meth in methods:
                     out.append((unit_id(scn, m, meth, seed), scn, m, meth, seed))
     return out
+
+
+# ======================================================================================================
+# RQ2 follow-up (docs/rq2_followup_design.md, 2026-12-10): adaptive baselines, ACC window validation and
+# regimes NOT used to design the scenarios or the grid. Nothing above this line changed its values.
+# ======================================================================================================
+from .acc.baselines import AIMDDropConfig, GradientConfig, VegasConfig   # noqa: E402
+
+FOLLOWUP_KINDS = ("gradient", "vegas", "aimd_drop")
+GRADIENT_GRID = dict(tolerance=(1.5, 2.0, 2.5), smoothing=(0.1, 0.2, 0.5), long_window=(10, 50, 200),
+                     queue=("2", "4", "sqrt"), n_c=(8, 16, 32))                                     # 243
+VEGAS_GRID = dict(alpha_factor=(2.0, 3.0, 4.0), beta_factor=(4.0, 6.0, 8.0), smoothing=(0.2, 0.5, 1.0),
+                  probe_multiplier=(10, 30, 100), n_c=(8, 16, 32))                                   # 243
+AIMD_DROP_GRID = dict(backoff=(0.5, 0.75, 0.9), increase=(1, 2, 4), n_c=(8, 16, 32))                # 27
+VALIDATION_MODES = ("half", "limited")
+
+NEW_REGIMES = {
+    "CAP_MID":   dict(capacity=12, hard_cap=24, rate_limit=1000.0, burst=500),
+    "RATE_LOW":  dict(capacity=48, hard_cap=96, rate_limit=50.0, burst=10),
+    "MIXED":     dict(capacity=16, hard_cap=32, rate_limit=60.0, burst=12),
+}
+_RAMP_ANALYSIS = AnalysisConfig(windows=(("pre", 20.0, 40.0), ("during", 40.0, 100.0), ("post", 100.0, 120.0)),
+                                event=(40.0, 100.0), pre=(20.0, 40.0))
+NEW_SCENARIOS: dict[str, dict[str, Any]] = {
+    "N-CAP-mid":   dict(regime="CAP_MID", capacity_events=(), burst=None, analysis=AnalysisConfig()),
+    "N-RATE-low":  dict(regime="RATE_LOW", capacity_events=(), burst=None, analysis=AnalysisConfig()),
+    "N-CAP-ramp":  dict(regime="CAP_LARGE", capacity_events=((40.0, 2 / 3), (60.0, 1 / 3), (80.0, 2 / 3),
+                                                             (100.0, 1.0)),
+                        burst=None, analysis=_RAMP_ANALYSIS),
+    "N-mixed":     dict(regime="MIXED", capacity_events=(), burst=None, analysis=AnalysisConfig()),
+}
+NEW_SEEDS = tuple(range(200, 210))
+
+
+def _scenario(name: str) -> dict[str, Any]:
+    return SCENARIOS[name] if name in SCENARIOS else NEW_SCENARIOS[name]
+
+
+def _regime(name: str) -> dict[str, Any]:
+    return REGIMES[name] if name in REGIMES else NEW_REGIMES[name]
+
+
+def new_loaded_cells() -> list[tuple[str, int]]:
+    return [(s, m) for s in NEW_SCENARIOS for m in M_LEVELS if is_loaded(s, m)]
+
+
+def gradient_method(**p: Any) -> dict:
+    return dict(kind="gradient", **p)
+
+
+def vegas_method(**p: Any) -> dict:
+    return dict(kind="vegas", **p)
+
+
+def aimd_drop_method(**p: Any) -> dict:
+    return dict(kind="aimd_drop", **p)
+
+
+def _grid(grid: dict, make) -> list[dict]:
+    keys = list(grid)
+    return [make(**dict(zip(keys, vals))) for vals in itertools.product(*grid.values())]
+
+
+def followup_grid_methods() -> dict[str, list[dict]]:
+    return {"gradient": _grid(GRADIENT_GRID, gradient_method), "vegas": _grid(VEGAS_GRID, vegas_method),
+            "aimd_drop": _grid(AIMD_DROP_GRID, aimd_drop_method)}
+
+
+def _followup_tag(m: dict) -> str:
+    k = m["kind"]
+    if k == "gradient":
+        return (f"grad_t{m['tolerance']:g}_s{m['smoothing']:g}_L{m['long_window']}_q{m['queue']}_n{m['n_c']}")
+    if k == "vegas":
+        return (f"vegas_a{m['alpha_factor']:g}_b{m['beta_factor']:g}_s{m['smoothing']:g}"
+                f"_p{m['probe_multiplier']}_n{m['n_c']}")
+    return f"aimd_b{m['backoff']:g}_i{m['increase']}_n{m['n_c']}"
+
+
+def _baseline_config(m: dict):
+    k = m["kind"]
+    p = {kk: v for kk, v in m.items() if kk != "kind"}
+    if k == "gradient":
+        return GradientConfig(**p, **ACC_FIXED)
+    if k == "vegas":
+        return VegasConfig(**p, **ACC_FIXED)
+    return AIMDDropConfig(**p, **ACC_FIXED)

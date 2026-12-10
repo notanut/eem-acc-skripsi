@@ -33,6 +33,10 @@ FAMILY_ORDER = {  # last-resort lexicographic tie-break: kappa desc (prefer the 
     "acc": [("m_kappa", False), ("m_n_c", False), ("m_alpha", True), ("m_beta", True), ("m_epsilon", True)],
     "fixed": [("m_w", True)],
     "tokenbucket": [("m_rate", True)],
+    # RQ2 follow-up families (docs/rq2_followup_design.md): larger control interval first, then the tag order
+    "gradient": [("m_n_c", False)],
+    "vegas": [("m_n_c", False)],
+    "aimd_drop": [("m_n_c", False)],
 }
 
 

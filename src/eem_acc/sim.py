@@ -12,6 +12,8 @@ from typing import Any
 import numpy as np
 
 from .acc import ACCConfig, ACCController
+from .acc.baselines import (AIMDDropConfig, AIMDDropController, GradientConfig, GradientController, VegasConfig,
+                            VegasController)
 from .agent import Gateway, PacerConfig, RetryConfig, WorkloadConfig, run_agents
 from .env import MockServer, ServerConfig, run_virtual
 from .metrics import AnalysisConfig, compute_metrics
@@ -40,13 +42,28 @@ class Scenario:
     seed: int
     pacer: PacerConfig | None = None   # client-side token-bucket baseline (None = off)
     analysis: AnalysisConfig | None = None   # v2 event windows / recovery (metrics only)
+    baseline: Any = None               # RQ2 follow-up adaptive baseline config (None = the controller is ACC);
+                                       # `acc` is then used only for its l_target (metrics)
+
+
+def make_controller(sc: Scenario):
+    b = sc.baseline
+    if b is None:
+        return ACCController(sc.acc)
+    if isinstance(b, GradientConfig):
+        return GradientController(b)
+    if isinstance(b, VegasConfig):
+        return VegasController(b)
+    if isinstance(b, AIMDDropConfig):
+        return AIMDDropController(b)
+    raise TypeError(f"unknown baseline config: {type(b).__name__}")
 
 
 async def _simulate(sc: Scenario) -> Gateway:
     ss = np.random.SeedSequence(sc.seed).spawn(3)
     seeds = [int(s.generate_state(1)[0]) for s in ss]
     server = MockServer(sc.server, seeds[0])
-    ctrl = ACCController(sc.acc)
+    ctrl = make_controller(sc)
     gw = Gateway(server, ctrl, sc.retry, seeds[1], pacer=sc.pacer)
     await run_agents(gw, sc.workload, seeds[2])
     return gw
