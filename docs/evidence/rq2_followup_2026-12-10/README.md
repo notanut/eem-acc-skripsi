@@ -36,6 +36,8 @@ was therefore taken.
 | ACC (frozen) | 7 of 8 | 0.964 | 10.9% |
 | ACC + half, ACC + limited | 7 of 8 | 0.964 | 10.9% |
 | Vegas (selected) | 6 of 8 | 0.968 | 11.9% |
+| Gradient (selected) | 4 of 8 | 0.950 | 68.3% |
+| Overload-only AIMD (selected) | 4 of 8 | 0.832 | 4.2% (worst-cell SLO violation 20.8%) |
 | Fixed W = 12 | 6 of 8 | 0.898 | 62.3% |
 | Token bucket 50/s | 8 of 8 | 0.807 | 4.6% |
 | Fixed W = 8 | 8 of 8 | 0.632 | 0.0% |
@@ -63,6 +65,8 @@ Holm over 2):
   violation from 5.1% to 4.2% and 1.2%.
 - Feasibility was unchanged: 8 of 8 original and 7 of 8 new loaded cells for all three.
 - The original-cell scores were 0.947, 0.947 and 0.948.
-- The largest window during CAP-drop M = 32 fell from 125 to 59 (half) and 31 (limited). The median recovery time was
+- In CAP-drop at M = 32, the mean window over the run fell from 57.7 to 41.0 (half) and 25.0 (limited), and the
+  per-run maximum (whole run, mean over seeds) from 125 to 59 and 31. The SLO violation in the event window is
+  descriptive. The median recovery time was
   9 s for all three, and all 10 seeds recovered.
 - `f3_validation_tests.csv`, `f3_validation_summary.csv`.

@@ -47,3 +47,18 @@ with, so they now read the protocol sources at the freeze (22caee6) or at 653f34
 A new test checks that everything that differs from the S3.4 snapshot in the working tree lies in the RQ2 simulator
 modules, never in `stage3/`. The original-RQ2 hash pins and the hook-on/hook-off identity tests stay. Also failing:
 the study-guide map (three new files); the guide now has a follow-up section (EN and ID, chapter 04) and map rows.
+
+## Accuracy check of the results write-up (fresh-context subagent, read-only)
+
+No errors: every number in the evidence README, the full draft's Section IV-C8 and the Chapter V sentence matched the
+CSVs. Applied:
+- **Overclaim.** The write-up left out the selected Vegas in the new regimes (6 of 8, score 0.968, failing the same
+  rate-limited cells). It is now stated, and the Gradient and AIMD rows are in the README.
+- **Minor.**
+  - N-CAP-ramp is now called a CAP-drop variant.
+  - The text says "version 2, revised after a discarded partial development run".
+  - The budget is stated per family (243 / 270 / 27).
+  - The causal "so" about SLO-unaware limiters is replaced by what failed.
+  - "Largest window" is now the per-run maximum, and the pre-specified mean window has been added.
+  - The event-window SLO violation is labelled descriptive.
+  - Chapter V's wording is tightened ("re-implementations", "all 8 original loaded cells on development seeds").

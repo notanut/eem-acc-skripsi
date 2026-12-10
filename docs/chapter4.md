@@ -542,27 +542,31 @@ excess over successful attempts only, and 0.983 with $\lambda = \gamma = 1$ (fix
 $J$ is therefore reported next to goodput, never alone.
 
 **8) Follow-up after the conference reviews (pre-specified, run after the main analysis).** A follow-up
-(`docs/rq2_followup_design.md`) fixed before its runs asked three questions; the original results above are unchanged,
+(`docs/rq2_followup_design.md`, version 2, revised after a discarded partial development run; no test or new-regime
+data had been seen) asked three questions; the original results above are unchanged,
 and the frozen ACC re-run reproduced them (largest difference $1.4 \times 10^{-14}$).
 
 - *Adaptive baselines.* Re-implementations of three published client-side limiters from Netflix's concurrency-limits
-  library [48] were tuned on the development seeds with about ACC's budget: Gradient2 (270 configurations), Vegas
-  (243) and an overload-only AIMD (27, ATB-like). None of the 540 configurations was feasible in all 8 loaded cells
+  library [48] were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
+  overload-only AIMD (ATB-like) with its full grid of 27. None of the 540 configurations was feasible in all 8 loaded cells
   (ACC: 56 of 243). The closest-to-feasible configuration of each was feasible in 4 (Gradient), 5 (Vegas) and 3 (AIMD)
   of the 8 loaded cells on the test seeds, with worst-cell SLO violations of 64.5%, 62.6% and 34.1%. ACC's score was
-  higher than each (+0.080, +0.039 and +0.084, Holm-adjusted $p = 0.0059$, the smallest attainable). Gradient and
-  Vegas do not know the SLO, so they could not pass the small-capacity cells.
-- *New regimes.* On four regimes not used in the design (a mid-size server, a low rate limit, a stepped capacity ramp,
-  a mixed server; fresh seeds 200–209), ACC was feasible in 7 of 8 loaded cells. It failed the low-rate-limit cell at
+  higher than each (+0.080, +0.039 and +0.084, Holm-adjusted $p = 0.0059$, the smallest attainable). All three failed
+  the three CAP-steady cells on the SLO (Gradient and Vegas do not use the SLO); Gradient also failed RATE-steady on
+  overload.
+- *New regimes.* On four regimes not used in the design (a mid-size server, a low rate limit, a stepped capacity ramp
+  that is a CAP-drop variant, a mixed server; fresh seeds 200–209), ACC was feasible in 7 of 8 loaded cells. It failed the low-rate-limit cell at
   $M = 96$ on overload (10.86% against the 10% limit), the rate-limit behaviour seen in RATE-steady. Unlike the
   original regimes, these milder ones let several static limits pass every loaded cell (fixed windows of 8 or less,
   token buckets up to 33 calls/s and 50 calls/s), at lower scores (at best 0.807 against ACC's 0.964), and the best
-  fixed window differed by cell (8 to 20). So ACC's unique feasibility in Section IV-C3 is a property of the original
-  regimes, not a general one. Descriptive.
+  fixed window differed by cell (8 to 20). The selected Vegas was feasible in 6 of 8 at a similar score (0.968),
+  failing the same two rate-limited cells on overload; Gradient and the overload-only AIMD in 4 of 8 each. So ACC's
+  unique feasibility in Section IV-C3 is a property of the original regimes, not a general one. Descriptive.
 - *Window validation.* Growing the window only when it is in use (RFC 7661 [47]) cut ACC's overload rate during the
   CAP-drop event at $M = 32$ from 13.7% to 9.1% (half-window rule) and 4.6% (grow only when the window was full),
-  Holm-adjusted $p = 0.0039$ each, and its SLO violation there from 9.9% to 7.2% and 5.0%. The largest window fell from
-  125 to 59 and 31; feasibility, score (0.947 to 0.948) and the median recovery time (9 s) did not change.
+  Holm-adjusted $p = 0.0039$ each, and its SLO violation there from 9.9% to 7.2% and 5.0% (descriptive). In that cell
+  the mean window over the run fell from 57.7 to 41.0 and 25.0, and the per-run maximum from 125 to 59 and 31;
+  feasibility, score (0.947 to 0.948) and the median recovery time (9 s) did not change.
 
 *Fig. 2.* All test methods: score against the worst loaded-cell SLO violation (log scale). Filled marker: feasible
 in every loaded cell. (`fig_rq2_frontier`)
