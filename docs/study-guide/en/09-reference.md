@@ -55,7 +55,7 @@ that this section lists every module, notebook, tool and experiment script by it
 
 | Module | What it does | Chapter |
 |--------|--------------|---------|
-| `src/eem_acc/stage3/agent/loop.py` | Algorithm 1, RQ1 units, task summaries | 06 |
+| `src/eem_acc/stage3/agent/loop.py` | Algorithm 1, RQ1 units, task summaries, the follow-up arm DR (`REFRESH_*`) | 06 |
 | `src/eem_acc/stage3/agent/memory.py` | all memory conditions; `EEMStore` merge/link/retrieve/outcome update | 05 |
 | `src/eem_acc/stage3/agent/parser.py` | deterministic k_t parser | 05 |
 | `src/eem_acc/stage3/agent/prompts.py` | prompt texts, docs wordings W1-W4, observation formats | 06 |
@@ -108,7 +108,8 @@ that this section lists every module, notebook, tool and experiment script by it
 | `notebooks/04_stage3.ipynb` | S3.3b checks |
 | `notebooks/05_s34.ipynb` | S3.4 pilot chain |
 | `notebooks/06_s35.ipynb` | S3.5 test chain |
-| `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py` | notebook generators |
+| `notebooks/07_rq1_followup.ipynb` | RQ1 follow-up: the DR arm on the 14 test streams (Colab T4) |
+| `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py`, `tools/make_nb07.py` | notebook generators |
 | `tools/build_section3_docx.py` | Section III .docx from markdown |
 | `tools/build_chapter4.py` | assembles `docs/chapter4.md` (paper text) from the RQ2, RQ1/RQ3 and RQ4 part drafts |
 | `tools/build_ieee_full.py` | typesets the full draft in IEEE format (`docs/paper_ieee_full/`) with `tools/ieee_full_filter.lua` (pandoc): no content cut |
@@ -119,6 +120,7 @@ that this section lists every module, notebook, tool and experiment script by it
 | `tools/mutation_check.py` | reverts each review fix and checks the tests catch it |
 | `tools/s35_dry_run.py`, `tools/s35_dev_check.py` | S3.5 analysis dry runs |
 | `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | RQ2 runs and Chapter IV analysis |
+| `experiments/analyze_rq1_followup.py` | RQ1 follow-up analysis: DR vs C0 and C2 (tests H-DR1, H-DR2) and descriptives |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | RQ2 follow-up (`docs/rq2_followup_design.md`): adaptive baselines, window validation, new regimes; runs and analysis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | design aid, smoke test (not results) |
 | `configs/rq2_frozen.json` | frozen ACC config + dev margins |

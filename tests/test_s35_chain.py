@@ -174,14 +174,30 @@ def test_d188_s34_code_is_unchanged_since_s34s_last_snapshot(tmp_path, monkeypat
     assert ch._s34_behaviour_diff(S35.s34_inputs(tmp_path)) == []
 
 
-def test_after_the_freeze_only_rq2_followup_code_changed_s34_behaviour_modules(tmp_path):
-    """Everything that differs from the S3.4 snapshot in the working tree lies in the RQ2 simulator modules the
-    follow-up extends, never in the LLM-agent stage (stage3/)."""
+# the RQ1 follow-up arm DR (docs/rq1_followup_design.md): the only stage3 behaviour code changed after the freeze;
+# C0-C3 are unchanged (tests/test_rq1_followup_dr.py; notebook 07 replays a stored C0 unit before any DR unit)
+# (hashes pinned at the DR commit: any later change inside these functions fails the test below)
+DR_STAGE3_KEYS = {
+    "stage3/agent/loop.py:<imports>": "1fc5e74a902b2035e5ccb28193feea52b320575a1cb3a02d9ce4c889a87ccdf6",
+    "stage3/agent/loop.py:<module>": "1c40e337d3faa2c05c9ea3ee65470b61ca9a6a09bffaa12e5bd615173ce0f5aa",
+    "stage3/agent/loop.py:refresh_block": "e3898901954da5a23fda3cb6447ce1c2c7029b72bcce18afc30bd248871c72c3",
+    "stage3/agent/loop.py:Agent.__init__": "8d794b2b61dde3d9a34342ae040710a812ee83481566212a19e14110034af31b",
+    "stage3/agent/loop.py:Agent.run_task": "e361c0ba1592306055e151b6cf9241f1583a8d752bdb5bc055c466debe3415e0",
+    "stage3/agent/loop.py:run_rq1_unit": "ff618543c0be77486449cdd42ba69fea0df317d473b704a971385989abc22644",
+    "stage3/agent/memory.py:<module>": "a7a20cea51fbb5e1d28c466311496f900ee331b5b6adf79654ec7f78b2c148da",
+    "stage3/agent/memory.py:make_memory": "8d37f9f7167a2926022ea25526edc3e96c9e12a9fa8f04e1939fbf5087fdc03e"}
+
+
+def test_after_the_freeze_only_the_followups_changed_s34_behaviour_modules(tmp_path):
+    """Everything that differs from the S3.4 snapshot in the working tree lies in the RQ2 simulator modules the RQ2
+    follow-up extends, or is one of the named functions the RQ1 follow-up arm DR touches; nothing else in stage3/."""
     s34_drive(tmp_path)
     ch = TestChainFake(tmp_path).chain
     diff = ch._s34_behaviour_diff(S35.s34_inputs(tmp_path))
     allowed = ("acc/", "agent/gateway.py", "scenarios.py", "sim.py", "analysis.py")
-    assert [k for k in diff if not k.startswith(allowed)] == []
+    assert [k for k in diff if not k.startswith(allowed) and k not in DR_STAGE3_KEYS] == []
+    now = S34.protocol_detail(S34.protocol_sources())
+    assert {k: now.get(k) for k in DR_STAGE3_KEYS} == DR_STAGE3_KEYS
 
 
 # -------------------------------------------------------------------------------------------- the fake platform chain

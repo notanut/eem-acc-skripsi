@@ -451,11 +451,11 @@ class EEMStore(Memory):
         return [self.notes[i].snapshot() for i in sorted(self.notes)]
 
 
-CONDITIONS = ("C0", "C1", "C2", "C3", "F", "AN", "R", "A1", "A2", "C2-OU")
+CONDITIONS = ("C0", "C1", "C2", "C3", "F", "AN", "R", "A1", "A2", "C2-OU", "DR")   # DR: RQ1 follow-up
 
 
 def make_memory(condition: str, embedder, tokenizer, k=3, k_s=2, theta_link=0.65) -> Memory:
-    if condition in ("C0", "R"):
+    if condition in ("C0", "R", "DR"):          # DR = C0 + documentation refresh (REFRESH_* in loop.py), no memory
         return Memory(embedder, tokenizer, k)
     if condition == "C1":
         return ReflectionList(embedder, tokenizer, k)

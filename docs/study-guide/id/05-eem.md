@@ -162,8 +162,14 @@ Semuanya memakai satu interface (`Memory`: `retrieve`, `render`, `on_error`, `on
 | A1 raw | `EEMStore(mode="a1", outcome=False)` | menyimpan teks error mentah yang sudah di-scrub, tanpa refleksi |
 | A2 template | `EEMStore(mode="a2")` | "Fix the arguments of X as stated above." sebagai ganti refleksi LLM |
 | C2-OU | `EEMStore(outcome=False)` | tanpa outcome update (Section III r7 versi awal) |
+| DR doc refresh (follow-up) | `Memory` + `REFRESH_*` in `agent/loop.py` | tanpa memori; setelah error non-transien pada sebuah operasi, observasi juga menampilkan dokumentasi *terkini* operasi itu |
 
 C2 - C1 mengukur struktur EEM **dan** outcome update sekaligus; C2-OU memisahkan kontribusi outcome update.
+
+DR ditambahkan setelah review konferensi (`docs/rq1_followup_design.md`, notebook 07): kalau agen langsung melihat
+skema terkini setiap kali panggilan gagal, apakah ia mengalahkan EEM? DR tidak memakai langkah maupun panggilan LLM,
+jadi ia baseline yang cukup kuat untuk strategi "refresh dokumentasi"; C0-C3 tidak berubah (satu unit C0 yang
+tersimpan di-replay dulu sebelum DR dijalankan).
 
 ## 8. Cek pemahaman
 

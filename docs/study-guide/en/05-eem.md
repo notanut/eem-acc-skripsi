@@ -161,8 +161,13 @@ All share one interface (`Memory`: `retrieve`, `render`, `on_error`, `on_success
 | A1 raw | `EEMStore(mode="a1", outcome=False)` | stores scrubbed raw error text, no reflection |
 | A2 template | `EEMStore(mode="a2")` | "Fix the arguments of X as stated above." instead of an LLM reflection |
 | C2-OU | `EEMStore(outcome=False)` | no outcome update (Section III r7 as originally written) |
+| DR doc refresh (follow-up) | `Memory` + `REFRESH_*` in `agent/loop.py` | no memory; after a non-transient error on an operation, the observation also shows that operation's *current* documentation |
 
 C2 - C1 measures EEM's structure **and** outcome update together; C2-OU separates the outcome update.
+
+DR was added after the conference reviews (`docs/rq1_followup_design.md`, notebook 07): if an agent simply sees
+the current schema whenever a call fails, does it beat EEM? It costs no step and no LLM call, so it is an upper-ish
+baseline for "refresh the docs" strategies; C0-C3 are unchanged (a stored C0 unit is replayed before the DR runs).
 
 ## 8. Self-check
 

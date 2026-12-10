@@ -48,6 +48,19 @@ class DirectDispatcher:
         return Outcome(r.status, r.body, False, r.truth.as_json(), r.op)
 
 
+# The documentation-refresh arm DR of the RQ1 follow-up (docs/rq1_followup_design.md, 2026-12-10): C0 plus, after a
+# non-transient error on an operation the suite can resolve, the text the documentation tool returns for it now. The
+# header is kept out of prompts.py, so the prompt hash of every other condition is unchanged; DR units stamp its sha256.
+REFRESH_CONDITIONS = ("DR",)
+REFRESH_HEADER = "Current documentation of this operation:"
+REFRESH_SHA256 = hashlib.sha256(REFRESH_HEADER.encode()).hexdigest()
+
+
+def refresh_block(docs_text: str) -> str:
+    """The block appended to the error observation (docs_text = what get_api_docs returns as `docs`)."""
+    return f"{REFRESH_HEADER}\n{docs_text}"
+
+
 @dataclass
 class LoopConfig:
     condition: str = "C0"
@@ -67,13 +80,14 @@ def is_success(status: int, body: Any) -> bool:
 
 class Agent:
     def __init__(self, agent_id: int, backend, tokenizer, memory: Memory, dispatcher, cfg: LoopConfig,
-                 docs_for_task):
+                 docs_for_task, refresh=None):
         self.id, self.backend, self.tok, self.memory, self.disp, self.cfg = (agent_id, backend, tokenizer, memory,
                                                                              dispatcher, cfg)
         self.docs_for_task = docs_for_task       # task_index -> docs text for the system prompt
         self.k = 0                               # running call counter across the stream (D68 guard)
         self.live: list = []                     # every step record as it is made (partial logs at T_max, S3.2b)
         self.vocab: set = set()                  # schema vocabulary this agent has observed (scrub safe list, M2)
+        self.refresh = refresh                   # DR arm only: (operation, task_index) -> current docs text
 
     async def _llm(self, messages, kind, grammar, max_tokens, rec):
         assert grammar in GRAMMARS, grammar
@@ -176,6 +190,9 @@ class Agent:
                     shown = await self._on_error(inst, step, action, args, out, scrub, rec)
                     if shown:
                         obs += "\n" + shown
+                    if self.refresh is not None and out.canonical_op:          # DR (docs/rq1_followup_design.md)
+                        obs += "\n" + refresh_block(self.refresh(out.canonical_op, ti))
+                        rec["docs_refresh"] = out.canonical_op
                     if _echo_trap(out.truth, args, echo_values):
                         rec["echo_trap"] = True
                 traj.append((text, obs))
@@ -321,7 +338,8 @@ def run_rq1_unit(spec: dict, condition: str, backend, embedder, tokenizer, cfg: 
             return "\n\n".join(render(v[op]) for op in OP_NAMES)
         return documented
 
-    agent = Agent(0, backend, tokenizer, memory, DirectDispatcher(suite), cfg, docs_for_task)
+    refresh = (lambda op, ti: suite.docs(op, "current", ti)) if condition in REFRESH_CONDITIONS else None
+    agent = Agent(0, backend, tokenizer, memory, DirectDispatcher(suite), cfg, docs_for_task, refresh)
     tasks = spec["tasks"][:n_tasks] if n_tasks else spec["tasks"]
 
     async def main():
@@ -341,6 +359,7 @@ def run_rq1_unit(spec: dict, condition: str, backend, embedder, tokenizer, cfg: 
                                  "grammar_always": cfg.grammar_always, "llm_time_scale": cfg.llm_time_scale},
                       "parser_version": PARSER_VERSION, "prompt_version": P.PROMPT_VERSION,
                       "prompt_sha256": P.prompt_hash(),
+                      **({"refresh_sha256": REFRESH_SHA256} if condition in REFRESH_CONDITIONS else {}),
                       "backend": getattr(backend, "id", type(backend).__name__), "tokenizer": tokenizer.id,
                       "embedder": embedder.id, "code_commit": code_commit(), **env_stamp()},
             "tasks": summaries, "steps": [s for _, r in results for s in r["steps"]],
