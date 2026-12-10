@@ -136,13 +136,13 @@ development results showed that no static value was feasible, but before any tes
 rule had been to stop and ask in that case. The selected configuration, the denominators and the analysis were
 committed before any test seed was run.
 
-**Test phase (seeds 100–109) and statistics.** Two primary comparisons were pre-registered with their expected
+**Test phase (seeds 100–109) and statistics.** Two primary comparisons were pre-specified with their expected
 direction. P1 compares ACC with the selected *global* (one value for all scenarios) fixed window and token-bucket rate on the
 score (expected: ACC
 higher). P2 compares ACC with the best fixed window *of each scenario*, an oracle that knows the scenario (expected:
 ACC lower in CAP-steady and CAP-burst, about equal goodput with a lower overload rate in RATE-steady, higher in
 CAP-drop). Primary endpoints use a paired exact sign-flip test over the 10 test seeds (all 1,024 sign patterns),
-Holm-corrected; the "about equal" endpoint is an equivalence test (TOST, margin ±0.05 normalised goodput). Effect
+Holm-corrected [42]; the "about equal" endpoint is an equivalence test (TOST [43], margin ±0.05 normalised goodput). Effect
 sizes are reported with paired 95% $t$ intervals. Per-cell results are descriptive. Results that contradict the
 expected direction are reported as such.
 
@@ -173,7 +173,7 @@ $W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with
 
 ## B. RQ1 Results
 
-**1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was rejected:
+**1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was supported (its null hypothesis rejected):
 EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
 (secondary, Section IV-B3), and its retrievals were crowded by near-duplicate reflections (Section IV-B4), so NI3 says that EEM is
 not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
@@ -200,16 +200,20 @@ $p$; adjusted $p$ from the graphical procedure (family-wise one-sided 0.025).*
 
 | Hypothesis | Mean difference [95% CI] | $n$ / untied | $p$ | Adjusted $p$ | MDD | Outcome |
 |---|---|---|---|---|---|---|
-| NI1: C2 non-inferior to C0 (success) | −0.043 [−0.103, 0.017] | 14 / 8 | 0.449 | 0.449 | 0.104 | not shown |
-| S1: C2 superior to C0 (success) | −0.043 [−0.103, 0.017] | 14 / 13 | 0.943 | 0.943 | 0.104 | not rejected (weight 0) |
-| E2: C2 fewer calls than C0 | −0.82 [−1.59, −0.05] | 12 / 9 | 0.021 | 0.064 | 1.34 | not rejected |
-| NI3: C2 non-inferior to C1 (success) | +0.036 [−0.019, 0.091] | 14 / 12 | 0.004 | 0.018 | 0.096 | **rejected** |
-| S3: C2 superior to C1 (success) | +0.036 [−0.019, 0.091] | 14 / 11 | 0.115 | 0.230 | 0.096 | not rejected |
-| E4: C2 fewer calls than C1 | −0.53 [−0.97, −0.08] | 12 / 7 | 0.016 | 0.0625 | 0.78 | not rejected (below initial level) |
+| NI1: C2 non-inferior to C0 (success) | −0.043 [−0.103, 0.017] | 14 / 8 | 0.449 | 0.449 | 0.104 | not supported |
+| S1: C2 superior to C0 (success) | −0.043 [−0.103, 0.017] | 14 / 13 | 0.943 | 0.943 | 0.104 | not tested (weight 0) |
+| E2: C2 fewer calls than C0 | −0.82 [−1.59, −0.05] | 12 / 9 | 0.021 | 0.064 | 1.34 | not supported |
+| NI3: C2 non-inferior to C1 (success) | +0.036 [−0.019, 0.091] | 14 / 12 | 0.004 | 0.018 | 0.096 | **supported** |
+| S3: C2 superior to C1 (success) | +0.036 [−0.019, 0.091] | 14 / 11 | 0.115 | 0.230 | 0.096 | not supported |
+| E4: C2 fewer calls than C1 | −0.53 [−0.97, −0.08] | 12 / 7 | 0.016 | 0.0625 | 0.78 | not supported (below initial level) |
 
 The MDDs set the scale of what 14 streams can show: about two tasks per stream for success, so a smaller true
 difference between C2 and C0 could not have been detected; the confidence interval for NI1 does, however, exclude
-an advantage for EEM of more than about one third of a task per stream. Two streams had no task solved by both C2 and
+an advantage for EEM of more than about one third of a task per stream. Computed after the fact from the MDD (paired-$t$
+approximation, post hoc), the power to show NI1 if C2 and C0 were truly equal was about 18.5% at the initial level
+$\alpha/4$ (38.9% at the full one-sided 0.025), so "not shown" was the likely outcome even without a true difference; no
+power calculation was made at design time. E2 and E4 compare calls on jointly solved tasks, a subset selected by the
+outcome. Two streams had no task solved by both C2 and
 C0 (and two by both C2 and C1) and are left out of E2 (E4).
 
 **2) Pre-registered expectations.** Four RQ1 expectations were written before any run. (i) "C2 is non-inferior to C0
@@ -220,7 +224,7 @@ streams (17.1% each), while C0's was 17.1% and 25.7% (Fig. 1). (iv) "With the ou
 large for terse as for informative errors" (descriptive): it did not hold. C2's first call at a drifted operation
 succeeded in 15.1% of exposures with informative errors and 4.0% with terse ones, against 0% for C0 in both styles.
 The design also stated no strong prior for C3 against C2 or for C2 against C1, which bears on how NI3 and S3 are
-read. The task-level GEE model (logistic, with condition, centred position and their interaction; stream-clustered,
+read. The task-level GEE model [44] (logistic, with condition, centred position and their interaction; stream-clustered,
 bias-reduced covariance) gives a C2-by-position interaction of −0.011 log-odds per task [−0.073, 0.050], i.e. no sign
 of a growing advantage. The frozen rule for quoting the mixed-effects model is not met, because its MAP fit
 did not converge; the GEE model is therefore reported alone. C0 has no memory, so its higher second-half success is not
@@ -233,7 +237,7 @@ links (C3 against C2, margin one task per stream) is not shown by the frozen sig
 −0.011, 95% CI [−0.047, 0.025]), although the paired-$t$ check would call them equivalent. In the ratio-of-sums form of
 E2/E4, EEM used 15% fewer API calls than C0 (ratio 0.853 [0.768, 0.955]) and 10% fewer than C1 (0.896 [0.841,
 0.964]), again only on the tasks both conditions solved, which are the tasks the weaker condition could solve. Over
-all tasks, EEM did not make fewer calls (on streams 2000–2004: 9.94 calls per task against C0's 9.66). EEM's own cost is high (Table IV): per solved task it used 2.2 times as many LLM calls and
+all tasks, EEM did not make fewer calls (over the 14 streams: 10.01 calls per task against C0's 9.76; Section IV-B6). EEM's own cost is high (Table IV): per solved task it used 2.2 times as many LLM calls and
 1.7 times as many input tokens as C0, because it solved fewer tasks and adds a reflection call and notes to the
 prompt.
 
@@ -321,6 +325,38 @@ updated the stale note after the re-drift in 4 of 5 streams, and the updated not
 re-drift, C2's first call at the re-drifted operation succeeded at its third and fourth exposures (1 of 2 and 1 of 1;
 0 of 4 and 0 of 3 at the first two), C0's never.
 
+**6) Exploratory analyses after review (post hoc, not pre-registered).** Two conference reviews asked for these;
+they use only the existing test-phase export (no new runs).
+
+- *Stream position.* Tasks solved per block of five positions (C0 / C1 / C2 / C3): positions 1–5, 13 / 8 / 10 / 10;
+  6–10, 11 / 11 / 14 / 13; 11–15, 23 / 9 / 12 / 13; 16–20, 13 / 10 / 12 / 9. Positions 11–15 hold 11 of C0's 12-task
+  lead over C2: C0 solved more tasks there than C2 in 9 of 14 streams and fewer in none, and the lead is spread over
+  about a dozen task templates: C0 solved more tasks there than C2 on 12 of 28 templates (by one or two tasks each)
+  and fewer on 2. Every condition meets the same task at each position of a
+  stream, so the block holds the same tasks for C0 and C2. We found no cause.
+- *Repeat exposures, broken down.* Of C2's 356 repeat exposures (81.5% failed on their first call), a note on the
+  operation that named the true change existed before the call in 61.0%; when one existed, it was retrieved at that
+  step in 49.8% (unlike the retrieval recall of IV-B4, which counts every call to an operation that already had a
+  note, correct or not, this counts only repeat exposures with a correct note); and when a correct note was retrieved, the first call succeeded in 54.6% (108 cases), against 2.8%
+  without a retrieved correct note. C3 is similar (56.9% / 50.8% / 55.4%); C1's figures are 34.2% / 23.4% / 38.5%.
+  So the loss is spread over every stage: in 39.0% of repeat exposures no correct note existed, a correct note was
+  retrieved in only about half of the rest, and after a retrieved correct note the first call still failed with the
+  drift error in about 45%. (A first call counts as failed only if it fails with the drift error.) Repeat-exposure failures count only the first call of each repeat
+  exposure; drift errors per task count every failed call, so the two measures can move in opposite directions.
+- *Documentation lookups.* Calls to the documentation tool per task: C0 1.04, C1 0.61, C2 0.34, C3 0.36. The share of
+  drift errors followed directly by a lookup: C0 19.5%, C1 7.6%, C2 3.9%, C3 4.8%. The memory conditions consulted
+  the current documentation about three times less often than C0, while the oracle arm R, which sees the current
+  schema, solved about three times as many tasks.
+- *API calls over all tasks.* Over all 14 streams, API calls per task were C0 9.76, C1 10.34, C2 10.01 and C3 9.97;
+  Table V gives the values on its five streams (9.66 for C0, 9.94 for C2). EEM did not make fewer calls over all tasks.
+- *EEM's distinctive parts.* Links: C3 solved 45 tasks against C2's 48. Outcome update: without it (C2-OU, 5
+  streams, descriptive) success was 16% against 20% and failed repeat exposures 87.9% against 81.5%. Neither part
+  showed a measurable benefit on success.
+- *Untied streams.* E2 had 9 untied streams of 12 with jointly solved tasks, E4 only 7, so E4's smallest exact
+  one-sided $p$ is $1/128 \approx 0.0078$, above its initial level $\alpha/4 = 0.00625$: E4 could be rejected only after
+  weight passed to it. The 95% intervals in Table III are unadjusted $t$ intervals, which is why E2's interval
+  excludes zero while its adjusted $p$ does not reach the level.
+
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
 positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
 are drawn thinner, as means only). Descriptive; the
@@ -342,11 +378,11 @@ bucket of 15 calls/s, each infeasible on development seeds in 2 of the 8 loaded 
 on development seeds, $W = 24$ (score 0.934 against 0.948 for ACC), is infeasible in 6 of 8 loaded cells (mean SLO
 violation 21.7%, mean overload rate 33.2%).
 
-**2) Primary comparisons (test seeds).** Table VI lists the pre-registered endpoints. Six of the seven primary
+**2) Primary comparisons (test seeds).** Table VI lists the pre-specified endpoints. Six of the seven primary
 endpoints came out in the expected direction; in RATE-steady, ACC's overload rate is *higher* than that of the
 best fixed window for that scenario, not lower.
 
-*Table VI. Pre-registered primary comparisons (10 paired test seeds). Difference = ACC minus baseline, in normalised
+*Table VI. Pre-specified primary comparisons (10 paired test seeds). Difference = ACC minus baseline, in normalised
 goodput unless stated; exact sign-flip test, Holm-corrected over the seven primary endpoints.*
 
 | Endpoint | Expected | Difference [95% CI] | $p_{\text{Holm}}$ | Outcome |
@@ -417,6 +453,15 @@ goodput there, and 76% higher in RATE-steady because of the 429 retries. When $M
 serve 4 calls at a time, any method that respects the capacity must queue the rest. Windows that are too small do: in CAP-burst at $M = 32$, $W = 4$ has a mean queue of 508 calls over the run and
 an end-to-end p95 of 61 s.
 
+*Sensitivity to the limits (exploratory, post hoc, not pre-registered).* Judged on the worst
+loaded cell, for the 14 key methods of the RQ2 cell table: with an overload limit of 5%, no key method is feasible
+(ACC's worst cell: 7.29%), and with an SLO limit of 3% none is either (ACC's worst cell: 3.48%); since tightening a
+limit can only remove methods, no tested method is feasible then. With an SLO limit of 5% and an overload limit
+between 7.5% and 15%, the frozen ACC is the only feasible key method. With an SLO limit of 10%, the closest-to-feasible
+$\kappa = 1$ configuration of Table VIII is feasible too. Feasibility is also a whole-run average: over the CAP-drop
+event window at $M = 32$ ACC exceeded both limits, and over the CAP-burst window at $M = 32$ its SLO violation (5.1%)
+was just above the limit (Section IV-C5); at $M = 96$ it stayed within both limits in both event windows.
+
 **4) Leave-one-scenario-out (development seeds).** When the selection is repeated without one scenario, the ACC
 configuration chosen on the other three is feasible on the left-out scenario in all four folds (always with
 $\kappa = 0.8$; worst case SLO violation 3.6% when CAP-steady is left out). The static baselines chosen the same way
@@ -438,14 +483,16 @@ against 0.0% for $W = 12$ and 57.0% for $W = 24$. It keeps slightly more than th
 violation and 5.3% overload rate, against 0.0% and 0.0% for the oracle $W = 24$, at 106.8 against 116.3 calls/s. Two costs are visible. First, *window inflation*: when demand does
 not fill the window, every interval is healthy and the window keeps growing, up to $W_{\max} = 128$ at $M = 32$
 (mean window 57.7 in CAP-drop and 76.1 in CAP-burst at $M = 32$). The window then does not constrain anything, and
-after a sudden change it needs several intervals to come down. The event-window overload rates are consistent with
+after a sudden change it needs several intervals to come down. TCP has the same problem with application-limited senders, where the window should not grow while it is not in use [47]. The event-window overload rates are consistent with
 this: an inflated window lets all 32 agents' calls reach a server whose hard cap has fallen to 16, which answers
 503, whereas $W = 12$ cannot reach that cap. Any window above the new capacity (8) sees a latency spike at the drop
 ($W = 12$ has 16% violation); inflation makes the spike larger rather than causing it (in Fig. 4 the p95 latency
 peaks at about 0.76 s in CAP-drop and 0.71 s in CAP-burst). In CAP-burst at $M = 32$ the server's concurrency reached
 its hard cap of 48 calls. Second, *slow recovery*: after the capacity returns, ACC
-grows back additively (recovery times are measured on a trailing 5-s window and include up to 5 s of that lag for
-every method) and recovers in a median of 9 s ($M = 32$) and 10 s ($M = 96$), against 4.5–5 s for the fixed
+grows back additively (a method has recovered at the first time after the event from which five consecutive 1-s grid
+points are good: in the trailing 5-s window its goodput is at least 90% of its pre-event goodput, the p95 latency of its
+successful attempts at most the larger of the SLO and its pre-event p95, and its end-to-end p95 at most twice the
+pre-event value; recovery times therefore include up to 5 s of lag for every method) and recovers in a median of 9 s ($M = 32$) and 10 s ($M = 96$), against 4.5–5 s for the fixed
 windows that degraded (their limit never changed; $W = 4$ and the 15 calls/s token bucket never degraded in
 CAP-drop). In CAP-burst, ACC recovers as fast as the oracle (median 5 s against 5 s at
 $M = 32$; 6.5 s against 6 s at $M = 96$), while $W = 4$ and the 15 calls/s token bucket do not recover before the end
@@ -634,7 +681,15 @@ here.
   calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
 - *Overload hides drift* (Section IV-D3) depends on the simulated server checking its limits before it validates a
   call's arguments.
-- *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes.
+- *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes; the post hoc analyses in
+  Section IV-B6 are exploratory.
+- *Sharing* among agents is tested only in RQ3 (4 LLM agents, 5 tasks each), where it is confounded with load; in RQ1
+  each stream has one agent.
+- *Drift once per stream.* Drift is applied before each stream and does not change within it, apart from the
+  descriptive staleness probe.
+- *The retrieval width* $k_s$ was not varied in RQ4.
+- *What "pre-registered" means here.* The plan, hypotheses, seeds and analysis code were committed to the project
+  repository before the test phase (freeze commit 22caee6); there is no deposit in an external, time-stamped registry.
 - *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
   memory, API or analysis code.
 
@@ -653,7 +708,13 @@ here.
 - *Dense traffic.* The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce
   (RQ3 adds four LLM agents, whose successful calls were about 1–1.5% of the scripted agents').
 - *Redesigned scenarios.* The scenario set itself was redesigned after a first calibration (Section IV-A2,
-  Disclosure).
+  Disclosure), and the expected directions and the $\kappa$ grid came from development calibration, so RQ2 is a
+  pre-specified analysis on held-out seeds rather than a pre-registration in the usual sense.
+- *Whole-run feasibility and chosen limits.* Feasibility averages over each run; over the CAP-drop event window ACC
+  exceeded both the SLO and the overload limit, and with an overload limit of 5% no tested method is feasible
+  (Section IV-C3). The SLO is judged on server latency; end-to-end latency is reported separately.
+- *No adaptive baselines.* The baselines are static (fixed windows and token buckets); the ablation without the
+  latency branch is the only overload-only adaptive variant, and other adaptive controllers were not tested.
 
 **RQ4.**
 

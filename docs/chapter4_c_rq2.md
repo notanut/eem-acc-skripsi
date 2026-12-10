@@ -16,11 +16,11 @@ bucket of 15 calls/s, each infeasible on development seeds in 2 of the 8 loaded 
 on development seeds, $W = 24$ (score 0.934 against 0.948 for ACC), is infeasible in 6 of 8 loaded cells (mean SLO
 violation 21.7%, mean overload rate 33.2%).
 
-**2) Primary comparisons (test seeds).** Table VI lists the pre-registered endpoints. Six of the seven primary
+**2) Primary comparisons (test seeds).** Table VI lists the pre-specified endpoints. Six of the seven primary
 endpoints came out in the expected direction; in RATE-steady, ACC's overload rate is *higher* than that of the
 best fixed window for that scenario, not lower.
 
-*Table VI. Pre-registered primary comparisons (10 paired test seeds). Difference = ACC minus baseline, in normalised
+*Table VI. Pre-specified primary comparisons (10 paired test seeds). Difference = ACC minus baseline, in normalised
 goodput unless stated; exact sign-flip test, Holm-corrected over the seven primary endpoints.*
 
 | Endpoint | Expected | Difference [95% CI] | $p_{\text{Holm}}$ | Outcome |
@@ -91,6 +91,15 @@ goodput there, and 76% higher in RATE-steady because of the 429 retries. When $M
 serve 4 calls at a time, any method that respects the capacity must queue the rest. Windows that are too small do: in CAP-burst at $M = 32$, $W = 4$ has a mean queue of 508 calls over the run and
 an end-to-end p95 of 61 s.
 
+*Sensitivity to the limits (exploratory, post hoc, not pre-registered).* Judged on the worst
+loaded cell, for the 14 key methods of the RQ2 cell table: with an overload limit of 5%, no key method is feasible
+(ACC's worst cell: 7.29%), and with an SLO limit of 3% none is either (ACC's worst cell: 3.48%); since tightening a
+limit can only remove methods, no tested method is feasible then. With an SLO limit of 5% and an overload limit
+between 7.5% and 15%, the frozen ACC is the only feasible key method. With an SLO limit of 10%, the closest-to-feasible
+$\kappa = 1$ configuration of Table VIII is feasible too. Feasibility is also a whole-run average: over the CAP-drop
+event window at $M = 32$ ACC exceeded both limits, and over the CAP-burst window at $M = 32$ its SLO violation (5.1%)
+was just above the limit (Section IV-C5); at $M = 96$ it stayed within both limits in both event windows.
+
 **4) Leave-one-scenario-out (development seeds).** When the selection is repeated without one scenario, the ACC
 configuration chosen on the other three is feasible on the left-out scenario in all four folds (always with
 $\kappa = 0.8$; worst case SLO violation 3.6% when CAP-steady is left out). The static baselines chosen the same way
@@ -112,14 +121,16 @@ against 0.0% for $W = 12$ and 57.0% for $W = 24$. It keeps slightly more than th
 violation and 5.3% overload rate, against 0.0% and 0.0% for the oracle $W = 24$, at 106.8 against 116.3 calls/s. Two costs are visible. First, *window inflation*: when demand does
 not fill the window, every interval is healthy and the window keeps growing, up to $W_{\max} = 128$ at $M = 32$
 (mean window 57.7 in CAP-drop and 76.1 in CAP-burst at $M = 32$). The window then does not constrain anything, and
-after a sudden change it needs several intervals to come down. The event-window overload rates are consistent with
+after a sudden change it needs several intervals to come down. TCP has the same problem with application-limited senders, where the window should not grow while it is not in use [47]. The event-window overload rates are consistent with
 this: an inflated window lets all 32 agents' calls reach a server whose hard cap has fallen to 16, which answers
 503, whereas $W = 12$ cannot reach that cap. Any window above the new capacity (8) sees a latency spike at the drop
 ($W = 12$ has 16% violation); inflation makes the spike larger rather than causing it (in Fig. 4 the p95 latency
 peaks at about 0.76 s in CAP-drop and 0.71 s in CAP-burst). In CAP-burst at $M = 32$ the server's concurrency reached
 its hard cap of 48 calls. Second, *slow recovery*: after the capacity returns, ACC
-grows back additively (recovery times are measured on a trailing 5-s window and include up to 5 s of that lag for
-every method) and recovers in a median of 9 s ($M = 32$) and 10 s ($M = 96$), against 4.5–5 s for the fixed
+grows back additively (a method has recovered at the first time after the event from which five consecutive 1-s grid
+points are good: in the trailing 5-s window its goodput is at least 90% of its pre-event goodput, the p95 latency of its
+successful attempts at most the larger of the SLO and its pre-event p95, and its end-to-end p95 at most twice the
+pre-event value; recovery times therefore include up to 5 s of lag for every method) and recovers in a median of 9 s ($M = 32$) and 10 s ($M = 96$), against 4.5–5 s for the fixed
 windows that degraded (their limit never changed; $W = 4$ and the 15 calls/s token bucket never degraded in
 CAP-drop). In CAP-burst, ACC recovers as fast as the oracle (median 5 s against 5 s at
 $M = 32$; 6.5 s against 6 s at $M = 96$), while $W = 4$ and the 15 calls/s token bucket do not recover before the end
@@ -180,6 +191,8 @@ of HTTP 200 attempts and timeouts per 2-s bin, with the SLO (0.45 s) dashed. Sha
 (`fig_rq2_timeseries`)
 
 ## Provenance (not part of the paper text)
+
+The post hoc threshold analysis in IV-C3 (2026-12-10) is in `docs/evidence/review_analyses_2026-12-10/` (`analyses.py`, `rq2_threshold_sensitivity_key_methods.csv`).
 
 Moved here from `chapter4_rq2.md (B)` when Chapter IV was reordered to RQ1 first (2026-12-09); the earlier provenance and review
 records, with the old section, table and figure numbers, are in `docs/chapter4_notes.md`.

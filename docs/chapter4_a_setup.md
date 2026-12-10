@@ -132,13 +132,13 @@ development results showed that no static value was feasible, but before any tes
 rule had been to stop and ask in that case. The selected configuration, the denominators and the analysis were
 committed before any test seed was run.
 
-**Test phase (seeds 100–109) and statistics.** Two primary comparisons were pre-registered with their expected
+**Test phase (seeds 100–109) and statistics.** Two primary comparisons were pre-specified with their expected
 direction. P1 compares ACC with the selected *global* (one value for all scenarios) fixed window and token-bucket rate on the
 score (expected: ACC
 higher). P2 compares ACC with the best fixed window *of each scenario*, an oracle that knows the scenario (expected:
 ACC lower in CAP-steady and CAP-burst, about equal goodput with a lower overload rate in RATE-steady, higher in
 CAP-drop). Primary endpoints use a paired exact sign-flip test over the 10 test seeds (all 1,024 sign patterns),
-Holm-corrected; the "about equal" endpoint is an equivalence test (TOST, margin ±0.05 normalised goodput). Effect
+Holm-corrected [42]; the "about equal" endpoint is an equivalence test (TOST [43], margin ±0.05 normalised goodput). Effect
 sizes are reported with paired 95% $t$ intervals. Per-cell results are descriptive. Results that contradict the
 expected direction are reported as such.
 

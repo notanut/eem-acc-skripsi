@@ -22,7 +22,15 @@
   calls/s; the design had stated "under 1%"), so "EEM reduces load on the API" cannot be tested.
 - *Overload hides drift* (Section IV-D3) depends on the simulated server checking its limits before it validates a
   call's arguments.
-- *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes.
+- *Mechanism explanations* in Sections IV-B4 and IV-B5 are observations, not tested causes; the post hoc analyses in
+  Section IV-B6 are exploratory.
+- *Sharing* among agents is tested only in RQ3 (4 LLM agents, 5 tasks each), where it is confounded with load; in RQ1
+  each stream has one agent.
+- *Drift once per stream.* Drift is applied before each stream and does not change within it, apart from the
+  descriptive staleness probe.
+- *The retrieval width* $k_s$ was not varied in RQ4.
+- *What "pre-registered" means here.* The plan, hypotheses, seeds and analysis code were committed to the project
+  repository before the test phase (freeze commit 22caee6); there is no deposit in an external, time-stamped registry.
 - *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
   memory, API or analysis code.
 
@@ -41,7 +49,13 @@
 - *Dense traffic.* The scripted agents think for 0.1 s between calls, much denser traffic than LLM agents produce
   (RQ3 adds four LLM agents, whose successful calls were about 1–1.5% of the scripted agents').
 - *Redesigned scenarios.* The scenario set itself was redesigned after a first calibration (Section IV-A2,
-  Disclosure).
+  Disclosure), and the expected directions and the $\kappa$ grid came from development calibration, so RQ2 is a
+  pre-specified analysis on held-out seeds rather than a pre-registration in the usual sense.
+- *Whole-run feasibility and chosen limits.* Feasibility averages over each run; over the CAP-drop event window ACC
+  exceeded both the SLO and the overload limit, and with an overload limit of 5% no tested method is feasible
+  (Section IV-C3). The SLO is judged on server latency; end-to-end latency is reported separately.
+- *No adaptive baselines.* The baselines are static (fixed windows and token buckets); the ablation without the
+  latency branch is the only overload-only adaptive variant, and other adaptive controllers were not tested.
 
 **RQ4.**
 

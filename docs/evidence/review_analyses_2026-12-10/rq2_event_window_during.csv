@@ -1,0 +1,37 @@
+scenario,M,method,slo_violation_rate,throttle_rate
+CAP-drop,32,ACC (frozen),0.0985095135994747,0.1374353634384272
+CAP-drop,32,ACC (kappa = 1 ablation),0.1672846203282568,0.1457984925276195
+CAP-drop,32,"ACC (best kappa = 1, dev: infeasible, 5/8)",0.1015240103326218,0.0759545163698092
+CAP-drop,32,Fixed W=12 (secondary global; best for CAP-drop),0.1603713784445485,0.0
+CAP-drop,32,Fixed W=20 (best for RATE-steady),0.5938870731934927,0.5683606253450858
+CAP-drop,32,Fixed W=24 (best for CAP-burst),0.592486981001591,0.5703321519848716
+CAP-drop,32,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",0.0005194999197217,0.0
+CAP-drop,32,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",0.0003333333333333,0.0
+CAP-drop,32,Token bucket 33/s (secondary global),0.0342242278022818,0.0044696969696969
+CAP-drop,96,ACC (frozen),0.0370094730422726,0.0445440115797582
+CAP-drop,96,ACC (kappa = 1 ablation),0.1008656030827736,0.0604952516258376
+CAP-drop,96,"ACC (best kappa = 1, dev: infeasible, 5/8)",0.0721172071621685,0.0327305531897531
+CAP-drop,96,Fixed W=12 (secondary global; best for CAP-drop),0.1594962671831874,7.496251874062968e-05
+CAP-drop,96,Fixed W=20 (best for RATE-steady),0.6442305506621016,0.8186339478200739
+CAP-drop,96,Fixed W=24 (best for CAP-burst),0.6426978399389586,0.821615757975243
+CAP-drop,96,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",0.0007780516811096,0.0
+CAP-drop,96,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",0.0006666666666666,0.0
+CAP-drop,96,Token bucket 33/s (secondary global),0.1254765606557615,0.0162878787878787
+CAP-burst,32,ACC (frozen),0.051468979459811,0.0527809964063718
+CAP-burst,32,ACC (kappa = 1 ablation),0.1053831500220767,0.0560065064099982
+CAP-burst,32,"ACC (best kappa = 1, dev: infeasible, 5/8)",0.0651032924334686,0.0360933077228593
+CAP-burst,32,Fixed W=12 (secondary global; best for CAP-drop),0.0005167993067425,0.0
+CAP-burst,32,Fixed W=20 (best for RATE-steady),0.0004143851289764,0.0
+CAP-burst,32,Fixed W=24 (best for CAP-burst),0.0003436295076347,0.0
+CAP-burst,32,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",0.0,0.0
+CAP-burst,32,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",0.0,0.0
+CAP-burst,32,Token bucket 33/s (secondary global),0.0001515151515151,0.0
+CAP-burst,96,ACC (frozen),0.0107683271905239,0.0
+CAP-burst,96,ACC (kappa = 1 ablation),0.0715785920799927,0.0
+CAP-burst,96,"ACC (best kappa = 1, dev: infeasible, 5/8)",0.0501267987729299,0.0
+CAP-burst,96,Fixed W=12 (secondary global; best for CAP-drop),0.0006011649682037,0.0
+CAP-burst,96,Fixed W=20 (best for RATE-steady),0.0004644406465474,0.0
+CAP-burst,96,Fixed W=24 (best for CAP-burst),0.0005581369839061,0.0
+CAP-burst,96,"Fixed W=4 (global, dev: closest to feasible, 6/8; best for CAP-steady)",0.0002604166666666,0.0
+CAP-burst,96,"Token bucket 15/s (global, dev: closest to feasible, 6/8)",0.0,0.0
+CAP-burst,96,Token bucket 33/s (secondary global),0.0006060606060606,0.0

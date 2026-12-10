@@ -51,7 +51,7 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [21] J. She, "AgentRM: An OS-Inspired Resource Manager for LLM Agent Systems," Mar. 2026, arXiv:2603.13110. [Online]. Available: https://arxiv.org/abs/2603.13110
 
-[22] K. Mei et al., "AIOS: LLM Agent Operating System," in *Proc. Conf. Language Modeling (COLM)*, 2025.
+[22] K. Mei et al., "AIOS: LLM Agent Operating System," in *Proc. Conf. Language Modeling (COLM)*, Montreal, QC, Canada, Oct. 2025.
 
 [23] T. Schick et al., "Toolformer: Language Models Can Teach Themselves to Use Tools," in *Advances in Neural Information Processing Systems 36 (NeurIPS)*, Dec. 2023.
 
@@ -90,3 +90,19 @@ first citation; renumber when the paper is formatted for submission. -->
 [40] C. Jones, J. Wilkes, N. Murphy, and C. Smith, "Service Level Objectives," in *Site Reliability Engineering*, B. Beyer, C. Jones, J. Petoff, and N. R. Murphy, Eds. Sebastopol, CA, USA: O'Reilly Media, 2016, ch. 4.
 
 [41] F. Bretz, W. Maurer, W. Brannath, and M. Posch, "A graphical approach to sequentially rejective multiple test procedures," *Stat. Med.*, vol. 28, no. 4, pp. 586–604, 2009, doi: 10.1002/sim.3495.
+
+[42] S. Holm, "A simple sequentially rejective multiple test procedure," *Scand. J. Statist.*, vol. 6, no. 2, pp. 65–70, 1979.
+
+[43] D. J. Schuirmann, "A comparison of the two one-sided tests procedure and the power approach for assessing the equivalence of average bioavailability," *J. Pharmacokinet. Biopharm.*, vol. 15, no. 6, pp. 657–680, 1987, doi: 10.1007/BF01068419.
+
+[44] K.-Y. Liang and S. L. Zeger, "Longitudinal data analysis using generalized linear models," *Biometrika*, vol. 73, no. 1, pp. 13–22, 1986, doi: 10.1093/biomet/73.1.13.
+
+[45] M. Alizadeh et al., "Data center TCP (DCTCP)," *ACM SIGCOMM Comput. Commun. Rev.*, vol. 40, no. 4, pp. 63–74, Oct. 2010 (Proc. ACM SIGCOMM 2010), doi: 10.1145/1851275.1851192.
+
+[46] G. Kumar et al., "Swift: Delay is simple and effective for congestion control in the datacenter," in *Proc. ACM SIGCOMM*, Virtual Event, USA, Aug. 2020, pp. 514–528, doi: 10.1145/3387514.3406591.
+
+[47] G. Fairhurst, A. Sathiaseelan, and R. Secchi, "Updating TCP to Support Rate-Limited Traffic," RFC 7661, IETF, Oct. 2015, doi: 10.17487/RFC7661.
+
+[48] E. Landau, W. Thurston, and T. Bozarth, "Performance under load: Adaptive concurrency limits @ Netflix," Netflix Technology Blog, Mar. 2018. [Online]. Available: https://netflixtechblog.medium.com/performance-under-load-3e6fa9a60581
+
+[49] Envoy Project, "Adaptive concurrency," Envoy Proxy documentation (HTTP filters). Accessed: Dec. 2026. [Online]. Available: https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter

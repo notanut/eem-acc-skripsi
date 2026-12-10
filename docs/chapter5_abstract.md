@@ -10,14 +10,14 @@ adjusted. -->
    for LLM Agents** (keeps the proposal's title and signals the evaluation; recommended)
 2. **Adaptive Concurrency Control Protects Shared APIs, but Execution Memory Does Not Help a Small LLM Agent Recover
    from Schema Drift** (states both findings; long)
-3. **Execution Experience Memory and Adaptive Concurrency Control for LLM Agents: A Pre-Registered Evaluation**
+3. **Execution Experience Memory and Adaptive Concurrency Control for LLM Agents: A Pre-Specified Evaluation**
    (neutral; stresses the method)
 
 ## Abstract
 
 LLM-based agents that call external APIs face two problems: interfaces change at run time, so calls that follow
 outdated documentation fail, and many agents calling the same API at once can overload it. We propose two components
-and evaluate them in a pre-registered study, blinded for the experiments with LLM agents. Execution Experience Memory
+and evaluate them in a pre-specified study (plan committed before the test phase), blinded for the experiments with LLM agents. Execution Experience Memory
 (EEM) turns non-transient API errors into structured notes with a verbal reflection, shares them among agents,
 records what changed in a later successful call, and retrieves relevant notes into the prompt. The Adaptive
 Concurrency Controller (ACC) limits the API calls in flight for all agents and adapts the limit with
@@ -25,11 +25,11 @@ additive-increase/multiplicative-decrease (AIMD) to measured latency and overloa
 on 14 task streams with schema drift, EEM was not shown to be non-inferior to an agent without memory (48 against 60
 of 280 tasks solved); it was non-inferior only to reflection retrieval, which itself solved fewer tasks (38). Before a
 call succeeded, only 14.8% of EEM's notes named the true change. In a discrete-event simulation with four server
-regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the latency SLO,
-call-success and overload limits in all eight loaded scenario cells. Against a fixed window tuned for each scenario,
+regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the server-side latency SLO,
+call-success and overload limits in all eight loaded scenario cells, averaged over each run. Against a fixed window tuned for each scenario,
 it lost 0.068 and 0.063 normalised goodput in two regimes, gained 0.35 where capacity changed, and, contrary to the
-pre-registered expectation, had a higher overload rate where a rate limit bound (7.3%, within the limit). Under load,
-both agents solved more tasks with ACC than without a window (49 against 30 and 41 against 32 of 200), but the one
+pre-registered expectation, had a higher overload rate where a rate limit was binding (7.3%, within the 10% limit). Under load,
+both agents solved more tasks with ACC than without a window (49 against 30, not tested, and 41 against 32 of 200), but the one
 pre-registered test was not significant, and for EEM a fixed window of 4 did at least as well (46 against 41,
 descriptive). We release the simulation, the task suite, the test chain and all analysis code.
 
@@ -59,7 +59,9 @@ upper bound, since the oracle also helps on first exposures, which no memory can
 setup no memory variant closed any of it.
 
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
-was the only tested method that kept every loaded scenario cell within the limits. On development seeds, a
+was the only tested method that kept every loaded scenario cell within the limits, judged on server latency and averaged
+over each run: during the CAP-drop event it exceeded the SLO and overload limits, and with an overload limit of 5% no
+tested method would be feasible (exploratory). On development seeds, a
 configuration selected without one scenario was still feasible on it, although the grid itself, including
 $\kappa = 0.8$, was set after calibration runs on all four regimes. It is not free: where a single small window is
 optimal (CAP-steady) or the optimal window is known in advance (CAP-burst), a fixed window does slightly better (by

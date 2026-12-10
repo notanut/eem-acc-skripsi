@@ -40,7 +40,7 @@ A new or merged note becomes visible to every agent once its reflection has been
 
 ## C. Adaptive Concurrency Controller (ACC)
 
-The ACC regulates execution dispatch between the planner and the API gateway, applying AIMD concurrency control against a latency (or queueing-delay) target, as used for agents' LLM calls [20] and in server overload control [37], to the agents' tool calls.
+The ACC regulates execution dispatch between the planner and the API gateway, applying AIMD concurrency control against a latency (or queueing-delay) target, as used for agents' LLM calls [20] and in server overload control [37], to the agents' tool calls. Datacenter congestion control adapts a window to congestion signals in a similar way (ECN marks in DCTCP [45], delay in Swift [46]), and open-source client-side limiters adapt a concurrency limit to latency (Netflix's concurrency-limits [48], Envoy's adaptive concurrency filter [49]).
 
 **Window.** $W$ limits the number of *outstanding* attempts (sent, and neither answered nor timed out), shared globally across all $M$ agents: an attempt is dispatched only when fewer than $W$ attempts are outstanding (`AcquireSlot`), and its slot is released when the attempt is answered or times out. A decrease of $W$ does not cancel outstanding attempts, so their number can exceed the new $W$ until enough of them finish. The server may continue an attempt the client has abandoned, so the server's concurrency can exceed $W$ until that work finishes; Section IV-C5 reports the server's peak concurrency for CAP-burst. $W$ is bounded by $W_{\min} \le W \le W_{\max}$ with $W_{\min}\ge 1$, integer-valued, initialized to $W_0$.
 
