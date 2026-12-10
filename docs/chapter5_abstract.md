@@ -61,7 +61,11 @@ setup no memory variant closed any of it.
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
 was the only tested method that kept every loaded scenario cell within the limits, judged on server latency and averaged
 over each run: during the CAP-drop event it exceeded the SLO and overload limits, and with an overload limit of 5% no
-tested method would be feasible (exploratory). On development seeds, a
+tested method would be feasible (exploratory). A pre-specified follow-up (Section IV-C8) found no configuration of
+three published adaptive limiters (Gradient2, Vegas, overload-only AIMD) feasible in the original regimes, but in
+four milder new regimes ACC was feasible in 7 of 8 loaded cells (one overload failure under a rate limit) while
+small static limits passed all 8 at lower scores; growing the window only when it is in use cut the overload during
+the capacity drop by a third to two thirds. On development seeds, a
 configuration selected without one scenario was still feasible on it, although the grid itself, including
 $\kappa = 0.8$, was set after calibration runs on all four regimes. It is not free: where a single small window is
 optimal (CAP-steady) or the optimal window is known in advance (CAP-burst), a fixed window does slightly better (by

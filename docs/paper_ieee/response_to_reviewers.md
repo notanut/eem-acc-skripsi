@@ -53,12 +53,19 @@ Oct. 2025, Montreal). Not applied: column balancing on the last page (to check i
 | 9 | Reproducibility | Simulator and EEM details added; repo linked. Prompts, templates and drift generator are in the repository, not in the paper. | No |
 | 10 | Presentation | Fig. 3 and Table II fixed; the pilot vs RQ4 sentence separated. | No |
 
-## To-do list (needs new runs; not done)
+## Follow-up runs (2026-12-10, after the user's "do it in order")
 
-1. Adaptive baselines tuned with the same budget (e.g., delay-based AIMD, gradient, 429-only AIMD) and regimes not used
-   to design the scenarios or the grid (simulator, Colab-free).
-2. ACC with congestion-window validation (grow only when the window is limiting).
-3. RQ1 with a stronger model and a documentation-refresh-after-drift baseline (GPU).
-4. RQ3 with LLM agents as a real share of the load and measured LLM time.
-5. Anonymised, time-stamped copy of the plan if the venue is double-blind.
-6. Log analysis (b): attribute C2's extra "other" errors to notes about another operation or field (no new runs).
+1. **Adaptive baselines and new regimes: done** (`docs/rq2_followup_design.md`, results in
+   `docs/evidence/rq2_followup_2026-12-10/`, full draft Section IV-C8).
+   - Adaptive baselines: none of 540 adaptive configurations (Gradient2, Vegas, overload-only AIMD) was feasible in the
+     original regimes, and ACC's score beat each family's closest configuration.
+   - New regimes: in four milder regimes, ACC was feasible in 7 of 8 loaded cells. It failed the low-rate-limit cell
+     at M = 96 on overload (10.9%). Small static limits passed all 8 at lower scores. ACC's unique feasibility is
+     therefore a property of the original regimes.
+2. **Window validation: done.** CAP-drop event overload fell from 13.7% to 9.1% (half-window rule) and to 4.6%
+   (full-window rule), with no loss in feasibility or score.
+3. **Documentation-refresh baseline (same 7B model, 14 streams): ready, waiting for the Colab run**
+   (`docs/rq1_followup_design.md`, `notebooks/07_rq1_followup.ipynb`).
+4. **RQ3 with a larger LLM share:** kept as a limitation (user's decision).
+5. Anonymised, time-stamped plan: only if the venue is double-blind.
+6. Log analysis (b), C2's extra "other" errors: not done.

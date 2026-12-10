@@ -1,0 +1,4 @@
+method,original_feasible_cells,new_feasible_cells,capdrop32_window_mean,capdrop32_window_max,capdrop32_recovered,capdrop32_no_degradation,capdrop32_censored,capdrop32_median_recovery_s
+ACC,8/8,7/8,57.70520674388138,125.3,10,0,0,9.0
+ACC + half,8/8,7/8,41.02140562969079,59.2,10,0,0,9.0
+ACC + limited,8/8,7/8,24.95365727856616,30.8,10,0,0,9.0

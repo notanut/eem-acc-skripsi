@@ -887,6 +887,42 @@ variants agree: over the loaded cells ACC has \(J = 0.991\) with \(\lambda = \ga
 excess over successful attempts only, and 0.983 with \(\lambda = \gamma = 1\) (fixed \(W = 4\): 0.973 in all three).
 \(J\) is therefore reported next to goodput, never alone.
 
+\textbf{8) Follow-up after the conference reviews (pre-specified, run after the main analysis).} A follow-up
+(\texttt{docs/rq2\_followup\_design.md}) fixed before its runs asked three questions; the original results above are unchanged,
+and the frozen ACC re-run reproduced them (largest difference \(1.4 \times 10^{-14}\)).
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Adaptive baselines.} Re-implementations of three published client-side limiters from Netflix's concurrency-limits
+  library \cite{R48} were tuned on the development seeds with about ACC's budget: Gradient2 (270 configurations), Vegas
+
+  \begin{enumerate}
+  \def\labelenumi{(\arabic{enumi})}
+  \setcounter{enumi}{242}
+  \tightlist
+  \item
+    and an overload-only AIMD (27, ATB-like). None of the 540 configurations was feasible in all 8 loaded cells
+    (ACC: 56 of 243). The closest-to-feasible configuration of each was feasible in 4 (Gradient), 5 (Vegas) and 3 (AIMD)
+    of the 8 loaded cells on the test seeds, with worst-cell SLO violations of 64.5\%, 62.6\% and 34.1\%. ACC's score was
+    higher than each (+0.080, +0.039 and +0.084, Holm-adjusted \(p = 0.0059\), the smallest attainable). Gradient and
+    Vegas do not know the SLO, so they could not pass the small-capacity cells.
+  \end{enumerate}
+\item
+  \emph{New regimes.} On four regimes not used in the design (a mid-size server, a low rate limit, a stepped capacity ramp,
+  a mixed server; fresh seeds 200--209), ACC was feasible in 7 of 8 loaded cells. It failed the low-rate-limit cell at
+  \(M = 96\) on overload (10.86\% against the 10\% limit), the rate-limit behaviour seen in RATE-steady. Unlike the
+  original regimes, these milder ones let several static limits pass every loaded cell (fixed windows of 8 or less,
+  token buckets up to 33 calls/s and 50 calls/s), at lower scores (at best 0.807 against ACC's 0.964), and the best
+  fixed window differed by cell (8 to 20). So ACC's unique feasibility in Section IV-C3 is a property of the original
+  regimes, not a general one. Descriptive.
+\item
+  \emph{Window validation.} Growing the window only when it is in use (RFC 7661 \cite{R47}) cut ACC's overload rate during the
+  CAP-drop event at \(M = 32\) from 13.7\% to 9.1\% (half-window rule) and 4.6\% (grow only when the window was full),
+  Holm-adjusted \(p = 0.0039\) each, and its SLO violation there from 9.9\% to 7.2\% and 5.0\%. The largest window fell from
+  125 to 59 and 31; feasibility, score (0.947 to 0.948) and the median recovery time (9 s) did not change.
+\end{itemize}
+
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{img/fig_rq2_frontier.pdf}
@@ -1169,7 +1205,11 @@ setup no memory variant closed any of it.
 \textbf{ACC (RQ2).} A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
 was the only tested method that kept every loaded scenario cell within the limits, judged on server latency and averaged
 over each run: during the CAP-drop event it exceeded the SLO and overload limits, and with an overload limit of 5\% no
-tested method would be feasible (exploratory). On development seeds, a
+tested method would be feasible (exploratory). A pre-specified follow-up (Section IV-C8) found no configuration of
+three published adaptive limiters (Gradient2, Vegas, overload-only AIMD) feasible in the original regimes, but in
+four milder new regimes ACC was feasible in 7 of 8 loaded cells (one overload failure under a rate limit) while
+small static limits passed all 8 at lower scores; growing the window only when it is in use cut the overload during
+the capacity drop by a third to two thirds. On development seeds, a
 configuration selected without one scenario was still feasible on it, although the grid itself, including
 \(\kappa = 0.8\), was set after calibration runs on all four regimes. It is not free: where a single small window is
 optimal (CAP-steady) or the optimal window is known in advance (CAP-burst), a fixed window does slightly better (by
