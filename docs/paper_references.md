@@ -103,6 +103,10 @@ first citation; renumber when the paper is formatted for submission. -->
 
 [47] G. Fairhurst, A. Sathiaseelan, and R. Secchi, "Updating TCP to Support Rate-Limited Traffic," RFC 7661, IETF, Oct. 2015, doi: 10.17487/RFC7661.
 
-[48] E. Landau, W. Thurston, and T. Bozarth, "Performance under load: Adaptive concurrency limits @ Netflix," Netflix Technology Blog, Mar. 2018. [Online]. Available: https://netflixtechblog.medium.com/performance-under-load-3e6fa9a60581
+[48] E. Landau, W. Thurston, and T. Bozarth, "Performance under load: Adaptive concurrency limits @ Netflix," Netflix Technology Blog, Mar. 2018. Accessed: Dec. 2026. [Online]. Available: https://netflixtechblog.medium.com/performance-under-load-3e6fa9a60581
 
 [49] Envoy Project, "Adaptive concurrency," Envoy Proxy documentation (HTTP filters). Accessed: Dec. 2026. [Online]. Available: https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter
+
+[50] L. S. Brakmo and L. L. Peterson, "TCP Vegas: End to end congestion avoidance on a global Internet," *IEEE J. Sel. Areas Commun.*, vol. 13, no. 8, pp. 1465–1480, Oct. 1995.
+
+[51] Netflix, "concurrency-limits," GitHub repository (Java library). Accessed: Dec. 2026. [Online]. Available: https://github.com/Netflix/concurrency-limits

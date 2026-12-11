@@ -38,13 +38,13 @@ the streams: F (the last $k$ reflections), AN (all EEM notes in the prompt, no r
 schema is shown), A1 (raw error text stored instead of a note), A2 (no LLM reflection), and C2-OU (EEM without the
 outcome update). EEM's parameters were selected on development streams before the test phase: $k = 5$, $k_s = 3$,
 $\theta_{\text{link}} = 0.65$. All six candidate configurations were within one task per stream of the best, so the
-pre-registered tie-break (fewer API calls on jointly solved tasks) decided. In the development pilot (5 streams,
+pre-specified tie-break (fewer API calls on jointly solved tasks) decided. In the development pilot (5 streams,
 default EEM parameters), C0 solved 38 of 100 tasks and C2 28 of 100; this was known before the test phase, and the
-pre-registered expectations below were not changed after it (Appendix C).
+pre-specified expectations below were not changed after it (Appendix C).
 
 **RQ1 design and statistics.** Each condition runs the same 14 test streams of 20 tasks (seeds 2000–2013; same tasks,
 order, drift and error styles), so the unit of analysis is the stream and all comparisons are paired. The
-pre-registered endpoints are success (C2 against C0 and against C1: non-inferiority with a margin of one task per
+pre-specified endpoints are success (C2 against C0 and against C1: non-inferiority with a margin of one task per
 stream, then superiority) and, on tasks solved by both conditions of a pair, API calls per task (C2 fewer). Each is
 tested with an exact one-sided paired sign-flip test, and the six hypotheses (NI1, S1, E2 against C0; NI3, S3, E4
 against C1) are combined in a graphical multiple-testing procedure [BMBP09] at a family-wise one-sided
@@ -128,7 +128,7 @@ among them the one with the lowest mean SLO violation is chosen (then the lowest
 family is feasible, the *closest-to-feasible* one is used instead, i.e. the one feasible in the most loaded cells, then
 with the highest score (applied only to the global static baselines). This fallback, the secondary comparisons of
 Section IV-C2 and the choice of the reported $\kappa = 1$ configuration by the same ordering were adopted after the
-development results showed that no static value was feasible, but before any test seed was run; the pre-registered
+development results showed that no static value was feasible, but before any test seed was run; the pre-specified
 rule had been to stop and ask in that case. The selected configuration, the denominators and the analysis were
 committed before any test seed was run.
 
@@ -160,7 +160,7 @@ evidence (432 development-seed runs) and the v2 calibration table are given in A
 each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
 crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
 is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
-The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
+The pre-specified hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
 (ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
 NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
 $(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if

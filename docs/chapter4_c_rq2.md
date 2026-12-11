@@ -91,7 +91,7 @@ goodput there, and 76% higher in RATE-steady because of the 429 retries. When $M
 serve 4 calls at a time, any method that respects the capacity must queue the rest. Windows that are too small do: in CAP-burst at $M = 32$, $W = 4$ has a mean queue of 508 calls over the run and
 an end-to-end p95 of 61 s.
 
-*Sensitivity to the limits (exploratory, post hoc, not pre-registered).* Judged on the worst
+*Sensitivity to the limits (exploratory, post hoc, not pre-specified).* Judged on the worst
 loaded cell, for the 14 key methods of the RQ2 cell table: with an overload limit of 5%, no key method is feasible
 (ACC's worst cell: 7.29%), and with an SLO limit of 3% none is either (ACC's worst cell: 3.48%); since tightening a
 limit can only remove methods, no tested method is feasible then. With an SLO limit of 5% and an overload limit
@@ -185,14 +185,18 @@ data had been seen) asked three questions; the original results above are unchan
 and the frozen ACC re-run reproduced them (largest difference $1.4 \times 10^{-14}$).
 
 - *Adaptive baselines.* Re-implementations of three published client-side limiters from Netflix's concurrency-limits
-  library, as described in [48], were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
-  overload-only AIMD (ATB-like) with its full grid of 27. None of the 540 configurations was feasible in all 8 loaded cells
+  library [51] (the gradient idea is described in [48], Vegas in [50]) were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
+  overload-only AIMD (ATB-like) with its full grid of 27. They are simplified to ACC's per-interval statistics (no
+  probe jitter). Gradient2 ignores 429/503 responses, Vegas also decreases its limit on overload responses, and the overload-only AIMD reacts only
+  to them; none of them is given the SLO, while ACC's latency target sits below it. None of the 540 configurations was feasible in all 8 loaded cells
   (ACC: 56 of 243). The closest-to-feasible configuration of each was feasible in 4 (Gradient), 5 (Vegas) and 3 (AIMD)
   of the 8 loaded cells on the test seeds, with worst-cell SLO violations of 64.5%, 62.6% and 34.1%. ACC's score was
   higher than each (+0.080, +0.039 and +0.084, Holm-adjusted $p = 0.0059$, the smallest attainable). All three failed
   the three CAP-steady cells on the SLO (Gradient and Vegas do not use the SLO); Gradient also failed RATE-steady on
-  overload.
-- *New regimes.* On four regimes not used in the design (a mid-size server, a low rate limit, a stepped capacity ramp
+  overload (its mean call success over the loaded cells was 92.4%). Among the tested variants (with the ablations), only ACC, which has both a
+  latency target below the SLO and an overload branch, was feasible; the SLO-unaware limiters were expected to fail
+  the SLO criterion.
+- *New regimes.* On four regimes not used in the design, on the same simulator (a mid-size server, a low rate limit, a stepped capacity ramp
   that is a CAP-drop variant, a mixed server; fresh seeds 200–209), ACC was feasible in 7 of 8 loaded cells. It failed the low-rate-limit cell at
   $M = 96$ on overload (10.86% against the 10% limit), the rate-limit behaviour seen in RATE-steady. Unlike the
   original regimes, these milder ones let several static limits pass every loaded cell (fixed windows of 8 or less,
@@ -200,9 +204,10 @@ and the frozen ACC re-run reproduced them (largest difference $1.4 \times 10^{-1
   fixed window differed by cell (8 to 20). The selected Vegas was feasible in 6 of 8 at a similar score (0.968),
   failing the same two rate-limited cells on overload; Gradient and the overload-only AIMD in 4 of 8 each. So ACC's
   unique feasibility in Section IV-C3 is a property of the original regimes, not a general one. Descriptive.
-- *Window validation.* Growing the window only when it is in use (RFC 7661 [47]) cut ACC's overload rate during the
+- *Window validation.* Growing the window only when it is in use (RFC 7661 [47]: grow only if at least half of the
+  window, or all of it, was in use) cut ACC's overload rate during the
   CAP-drop event at $M = 32$ from 13.7% to 9.1% (half-window rule) and 4.6% (grow only when the window was full),
-  Holm-adjusted $p = 0.0039$ each, and its SLO violation there from 9.9% to 7.2% and 5.0% (descriptive). In that cell
+  Holm-adjusted $p = 0.0039$ each, and its SLO violation there from 9.9% to 7.2% and 5.0% (descriptive; the stricter rule brings it to just above the 5% limit, 5.04%). In that cell
   the mean window over the run fell from 57.7 to 41.0 and 25.0, and the per-run maximum from 125 to 59 and 31;
   feasibility, score (0.947 to 0.948) and the median recovery time (9 s) did not change.
 

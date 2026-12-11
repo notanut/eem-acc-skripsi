@@ -29,8 +29,10 @@
 - *Drift once per stream.* Drift is applied before each stream and does not change within it, apart from the
   descriptive staleness probe.
 - *The retrieval width* $k_s$ was not varied in RQ4.
-- *What "pre-registered" means here.* The plan, hypotheses, seeds and analysis code were committed to the project
-  repository before the test phase (freeze commit 22caee6); there is no deposit in an external, time-stamped registry.
+- *What "pre-specified" means here.* The plan, hypotheses, seeds and analysis code were committed to the project
+  repository before the test phase (RQ1/RQ3: commit 22caee6, dated 30 Nov. 2026 and tagged `s35-freeze`; RQ2: the
+  frozen configuration, commit 8988ece of 14 Nov. 2026, before any test seed); there is no deposit in an external,
+  time-stamped registry, so the commit history is the only record.
 - *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
   memory, API or analysis code.
 
@@ -50,7 +52,7 @@
   (RQ3 adds four LLM agents, whose successful calls were about 1–1.5% of the scripted agents').
 - *Redesigned scenarios.* The scenario set itself was redesigned after a first calibration (Section IV-A2,
   Disclosure), and the expected directions and the $\kappa$ grid came from development calibration, so RQ2 is a
-  pre-specified analysis on held-out seeds rather than a pre-registration in the usual sense.
+  pre-specified analysis on held-out seeds, but its expected directions are not independent of the development data.
 - *Whole-run feasibility and chosen limits.* Feasibility averages over each run; over the CAP-drop event window ACC
   exceeded both the SLO and the overload limit, and with an overload limit of 5% no tested method is feasible
   (Section IV-C3). The SLO is judged on server latency; end-to-end latency is reported separately.

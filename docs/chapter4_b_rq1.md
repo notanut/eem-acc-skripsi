@@ -2,7 +2,7 @@
 
 ## B. RQ1 Results
 
-**1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was supported (its null hypothesis rejected):
+**1) Pre-specified tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was supported (its null hypothesis rejected):
 EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
 (secondary, Section IV-B3), and its retrievals were crowded by near-duplicate reflections (Section IV-B4), so NI3 says that EEM is
 not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
@@ -11,7 +11,7 @@ NI1 not rejected, S1 receives no weight. On tasks solved by both conditions, EEM
 fewer per task, $p = 0.021$) and than C1 (0.53 fewer, $p = 0.016$), but at the levels the graph gives them these are not
 rejections (adjusted $p$ 0.064 and 0.0625). E4 could not have been rejected at its initial level in any case: with 7
 untied streams its smallest attainable $p$ (0.0078) is above that level (0.00625), so it depended on weight passed from
-another rejected hypothesis. The pre-registered version that counts failed units as unsolved gives the same results,
+another rejected hypothesis. The pre-specified version that counts failed units as unsolved gives the same results,
 because no unit failed.
 
 *Table II. RQ1 test streams (14 streams × 20 tasks): tasks solved (no task unfinished or never started).*
@@ -23,7 +23,7 @@ because no unit failed.
 | C2, EEM | 48 | 17.1% |
 | C3, EEM without links | 45 | 16.1% |
 
-*Table III. Pre-registered RQ1 hypotheses. Mean difference = C2 minus comparator per stream (success: share of the 20
+*Table III. Pre-specified RQ1 hypotheses. Mean difference = C2 minus comparator per stream (success: share of the 20
 tasks, i.e. 0.05 = one task; API calls: calls per jointly solved task, negative = C2 fewer). One-sided exact sign-flip
 $p$; adjusted $p$ from the graphical procedure (family-wise one-sided 0.025).*
 
@@ -45,7 +45,7 @@ power calculation was made at design time. E2 and E4 compare calls on jointly so
 outcome. Two streams had no task solved by both C2 and
 C0 (and two by both C2 and C1) and are left out of E2 (E4).
 
-**2) Pre-registered expectations.** Four RQ1 expectations were written before any run. (i) "C2 is non-inferior to C0
+**2) Pre-specified expectations.** Four RQ1 expectations were written before any run. (i) "C2 is non-inferior to C0
 and C1 in success": it held against C1 and did not hold against C0. (ii) "C2 needs fewer API calls than C0 and C1 on
 jointly solved tasks": the direction held, but neither test was rejected (E2, E4 above). (iii) "The C2 − C0 advantage
 grows with position in the stream": it did not hold. C2's success was the same in the first and second half of the
@@ -154,7 +154,7 @@ updated the stale note after the re-drift in 4 of 5 streams, and the updated not
 re-drift, C2's first call at the re-drifted operation succeeded at its third and fourth exposures (1 of 2 and 1 of 1;
 0 of 4 and 0 of 3 at the first two), C0's never.
 
-**6) Exploratory analyses after review (post hoc, not pre-registered).** Two conference reviews asked for these;
+**6) Exploratory analyses after review (post hoc, not pre-specified).** Two conference reviews asked for these;
 they use only the existing test-phase export (no new runs).
 
 - *Stream position.* Tasks solved per block of five positions (C0 / C1 / C2 / C3): positions 1–5, 13 / 8 / 10 / 10;
@@ -166,7 +166,7 @@ they use only the existing test-phase export (no new runs).
 - *Repeat exposures, broken down.* Of C2's 356 repeat exposures (81.5% failed on their first call), a note on the
   operation that named the true change existed before the call in 61.0%; when one existed, it was retrieved at that
   step in 49.8% (unlike the retrieval recall of IV-B4, which counts every call to an operation that already had a
-  note, correct or not, this counts only repeat exposures with a correct note); and when a correct note was retrieved, the first call succeeded in 54.6% (108 cases), against 2.8%
+  note, correct or not, this counts only repeat exposures with a correct note); and when a correct note was retrieved, the first call succeeded in 54.6% (of 108 cases), against 2.8%
   without a retrieved correct note. C3 is similar (56.9% / 50.8% / 55.4%); C1's figures are 34.2% / 23.4% / 38.5%.
   So the loss is spread over every stage: in 39.0% of repeat exposures no correct note existed, a correct note was
   retrieved in only about half of the rest, and after a retrieved correct note the first call still failed with the
@@ -187,7 +187,9 @@ they use only the existing test-phase export (no new runs).
   excludes zero while its adjusted $p$ does not reach the level.
 
 **7) Follow-up after the conference reviews: documentation refresh (pre-specified).** A follow-up
-(`docs/rq1_followup_design.md`), fixed before its runs, added one arm, DR. DR is C0 plus the current documentation of
+(`docs/rq1_followup_design.md`), fixed before its runs, added one arm, DR. It is not part of the blinded RQ1 phase: it
+reuses the same 14 test streams after unblinding, and the idea came from the post hoc documentation-lookup analysis of
+those streams (Section IV-B6). The test was pre-specified, but the hypothesis was suggested by the test data. DR is C0 plus the current documentation of
 an operation, shown right after a non-transient error on it. The refresh costs no step and no LLM call, and is not
 counted as a documentation lookup. DR ran on the same 14 test streams with the same model and platform at a later
 commit.
@@ -211,13 +213,20 @@ Results:
   - tasks out of steps 51.1% (C0 63.9%);
   - LLM calls per solved task 27.9 (C0 47.3, C2 104.5).
 - **DR was still far below the oracle R** on the five streams where R ran (34% against 67%).
+- **Free steps (exploratory, post hoc).** DR saw 5.39 refreshes per task (2.44 per solved task) without spending
+  steps, while the step budget allows six steps beyond the minimum and C0 spends a step on every lookup (1.04 per task). If each
+  refresh had cost one step and the trajectory stayed the same, 69 of DR's 96 solved tasks would still have fit the
+  budget, against C0's 60 (script `step_budget.py` in the follow-up's evidence folder). DR's lead over C0 would shrink
+  from 36 to 9 tasks, so up to about three quarters of it may come from free steps rather than from the information
+  itself. DR against C2 is the cleaner comparison, since
+  EEM's notes are also free, but it is descriptive.
 - **In short:** current documentation at the point of failure helped this agent, a memory of past errors did not, and
   neither came near knowing the schema in advance.
 
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
 positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
 are drawn thinner, as means only). Descriptive; the
-pre-registered position test is the GEE interaction in Section IV-B2. (`docs/evidence/s35_results_2026-12-09/fig_rq1_position.png`)
+pre-specified position test is the GEE interaction in Section IV-B2. (`docs/evidence/s35_results_2026-12-09/fig_rq1_position.png`)
 
 ## Provenance (not part of the paper text)
 

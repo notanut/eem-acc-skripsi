@@ -32,13 +32,13 @@ call-success and overload limits in all eight loaded scenario cells, averaged ov
 three re-implemented adaptive limiters did, but in four milder new regimes small static limits also passed and ACC
 failed one cell. Against a fixed window tuned for each scenario,
 it lost 0.068 and 0.063 normalised goodput in two regimes, gained 0.35 where capacity changed, and, contrary to the
-pre-registered expectation, had a higher overload rate where a rate limit was binding (7.3%, within the 10% limit). Under load,
+pre-specified expectation, had a higher overload rate where a rate limit was binding (7.3%, within the 10% limit). Under load,
 both agents solved more tasks with ACC than without a window (49 against 30, not tested, and 41 against 32 of 200), but the one
-pre-registered test was not significant, and for EEM a fixed window of 4 did at least as well (46 against 41,
+pre-specified test was not significant, and for EEM a fixed window of 4 did at least as well (46 against 41,
 descriptive). We release the simulation, the task suite, the test chain and all analysis code.
 
 *Index Terms* — LLM agents, tool learning, schema drift, self-reflection, agent memory, adaptive concurrency control,
-AIMD, rate limiting, pre-registration.
+AIMD, rate limiting, pre-specified analysis.
 
 <!-- About 375 words after the follow-ups (longer than a conference abstract; the IEEE version has its own, 6-page one). "We release": only if the repository will be made public; otherwise drop the last sentence. -->
 
@@ -46,7 +46,7 @@ AIMD, rate limiting, pre-registration.
 
 This paper asked whether an LLM agent can learn from its own API execution errors (RQ1), whether an adaptive
 concurrency controller protects a shared API (RQ2), how the two combine (RQ3), and how sensitive the results are to
-the methods' parameters (RQ4). The primary tests were pre-registered and run on held-out test seeds; for RQ1 and RQ3 the analysis code was frozen
+the methods' parameters (RQ4). The primary tests were pre-specified and run on held-out test seeds; for RQ1 and RQ3 the analysis code was frozen
 before the test phase, whose results stayed blinded until the primary analysis ran, and that analysis reproduces bit
 for bit from the exported runs.
 
@@ -83,7 +83,7 @@ margin $\kappa$: every feasible grid configuration used the lowest grid value, 0
 the boundary check, was also feasible), and along the feasible front its score fell as the latency-decrease gain $\alpha$ grew.
 
 **Both under load (RQ3).** ACC protected the API in the presence of LLM agents; both agents solved more tasks with it
-than without a window, but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at
+than without a window, but the one pre-specified test was not significant, and for EEM a fixed window of 4 did at
 least as well (46 against 41, descriptive).
 
 **Implications.** For agents that call evolving APIs, the results argue for (i) giving the agent the current schema

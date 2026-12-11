@@ -42,13 +42,13 @@ the streams: F (the last $k$ reflections), AN (all EEM notes in the prompt, no r
 schema is shown), A1 (raw error text stored instead of a note), A2 (no LLM reflection), and C2-OU (EEM without the
 outcome update). EEM's parameters were selected on development streams before the test phase: $k = 5$, $k_s = 3$,
 $\theta_{\text{link}} = 0.65$. All six candidate configurations were within one task per stream of the best, so the
-pre-registered tie-break (fewer API calls on jointly solved tasks) decided. In the development pilot (5 streams,
+pre-specified tie-break (fewer API calls on jointly solved tasks) decided. In the development pilot (5 streams,
 default EEM parameters), C0 solved 38 of 100 tasks and C2 28 of 100; this was known before the test phase, and the
-pre-registered expectations below were not changed after it (Appendix C).
+pre-specified expectations below were not changed after it (Appendix C).
 
 **RQ1 design and statistics.** Each condition runs the same 14 test streams of 20 tasks (seeds 2000–2013; same tasks,
 order, drift and error styles), so the unit of analysis is the stream and all comparisons are paired. The
-pre-registered endpoints are success (C2 against C0 and against C1: non-inferiority with a margin of one task per
+pre-specified endpoints are success (C2 against C0 and against C1: non-inferiority with a margin of one task per
 stream, then superiority) and, on tasks solved by both conditions of a pair, API calls per task (C2 fewer). Each is
 tested with an exact one-sided paired sign-flip test, and the six hypotheses (NI1, S1, E2 against C0; NI3, S3, E4
 against C1) are combined in a graphical multiple-testing procedure [BMBP09] at a family-wise one-sided
@@ -132,7 +132,7 @@ among them the one with the lowest mean SLO violation is chosen (then the lowest
 family is feasible, the *closest-to-feasible* one is used instead, i.e. the one feasible in the most loaded cells, then
 with the highest score (applied only to the global static baselines). This fallback, the secondary comparisons of
 Section IV-C2 and the choice of the reported $\kappa = 1$ configuration by the same ordering were adopted after the
-development results showed that no static value was feasible, but before any test seed was run; the pre-registered
+development results showed that no static value was feasible, but before any test seed was run; the pre-specified
 rule had been to stop and ask in that case. The selected configuration, the denominators and the analysis were
 committed before any test seed was run.
 
@@ -164,7 +164,7 @@ evidence (432 development-seed runs) and the v2 calibration table are given in A
 each LLM agent solves 5 tasks, so a run has 20 LLM tasks, and the LLM agents start after a 20-s warm-up. The design
 crosses {C0, C2} with {no window, ACC with the frozen RQ2 configuration (Section IV-C1)} (2 × 2); both keep the same retry policy. The EEM store
 is shared by the 4 LLM agents and reset at the start of each run. Ten seeds (4000–4009) are paired across the cells.
-The pre-registered hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
+The pre-specified hypotheses are NI-R1 and S-R1 (C2 against C0 under ACC: non-inferiority, then superiority) and R2
 (ACC against no window, within C2), in a graphical procedure at one-sided $\alpha = 0.025$ (initial weights $\alpha/2$ on NI-R1 and R2; transitions
 NI-R1 → S-R1 → R2 → NI-R1, each with weight 1). The interaction
 $(C2 - C0 \mid \text{ACC}) - (C2 - C0 \mid \text{no window})$ is an estimate only, and is declared uninformative if
@@ -173,7 +173,7 @@ $W = 4$, C2 with a private store per agent (5 seeds), and the 2 × 2 design with
 
 ## B. RQ1 Results
 
-**1) Pre-registered tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was supported (its null hypothesis rejected):
+**1) Pre-specified tests.** Table II gives the solved tasks and Table III the six hypotheses. Only NI3 was supported (its null hypothesis rejected):
 EEM is non-inferior to reflection retrieval (C1). This needs its context: C1 itself solved fewer tasks than C0
 (secondary, Section IV-B3), and its retrievals were crowded by near-duplicate reflections (Section IV-B4), so NI3 says that EEM is
 not worse than a condition that did worse than no memory. EEM was **not** shown to be non-inferior to the memory-less agent
@@ -182,7 +182,7 @@ NI1 not rejected, S1 receives no weight. On tasks solved by both conditions, EEM
 fewer per task, $p = 0.021$) and than C1 (0.53 fewer, $p = 0.016$), but at the levels the graph gives them these are not
 rejections (adjusted $p$ 0.064 and 0.0625). E4 could not have been rejected at its initial level in any case: with 7
 untied streams its smallest attainable $p$ (0.0078) is above that level (0.00625), so it depended on weight passed from
-another rejected hypothesis. The pre-registered version that counts failed units as unsolved gives the same results,
+another rejected hypothesis. The pre-specified version that counts failed units as unsolved gives the same results,
 because no unit failed.
 
 *Table II. RQ1 test streams (14 streams × 20 tasks): tasks solved (no task unfinished or never started).*
@@ -194,7 +194,7 @@ because no unit failed.
 | C2, EEM | 48 | 17.1% |
 | C3, EEM without links | 45 | 16.1% |
 
-*Table III. Pre-registered RQ1 hypotheses. Mean difference = C2 minus comparator per stream (success: share of the 20
+*Table III. Pre-specified RQ1 hypotheses. Mean difference = C2 minus comparator per stream (success: share of the 20
 tasks, i.e. 0.05 = one task; API calls: calls per jointly solved task, negative = C2 fewer). One-sided exact sign-flip
 $p$; adjusted $p$ from the graphical procedure (family-wise one-sided 0.025).*
 
@@ -216,7 +216,7 @@ power calculation was made at design time. E2 and E4 compare calls on jointly so
 outcome. Two streams had no task solved by both C2 and
 C0 (and two by both C2 and C1) and are left out of E2 (E4).
 
-**2) Pre-registered expectations.** Four RQ1 expectations were written before any run. (i) "C2 is non-inferior to C0
+**2) Pre-specified expectations.** Four RQ1 expectations were written before any run. (i) "C2 is non-inferior to C0
 and C1 in success": it held against C1 and did not hold against C0. (ii) "C2 needs fewer API calls than C0 and C1 on
 jointly solved tasks": the direction held, but neither test was rejected (E2, E4 above). (iii) "The C2 − C0 advantage
 grows with position in the stream": it did not hold. C2's success was the same in the first and second half of the
@@ -325,7 +325,7 @@ updated the stale note after the re-drift in 4 of 5 streams, and the updated not
 re-drift, C2's first call at the re-drifted operation succeeded at its third and fourth exposures (1 of 2 and 1 of 1;
 0 of 4 and 0 of 3 at the first two), C0's never.
 
-**6) Exploratory analyses after review (post hoc, not pre-registered).** Two conference reviews asked for these;
+**6) Exploratory analyses after review (post hoc, not pre-specified).** Two conference reviews asked for these;
 they use only the existing test-phase export (no new runs).
 
 - *Stream position.* Tasks solved per block of five positions (C0 / C1 / C2 / C3): positions 1–5, 13 / 8 / 10 / 10;
@@ -337,7 +337,7 @@ they use only the existing test-phase export (no new runs).
 - *Repeat exposures, broken down.* Of C2's 356 repeat exposures (81.5% failed on their first call), a note on the
   operation that named the true change existed before the call in 61.0%; when one existed, it was retrieved at that
   step in 49.8% (unlike the retrieval recall of IV-B4, which counts every call to an operation that already had a
-  note, correct or not, this counts only repeat exposures with a correct note); and when a correct note was retrieved, the first call succeeded in 54.6% (108 cases), against 2.8%
+  note, correct or not, this counts only repeat exposures with a correct note); and when a correct note was retrieved, the first call succeeded in 54.6% (of 108 cases), against 2.8%
   without a retrieved correct note. C3 is similar (56.9% / 50.8% / 55.4%); C1's figures are 34.2% / 23.4% / 38.5%.
   So the loss is spread over every stage: in 39.0% of repeat exposures no correct note existed, a correct note was
   retrieved in only about half of the rest, and after a retrieved correct note the first call still failed with the
@@ -358,7 +358,9 @@ they use only the existing test-phase export (no new runs).
   excludes zero while its adjusted $p$ does not reach the level.
 
 **7) Follow-up after the conference reviews: documentation refresh (pre-specified).** A follow-up
-(`docs/rq1_followup_design.md`), fixed before its runs, added one arm, DR. DR is C0 plus the current documentation of
+(`docs/rq1_followup_design.md`), fixed before its runs, added one arm, DR. It is not part of the blinded RQ1 phase: it
+reuses the same 14 test streams after unblinding, and the idea came from the post hoc documentation-lookup analysis of
+those streams (Section IV-B6). The test was pre-specified, but the hypothesis was suggested by the test data. DR is C0 plus the current documentation of
 an operation, shown right after a non-transient error on it. The refresh costs no step and no LLM call, and is not
 counted as a documentation lookup. DR ran on the same 14 test streams with the same model and platform at a later
 commit.
@@ -382,13 +384,20 @@ Results:
   - tasks out of steps 51.1% (C0 63.9%);
   - LLM calls per solved task 27.9 (C0 47.3, C2 104.5).
 - **DR was still far below the oracle R** on the five streams where R ran (34% against 67%).
+- **Free steps (exploratory, post hoc).** DR saw 5.39 refreshes per task (2.44 per solved task) without spending
+  steps, while the step budget allows six steps beyond the minimum and C0 spends a step on every lookup (1.04 per task). If each
+  refresh had cost one step and the trajectory stayed the same, 69 of DR's 96 solved tasks would still have fit the
+  budget, against C0's 60 (script `step_budget.py` in the follow-up's evidence folder). DR's lead over C0 would shrink
+  from 36 to 9 tasks, so up to about three quarters of it may come from free steps rather than from the information
+  itself. DR against C2 is the cleaner comparison, since
+  EEM's notes are also free, but it is descriptive.
 - **In short:** current documentation at the point of failure helped this agent, a memory of past errors did not, and
   neither came near knowing the schema in advance.
 
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
 positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
 are drawn thinner, as means only). Descriptive; the
-pre-registered position test is the GEE interaction in Section IV-B2. (`docs/evidence/s35_results_2026-12-09/fig_rq1_position.png`)
+pre-specified position test is the GEE interaction in Section IV-B2. (`docs/evidence/s35_results_2026-12-09/fig_rq1_position.png`)
 
 ## C. RQ2 Results
 
@@ -481,7 +490,7 @@ goodput there, and 76% higher in RATE-steady because of the 429 retries. When $M
 serve 4 calls at a time, any method that respects the capacity must queue the rest. Windows that are too small do: in CAP-burst at $M = 32$, $W = 4$ has a mean queue of 508 calls over the run and
 an end-to-end p95 of 61 s.
 
-*Sensitivity to the limits (exploratory, post hoc, not pre-registered).* Judged on the worst
+*Sensitivity to the limits (exploratory, post hoc, not pre-specified).* Judged on the worst
 loaded cell, for the 14 key methods of the RQ2 cell table: with an overload limit of 5%, no key method is feasible
 (ACC's worst cell: 7.29%), and with an SLO limit of 3% none is either (ACC's worst cell: 3.48%); since tightening a
 limit can only remove methods, no tested method is feasible then. With an SLO limit of 5% and an overload limit
@@ -575,14 +584,18 @@ data had been seen) asked three questions; the original results above are unchan
 and the frozen ACC re-run reproduced them (largest difference $1.4 \times 10^{-14}$).
 
 - *Adaptive baselines.* Re-implementations of three published client-side limiters from Netflix's concurrency-limits
-  library, as described in [48], were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
-  overload-only AIMD (ATB-like) with its full grid of 27. None of the 540 configurations was feasible in all 8 loaded cells
+  library [51] (the gradient idea is described in [48], Vegas in [50]) were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
+  overload-only AIMD (ATB-like) with its full grid of 27. They are simplified to ACC's per-interval statistics (no
+  probe jitter). Gradient2 ignores 429/503 responses, Vegas also decreases its limit on overload responses, and the overload-only AIMD reacts only
+  to them; none of them is given the SLO, while ACC's latency target sits below it. None of the 540 configurations was feasible in all 8 loaded cells
   (ACC: 56 of 243). The closest-to-feasible configuration of each was feasible in 4 (Gradient), 5 (Vegas) and 3 (AIMD)
   of the 8 loaded cells on the test seeds, with worst-cell SLO violations of 64.5%, 62.6% and 34.1%. ACC's score was
   higher than each (+0.080, +0.039 and +0.084, Holm-adjusted $p = 0.0059$, the smallest attainable). All three failed
   the three CAP-steady cells on the SLO (Gradient and Vegas do not use the SLO); Gradient also failed RATE-steady on
-  overload.
-- *New regimes.* On four regimes not used in the design (a mid-size server, a low rate limit, a stepped capacity ramp
+  overload (its mean call success over the loaded cells was 92.4%). Among the tested variants (with the ablations), only ACC, which has both a
+  latency target below the SLO and an overload branch, was feasible; the SLO-unaware limiters were expected to fail
+  the SLO criterion.
+- *New regimes.* On four regimes not used in the design, on the same simulator (a mid-size server, a low rate limit, a stepped capacity ramp
   that is a CAP-drop variant, a mixed server; fresh seeds 200–209), ACC was feasible in 7 of 8 loaded cells. It failed the low-rate-limit cell at
   $M = 96$ on overload (10.86% against the 10% limit), the rate-limit behaviour seen in RATE-steady. Unlike the
   original regimes, these milder ones let several static limits pass every loaded cell (fixed windows of 8 or less,
@@ -590,9 +603,10 @@ and the frozen ACC re-run reproduced them (largest difference $1.4 \times 10^{-1
   fixed window differed by cell (8 to 20). The selected Vegas was feasible in 6 of 8 at a similar score (0.968),
   failing the same two rate-limited cells on overload; Gradient and the overload-only AIMD in 4 of 8 each. So ACC's
   unique feasibility in Section IV-C3 is a property of the original regimes, not a general one. Descriptive.
-- *Window validation.* Growing the window only when it is in use (RFC 7661 [47]) cut ACC's overload rate during the
+- *Window validation.* Growing the window only when it is in use (RFC 7661 [47]: grow only if at least half of the
+  window, or all of it, was in use) cut ACC's overload rate during the
   CAP-drop event at $M = 32$ from 13.7% to 9.1% (half-window rule) and 4.6% (grow only when the window was full),
-  Holm-adjusted $p = 0.0039$ each, and its SLO violation there from 9.9% to 7.2% and 5.0% (descriptive). In that cell
+  Holm-adjusted $p = 0.0039$ each, and its SLO violation there from 9.9% to 7.2% and 5.0% (descriptive; the stricter rule brings it to just above the 5% limit, 5.04%). In that cell
   the mean window over the run fell from 57.7 to 41.0 and 25.0, and the per-run maximum from 125 to 59 and 31;
   feasibility, score (0.947 to 0.948) and the median recovery time (9 s) did not change.
 
@@ -625,14 +639,14 @@ finished completion times are identical.*
 | C2 + ACC | 41 | 63.0 | 0.0% | 1.6% | 0.20 | 17.9 | 1.00 | 81.5 | 19.2 |
 | C2 + fixed $W = 4$ (descriptive) | 46 | 61.8 | 0.0% | 0.1% | 0.23 | 19.2 | 1.00 | 77.8 | 18.6 |
 
-**1) Pre-registered tests.** None of the three hypotheses was rejected (Tables IX and X; per-seed results in Fig. 5). Under ACC, EEM solved 0.8 tasks
+**1) Pre-specified tests.** None of the three hypotheses was rejected (Tables IX and X; per-seed results in Fig. 5). Under ACC, EEM solved 0.8 tasks
 fewer per seed than C0 (−0.040 [−0.119, 0.039]); its non-inferiority was not shown, so an EEM effect under load was not
 observed, although the interval still includes an advantage of up to 0.8 tasks per seed. Within EEM, ACC solved 0.9
 tasks more per seed than no window (+0.045 [−0.023, 0.113]), not significant. Of the two RQ3 expectations, "ACC raises
 LLM-task success over no window" agrees in direction for both C2 and C0 (C0: 49 against 30 solved, not a tested
 comparison) but was not confirmed, and "the EEM effect holds under ACC" has no effect to hold.
 
-*Table X. Pre-registered RQ3 hypotheses (10 seeds; mean difference per seed as a share of 20 tasks).*
+*Table X. Pre-specified RQ3 hypotheses (10 seeds; mean difference per seed as a share of 20 tasks).*
 
 | Hypothesis | Mean difference [95% CI] | $n$ / untied | $p$ | Adjusted $p$ | MDD | Outcome |
 |---|---|---|---|---|---|---|
@@ -641,7 +655,7 @@ comparison) but was not confirmed, and "the EEM effect holds under ACC" has no e
 | R2: ACC superior to no window, within C2 | +0.045 [−0.023, 0.113] | 10 / 8 | 0.125 | 0.250 | 0.108 | not rejected |
 
 **2) Interaction.** The interaction estimate is −0.05 [−0.13, 0.03] (descriptive). Success without a window was 0.15 for C0 and 0.16
-for C2, below the pre-registered floor of 0.2 for both, so the interaction is reported as uninformative.
+for C2, below the pre-specified floor of 0.2 for both, so the interaction is reported as uninformative.
 
 **3) What ACC did to the API** (Table IX). Without a window, 88–91% of the LLM agents' attempts met an overload response and
 62–63% of their latency samples violated the SLO; with ACC both fell to 0% and about 2%, and the scripted agents' goodput
@@ -689,8 +703,8 @@ boundary check).
 **2) EEM.** Before the RQ1 test phase, six EEM configurations were run on four development streams (seeds 1007–1010,
 20 tasks each): $k \in \{3, 5\}$, with $k_s = 2$ for $k = 3$ and $k_s = 3$ for $k = 5$, crossed with
 $\theta_{\text{link}} \in \{0.5, 0.65, 0.8\}$ (Table XI). All six solved between 17 and 20 of the 80 tasks, within the
-pre-registered margin of one task per stream of the best, and they differed little in API calls per task (9.75–10.01)
-or LLM calls per task (17.2–18.1). The selection was therefore decided by the pre-registered tie-break (fewer API calls
+pre-specified margin of one task per stream of the best, and they differed little in API calls per task (9.75–10.01)
+or LLM calls per task (17.2–18.1). The selection was therefore decided by the pre-specified tie-break (fewer API calls
 on jointly solved tasks): $k = 5$, $k_s = 3$, $\theta_{\text{link}} = 0.65$. The sweep showed no detectable sensitivity to $k$ and $\theta_{\text{link}}$ in this range and gives no sign that
 another configuration in it would have changed the RQ1 result; with four streams, however, it could detect only large
 differences, and it does not cover $k = 1$ (a single retrieved note) or values beyond the grid. The best configuration
@@ -743,8 +757,10 @@ here.
 - *Drift once per stream.* Drift is applied before each stream and does not change within it, apart from the
   descriptive staleness probe.
 - *The retrieval width* $k_s$ was not varied in RQ4.
-- *What "pre-registered" means here.* The plan, hypotheses, seeds and analysis code were committed to the project
-  repository before the test phase (freeze commit 22caee6); there is no deposit in an external, time-stamped registry.
+- *What "pre-specified" means here.* The plan, hypotheses, seeds and analysis code were committed to the project
+  repository before the test phase (RQ1/RQ3: commit 22caee6, dated 30 Nov. 2026 and tagged `s35-freeze`; RQ2: the
+  frozen configuration, commit 8988ece of 14 Nov. 2026, before any test seed); there is no deposit in an external,
+  time-stamped registry, so the commit history is the only record.
 - *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
   memory, API or analysis code.
 
@@ -764,7 +780,7 @@ here.
   (RQ3 adds four LLM agents, whose successful calls were about 1–1.5% of the scripted agents').
 - *Redesigned scenarios.* The scenario set itself was redesigned after a first calibration (Section IV-A2,
   Disclosure), and the expected directions and the $\kappa$ grid came from development calibration, so RQ2 is a
-  pre-specified analysis on held-out seeds rather than a pre-registration in the usual sense.
+  pre-specified analysis on held-out seeds, but its expected directions are not independent of the development data.
 - *Whole-run feasibility and chosen limits.* Feasibility averages over each run; over the CAP-drop event window ACC
   exceeded both the SLO and the overload limit, and with an overload limit of 5% no tested method is feasible
   (Section IV-C3). The SLO is judged on server latency; end-to-end latency is reported separately.

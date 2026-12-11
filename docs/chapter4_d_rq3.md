@@ -18,14 +18,14 @@ finished completion times are identical.*
 | C2 + ACC | 41 | 63.0 | 0.0% | 1.6% | 0.20 | 17.9 | 1.00 | 81.5 | 19.2 |
 | C2 + fixed $W = 4$ (descriptive) | 46 | 61.8 | 0.0% | 0.1% | 0.23 | 19.2 | 1.00 | 77.8 | 18.6 |
 
-**1) Pre-registered tests.** None of the three hypotheses was rejected (Tables IX and X; per-seed results in Fig. 5). Under ACC, EEM solved 0.8 tasks
+**1) Pre-specified tests.** None of the three hypotheses was rejected (Tables IX and X; per-seed results in Fig. 5). Under ACC, EEM solved 0.8 tasks
 fewer per seed than C0 (−0.040 [−0.119, 0.039]); its non-inferiority was not shown, so an EEM effect under load was not
 observed, although the interval still includes an advantage of up to 0.8 tasks per seed. Within EEM, ACC solved 0.9
 tasks more per seed than no window (+0.045 [−0.023, 0.113]), not significant. Of the two RQ3 expectations, "ACC raises
 LLM-task success over no window" agrees in direction for both C2 and C0 (C0: 49 against 30 solved, not a tested
 comparison) but was not confirmed, and "the EEM effect holds under ACC" has no effect to hold.
 
-*Table X. Pre-registered RQ3 hypotheses (10 seeds; mean difference per seed as a share of 20 tasks).*
+*Table X. Pre-specified RQ3 hypotheses (10 seeds; mean difference per seed as a share of 20 tasks).*
 
 | Hypothesis | Mean difference [95% CI] | $n$ / untied | $p$ | Adjusted $p$ | MDD | Outcome |
 |---|---|---|---|---|---|---|
@@ -34,7 +34,7 @@ comparison) but was not confirmed, and "the EEM effect holds under ACC" has no e
 | R2: ACC superior to no window, within C2 | +0.045 [−0.023, 0.113] | 10 / 8 | 0.125 | 0.250 | 0.108 | not rejected |
 
 **2) Interaction.** The interaction estimate is −0.05 [−0.13, 0.03] (descriptive). Success without a window was 0.15 for C0 and 0.16
-for C2, below the pre-registered floor of 0.2 for both, so the interaction is reported as uninformative.
+for C2, below the pre-specified floor of 0.2 for both, so the interaction is reported as uninformative.
 
 **3) What ACC did to the API** (Table IX). Without a window, 88–91% of the LLM agents' attempts met an overload response and
 62–63% of their latency samples violated the SLO; with ACC both fell to 0% and about 2%, and the scripted agents' goodput

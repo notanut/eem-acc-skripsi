@@ -24,8 +24,8 @@ boundary check).
 **2) EEM.** Before the RQ1 test phase, six EEM configurations were run on four development streams (seeds 1007–1010,
 20 tasks each): $k \in \{3, 5\}$, with $k_s = 2$ for $k = 3$ and $k_s = 3$ for $k = 5$, crossed with
 $\theta_{\text{link}} \in \{0.5, 0.65, 0.8\}$ (Table XI). All six solved between 17 and 20 of the 80 tasks, within the
-pre-registered margin of one task per stream of the best, and they differed little in API calls per task (9.75–10.01)
-or LLM calls per task (17.2–18.1). The selection was therefore decided by the pre-registered tie-break (fewer API calls
+pre-specified margin of one task per stream of the best, and they differed little in API calls per task (9.75–10.01)
+or LLM calls per task (17.2–18.1). The selection was therefore decided by the pre-specified tie-break (fewer API calls
 on jointly solved tasks): $k = 5$, $k_s = 3$, $\theta_{\text{link}} = 0.65$. The sweep showed no detectable sensitivity to $k$ and $\theta_{\text{link}}$ in this range and gives no sign that
 another configuration in it would have changed the RQ1 result; with four streams, however, it could detect only large
 differences, and it does not cover $k = 1$ (a single retrieved note) or values beyond the grid. The best configuration

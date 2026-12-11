@@ -61,4 +61,18 @@ The S3.5 T and S exports are the stored test-phase exports, not in the repositor
 - **The refresh is free here:** no step, no LLM call, and no documentation request is counted. A real system would
   pay one documentation request per failure, about 5.4 per task.
 - These are post-review follow-up runs at a later commit, tied to the original platform and behaviour by the checks
-  above. They are not part of the blinded RQ1 pre-registration.
+  above. They are not part of the blinded RQ1 phase: DR reused the same 14 test streams after unblinding, and the idea
+  came from the post hoc documentation-lookup analysis of those streams. The test was pre-specified, but the
+  hypothesis was suggested by the test data.
+
+## Free steps (exploratory, post hoc; `step_budget.py` → `step_budget.csv`)
+
+Asked by a reviewer. DR's refreshes cost no step: 5.39 per task, 2.44 per solved task. The step budget allows six
+steps beyond the minimum, and C0 spends one step on each documentation lookup (1.04 per task).
+
+If each refresh had cost one step and the trajectory had stayed the same, **69 of DR's 96 solved tasks would still
+have fit the budget**, against C0's 60 solved tasks. DR's lead over C0 would shrink from 36 to 9 tasks, so up to about three
+quarters of it may come from free steps rather than from the information. This is a rough estimate, not a run: a charged refresh would also change later
+prompts and actions.
+
+DR against C2 is the cleaner comparison, since EEM's notes are also free, but it is descriptive.

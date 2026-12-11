@@ -38,11 +38,11 @@ SECTION2_IDS = ["R1", "R2", "R3", "R4", "R5", "R6"]
 
 # Changes first made in this draft (not in an earlier patch file).
 N1_TEXT = (
-    "In a pre-registered evaluation, EEM was not shown to be non-inferior to an agent without memory when a 7B model "
+    "In a pre-specified evaluation, EEM was not shown to be non-inferior to an agent without memory when a 7B model "
     "met schema drift. ACC was the only tested method that kept a simulated shared API within its latency, "
     "call-success and overload limits in all eight loaded scenario cells, although a fixed window tuned for each "
     "scenario did slightly better in two of the four regimes. Under load, both agents solved more tasks with ACC than "
-    "without a window, but the one pre-registered test was not significant, and for EEM a fixed window of 4 did at "
+    "without a window, but the one pre-specified test was not significant, and for EEM a fixed window of 4 did at "
     "least as well (descriptive)."
 )
 N2_TEXT = (

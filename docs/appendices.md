@@ -59,7 +59,7 @@ which had not finished, were re-run.
 - *Documentation-tool wording:* three wordings of the `get_api_docs` instruction were run with C0 on development
   streams 1000–1001 (40 tasks each); W1 solved 15, W2 4 and W3 14, and W1 was kept (highest C0 success).
 - *Pilot:* on development streams 1002–1006 (100 tasks each), C0 solved 38 and C2 (default EEM parameters) 28. No
-  pre-registered switch fired (grammar-fallback and truncation rates below their thresholds).
+  pre-specified switch fired (grammar-fallback and truncation rates below their thresholds).
 - *RQ3 wiring check:* one run each of two RQ3 cells (C2 with ACC, C0 without a window) on development seed 5001;
   both finished and passed verification.
 - *EEM selection sweep:* Table XI (Section IV-E).
