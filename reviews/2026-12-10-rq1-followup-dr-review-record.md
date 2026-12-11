@@ -51,4 +51,4 @@ provenance (commit 2134dcd, epoch 0, identity ok, sha256 of the design and the s
   - [48] is cited as "as described in".
   - The README lists the prompt and spec hashes.
 
-The IEEE version is still 6 pages, with a 239-word abstract.
+The IEEE version is still 6 pages, with a 245-word abstract.
