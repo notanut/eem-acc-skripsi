@@ -20,8 +20,9 @@ additive-increase/multiplicative-decrease (AIMD) to measured latency and overloa
 on 14 task streams with schema drift, EEM was not shown to be non-inferior to an agent without memory (48 against 60
 of 280 tasks solved); it was non-inferior only to reflection retrieval, which itself solved fewer tasks (38). Before a
 call succeeded, only 14.8% of EEM's notes named the true change. In a pre-specified follow-up, showing the agent the
-current documentation of an operation right after a failure on it (a refresh not charged here) solved 96 of 280 tasks
-(one-sided $p = 0.0013$ against no memory). In a discrete-event simulation with four server
+current documentation of an operation right after a failure on it solved 96 of 280 tasks (one-sided $p = 0.0013$
+against no memory) when free, but only 73 when each lookup cost a step, which was not significant (one-sided
+$p = 0.071$). In a discrete-event simulation with four server
 regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the server-side latency SLO,
 call-success and overload limits in all eight loaded scenario cells, averaged over each run; on development seeds no configuration of
 three re-implemented adaptive limiters did, but in four milder new regimes small static limits also passed and ACC
@@ -600,9 +601,31 @@ Results:
   budget, against C0's 60 (script `step_budget.py` in the follow-up's evidence folder). DR's lead over C0 would shrink
   from 36 to 9 tasks, so up to about three quarters of it may come from free steps rather than from the information
   itself. DR against C2 is the cleaner comparison, since
-  EEM's notes are also free, but it is descriptive.
-- **In short:** current documentation at the point of failure helped this agent, a memory of past errors did not, and
-  neither came near knowing the schema in advance.
+  EEM's notes are also free, but it is descriptive. The charged arm DRC (item 8 below) tests this directly.
+
+**8) Follow-up 2: a charged documentation lookup (pre-specified).** Both second-round reviewers asked whether DR's
+gain came from free steps. A second follow-up (`docs/rq1_followup2_design.md`), fixed before its runs, added arm DRC:
+C0 plus, after the first non-transient error on an operation in a task, an automatic `get_api_docs` step that costs
+one step of the budget and one API call (no LLM call). It fires at most once per operation per task and appears in the
+history as an assistant turn in the agent's own format with the thought "[automatic] documentation lookup after the
+error". Like DR, it reuses the 14 test streams after unblinding and was suggested by their data. Before the runs, all
+14 stored C0 units and all 14 stored DR units replayed exactly at the new code; the prefix and mechanism checks of the
+analysis passed.
+
+- **Pre-specified test (H-DRC1, DRC superior to C0): not supported.** DRC solved 73 of 280 tasks, C0 60: +0.93 tasks
+  per stream (success +0.046), 95% CI −0.24 to +2.09, exact one-sided sign-flip p = 0.071, 14 untied streams. By the
+  pre-stated rule this is inconclusive, not evidence that the two are equal.
+- **Descriptive.** DRC − DR: −1.64 tasks per stream (95% CI −2.94 to −0.35); DRC − C2: +1.79 (+0.58 to +2.99). Of DR's
+  36-task lead over C0, 23 tasks (64%) were lost; this share mixes the cost in steps with the once-per-operation rule
+  and the different history form. DRC made 2.41 forced lookups per task (1.88 inside solved tasks per solved task,
+  against DR's 2.44 refreshes) and 0.39 lookups of its own (C0: 1.04); 65.4% of its tasks ran out of steps (C0 63.9%,
+  DR 51.1%); its first call on a repeat exposure failed in 99.0% of cases; it needed 30.4 LLM calls per solved task
+  (C0 47.3, DR 27.9). DR's budget-only counterfactual was 69 tasks; DRC solved 73 (no test; it follows other
+  trajectories and is no bound). Exploratory: 88 of DRC's 108 own lookups (81%) reused the automatic thought text
+  word for word, and none of its other steps did, so its own lookup count partly reflects copying. On the five streams with the oracle arm: DRC 22%, C0 21%, DR 34%, R 67%.
+- **In short:** current documentation at the point of failure helped this agent when it was free; charged at a step
+  per lookup, its gain over no memory was smaller and not significant. A memory of past errors did not help, and none
+  of these came near knowing the schema in advance.
 
 ![](evidence/s35_results_2026-12-09/fig_rq1_position.png)
 
@@ -954,6 +977,10 @@ here.
 - *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
   the development streams, which drew drift from a disjoint pool), and most failures were budget exhaustion; a
   stronger model could use notes differently. The result is about EEM with this model, not about memory in general.
+- *Documentation follow-ups.* DR and DRC reuse the 14 test streams after unblinding and were suggested by their
+  data, so their tests are pre-specified but not independent confirmations. DRC's result depends on the step budget
+  (most tasks ran out of steps), its once-per-operation rule and its rendering of the lookup, including the
+  "[automatic]" thought text.
 - *Power.* With 14 streams, the MDD for success is about two tasks per stream; with 10 seeds, 2.2–2.5 tasks per run
   for RQ3. Smaller effects in either direction could not be detected, and several tests had few untied streams.
 - *Dense, synthetic drift.* 61–70% of calls went to drifted operations, denser than we expect of production APIs; the
@@ -1032,7 +1059,9 @@ upper bound, since the oracle also helps on first exposures, which no memory can
 setup no memory variant closed any of it. A pre-specified follow-up (Section IV-B7) closed part of it without
 memory: showing the agent the current documentation of an operation right after a failure on it solved 96 of 280
 tasks against C0's 60 (one-sided $p = 0.0013$) and EEM's 48. It did not prevent first failures, but let the agent
-recover within the task.
+recover within the task. That refresh cost no step; when a second follow-up (Section IV-B, item 8) charged each lookup
+one step and one API call, the agent solved 73 tasks, and the gain over C0 was not significant (one-sided
+$p = 0.071$, inconclusive).
 
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
 was the only tested method that kept every loaded scenario cell within the limits, judged on server latency and averaged
@@ -1057,13 +1086,14 @@ least as well (46 against 41, descriptive).
 
 **Implications.** For agents that call evolving APIs, the results argue for (i) giving the agent the current schema
 directly, rather than relying on it to look the schema up or to remember past errors (arm R: 67% against 21%,
-descriptive); whether injecting the schema only when an operation fails is enough was not tested; and (ii)
+descriptive); showing the current documentation when an operation fails helped when free (96 against 60 tasks) but
+not significantly when each lookup cost a step (73); and (ii)
 controlling concurrency against latency, not only against 429 responses (in simulation, ACC without its latency branch
 was feasible in 1 of 8 cells).
 
 **Limitations and future work.** The findings hold for one 4-bit 7B model, a synthetic API with dense drift, modelled
 LLM time and 14 test streams, which can detect only differences of about two tasks per stream. Future work should
-test EEM with stronger models, with a documentation-refresh step, and with notes written only after a fix is
+test EEM and documentation lookups with stronger models, and EEM with notes written only after a fix is
 confirmed (a hypothesis that no arm here tested), and with a prompt tuned for
 EEM rather than for the agent without memory; evaluate ACC on real APIs and with LLM agents that produce a larger
 share of the load; and replace the modelled LLM time with measured times, to which the RQ3 effect of ACC was

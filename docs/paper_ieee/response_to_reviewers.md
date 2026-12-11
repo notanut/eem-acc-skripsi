@@ -72,6 +72,7 @@ Oct. 2025, Montreal). Column balancing on the last page will be done in the came
      (descriptive).
    - It recovered within tasks rather than preventing first failures.
    - It stayed far below the oracle (34% against 67%).
+   - A charged version (DRC) was run after the second round; see below.
 4. **RQ3 with a larger LLM share:** kept as a limitation.
 5. Anonymised, time-stamped plan: only if the venue is double-blind.
 6. Attributing C2's extra "other" errors (analysis b): not done.
@@ -82,8 +83,8 @@ R1 (regional, accept) and R2 (strict, borderline). Changes:
 
 | Point | Response | Where |
 |---|---|---|
-| DR's refresh is free; how much of its gain is free steps? (R1, R2 major) | Exploratory estimate: had each refresh (5.39 per task) cost one step on the same trajectory, 69 of DR's 96 solved tasks would still fit the step budget, against C0's 60, so up to about three quarters of the lead over C0 may come from free steps; the conclusion says so too. DR vs C2 (notes are free too) is named as the cleaner comparison, but it is descriptive. Script and per-task CSV: `docs/evidence/rq1_followup_2026-12-11/step_budget.py`, `step_budget.csv`. | Sec. V-D, VI; full draft IV-B7 |
-| What kind of test is DR? (R2) | Stated: the idea came from the post hoc lookup analysis of the test streams, so the pre-specified test reuses them after unblinding. | Sec. V-D; full draft IV-B7 |
+| DR's refresh is free; how much of its gain is free steps? (R1, R2 major) | **New pre-specified arm DRC** (design fixed before its runs): after the first non-transient error on an operation in a task, an automatic documentation lookup step, marked in the history, costs one step and one API call (once per operation per task). Same model, same 14 streams; all 14 stored C0 and 14 stored DR units replayed exactly before the runs. **Result: H-DRC1 (DRC > C0) not supported**: 73 vs 60 of 280 tasks, +0.93 tasks per stream, 95% CI −0.24 to +2.09, one-sided p = 0.071 (inconclusive). Charging the lookup, together with its once-per-operation rule and history form, removed 64% of DR's lead over C0 (descriptive; the three cannot be separated). Descriptive: DRC − DR −1.64, DRC − C2 +1.79 tasks per stream. The abstract, Discussion and Conclusion now say that the documentation helped when free but not significantly when charged. | Abstract; Sec. I, V-D, VI, VII; full draft IV-B7, IV-B8 |
+| What kind of test is DR? (R2) | Stated: the idea came from the post hoc lookup analysis of the test streams, so the pre-specified test reuses them after unblinding. The same holds for DRC (full draft, Limitations). | Sec. V-D; full draft IV-B7, IV-F |
 | Holm caption (R1) | Now: "Holm-adjusted p = 0.012 (raw 2/1024, the smallest attainable with 10 seeds; Holm over all seven endpoints)". | Table II |
 | Window-validation rules and SLO (R2) | Rule defined in one clause (grow only if at least half, or all, of the window was in use); event SLO violation 9.9% → 7.2% → 5.0% added (descriptive; in the full version: 5.04%, just above the 5% limit). | Sec. V-D; full draft IV-C8 |
 | Adaptive limiters (R2) | Stated: Gradient2 and Vegas are SLO-unaware, so their failure was expected; Gradient2 ignores 429/503 (mean call success 92.4% over the loaded cells); simplifications (per-interval statistics, no probe jitter). Finding stated as: among the tested variants, only ACC, with both a latency target below the SLO and an overload branch, was feasible. Cited the concurrency-limits repository [33] and TCP Vegas [34]; access date added to [26]. Envoy is no longer cited in the 6-page version. | Sec. V-D; full draft IV-C8 |
@@ -93,6 +94,8 @@ R1 (regional, accept) and R2 (strict, borderline). Changes:
 
 To fit six pages: Fig. 2 and 3 slightly smaller; shorter contribution (ii) and conclusion; a few sentences in
 Sections II–VI shortened (the Discussion now refers to the qualifications in V-B instead of repeating them). The position analysis in V-A lost its template detail, and contribution (ii) no longer repeats the
-mechanism and oracle numbers (both stay in V-A and the full draft).
+mechanism and oracle numbers (both stay in V-A and the full draft). To make room for DRC, the exploratory step-budget estimate (69 of
+96), the remark that DR vs C2 is the cleaner comparison, two DR details (failed repeat exposures, LLM calls per solved
+task) and the DRC − C2 comparison are now in the full version only.
 
-Not done (would need new runs): a charged DR arm and C0/C2/DR on a stronger model.
+Not done (would need new runs): C0/C2/DR/DRC on a stronger model (stated as a limitation).

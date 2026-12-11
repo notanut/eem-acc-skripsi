@@ -25,8 +25,9 @@ additive-increase/multiplicative-decrease (AIMD) to measured latency and overloa
 on 14 task streams with schema drift, EEM was not shown to be non-inferior to an agent without memory (48 against 60
 of 280 tasks solved); it was non-inferior only to reflection retrieval, which itself solved fewer tasks (38). Before a
 call succeeded, only 14.8% of EEM's notes named the true change. In a pre-specified follow-up, showing the agent the
-current documentation of an operation right after a failure on it (a refresh not charged here) solved 96 of 280 tasks
-(one-sided $p = 0.0013$ against no memory). In a discrete-event simulation with four server
+current documentation of an operation right after a failure on it solved 96 of 280 tasks (one-sided $p = 0.0013$
+against no memory) when free, but only 73 when each lookup cost a step, which was not significant (one-sided
+$p = 0.071$). In a discrete-event simulation with four server
 regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the server-side latency SLO,
 call-success and overload limits in all eight loaded scenario cells, averaged over each run; on development seeds no configuration of
 three re-implemented adaptive limiters did, but in four milder new regimes small static limits also passed and ACC
@@ -40,7 +41,7 @@ descriptive). We release the simulation, the task suite, the test chain and all 
 *Index Terms* — LLM agents, tool learning, schema drift, self-reflection, agent memory, adaptive concurrency control,
 AIMD, rate limiting, pre-specified analysis.
 
-<!-- About 375 words after the follow-ups (longer than a conference abstract; the IEEE version has its own, 6-page one). "We release": only if the repository will be made public; otherwise drop the last sentence. -->
+<!-- About 420 words after the follow-ups (longer than a conference abstract; the IEEE version has its own, 6-page one). "We release": only if the repository will be made public; otherwise drop the last sentence. -->
 
 ## V. Conclusion
 
@@ -63,7 +64,9 @@ upper bound, since the oracle also helps on first exposures, which no memory can
 setup no memory variant closed any of it. A pre-specified follow-up (Section IV-B7) closed part of it without
 memory: showing the agent the current documentation of an operation right after a failure on it solved 96 of 280
 tasks against C0's 60 (one-sided $p = 0.0013$) and EEM's 48. It did not prevent first failures, but let the agent
-recover within the task.
+recover within the task. That refresh cost no step; when a second follow-up (Section IV-B, item 8) charged each lookup
+one step and one API call, the agent solved 73 tasks, and the gain over C0 was not significant (one-sided
+$p = 0.071$, inconclusive).
 
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
 was the only tested method that kept every loaded scenario cell within the limits, judged on server latency and averaged
@@ -88,13 +91,14 @@ least as well (46 against 41, descriptive).
 
 **Implications.** For agents that call evolving APIs, the results argue for (i) giving the agent the current schema
 directly, rather than relying on it to look the schema up or to remember past errors (arm R: 67% against 21%,
-descriptive); whether injecting the schema only when an operation fails is enough was not tested; and (ii)
+descriptive); showing the current documentation when an operation fails helped when free (96 against 60 tasks) but
+not significantly when each lookup cost a step (73); and (ii)
 controlling concurrency against latency, not only against 429 responses (in simulation, ACC without its latency branch
 was feasible in 1 of 8 cells).
 
 **Limitations and future work.** The findings hold for one 4-bit 7B model, a synthetic API with dense drift, modelled
 LLM time and 14 test streams, which can detect only differences of about two tasks per stream. Future work should
-test EEM with stronger models, with a documentation-refresh step, and with notes written only after a fix is
+test EEM and documentation lookups with stronger models, and EEM with notes written only after a fix is
 confirmed (a hypothesis that no arm here tested), and with a prompt tuned for
 EEM rather than for the agent without memory; evaluate ACC on real APIs and with LLM agents that produce a larger
 share of the load; and replace the modelled LLM time with measured times, to which the RQ3 effect of ACC was

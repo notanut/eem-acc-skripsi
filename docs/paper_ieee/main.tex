@@ -37,8 +37,8 @@ relevant notes into the prompt. The Adaptive Concurrency Controller (ACC) limits
 additive-increase/multiplicative-decrease (AIMD) rule driven by latency and overload signals. With a 4-bit 7B model on
 14 task streams with schema drift, EEM did not improve task success over an agent without memory (48 vs.\ 60 of 280
 tasks); exploratory analyses find losses at every stage. In a pre-specified follow-up, showing the agent the current
-documentation of an operation right after a failure on it (no step charged) raised success to 96 of 280 tasks
-(one-sided $p = 0.0013$ against no memory), still far below an oracle given the current schema. In a simulation of four server regimes, ACC was the only
+documentation of an operation right after a failure on it raised success to 96 of 280 tasks (one-sided $p = 0.0013$)
+when free, but to only 73 when each lookup cost a step (one-sided $p = 0.071$). In a simulation of four server regimes, ACC was the only
 tested method, among static limits, ablations and three re-implemented adaptive limiters, that kept server-side
 latency, call success and overload within our limits in all eight loaded settings, averaged over each run; in four
 milder new regimes, small static limits also passed and ACC failed one setting. Under combined drift and overload, ACC protected the API, but
@@ -73,7 +73,7 @@ same data, was the only tested method feasible in all four original simulated re
 Sections~\ref{sec:rq2} and \ref{sec:fu};
 (ii) a blinded evaluation of a structured error memory, with mechanism measures that locate where it fell short;
 (iii) a joint evaluation of both under
-simultaneous drift and overload; and (iv) pre-specified follow-ups after review: a documentation-refresh baseline,
+simultaneous drift and overload; and (iv) pre-specified follow-ups after review: free and charged documentation baselines,
 adaptive baselines, new regimes and window validation.
 
 \section{Related Work}\label{sec:related}
@@ -384,18 +384,19 @@ rejection for them when the server is saturated and retries are limited.
 
 \subsection{Follow-Up After Review (Pre-Specified)}\label{sec:fu}
 
-The follow-up designs were fixed before any valid run (RQ2: version 2, after a discarded partial development run); a replayed
-C0 unit and re-run ACC test cells matched the stored results.
+The follow-up designs were fixed before any valid run (RQ2: version 2, after a discarded partial development run); replayed stored
+units and re-run ACC test cells matched the stored results.
 \emph{Documentation refresh (RQ1).} Arm DR is C0 plus the current documentation of an operation shown right after a
 non-transient error on it (no step, LLM call or lookup charged). The idea came from the lookup analysis of the test
 streams, so this pre-specified test reuses them after unblinding. With the same model and
 platform, DR solved 96 of 280
 tasks vs.\ C0's 60 (+2.57 tasks per stream, 95\% CI +1.20 to +3.94, one-sided $p = 0.0013$) and C2's 48
-(descriptive). Its first call on a repeat exposure failed as often as C0's (99.1\%), but it recovered within the
-task: fewer tasks ran out of steps (51.1\% vs.\ 63.9\%) and it needed 27.9 LLM calls per solved task (C0: 47.3). It
-stayed far below the oracle (34\% vs.\ 67\%, 5 streams). Had each free refresh (2.44 per solved task) cost one step on the
-same trajectory, 69 of the 96 would still fit the step budget (exploratory): up to three quarters of the lead over C0
-may come from free steps. DR vs.\ C2, whose notes are free too, is cleaner but descriptive. \emph{Adaptive baselines and new regimes (RQ2).} Of 540
+(descriptive). It recovered within tasks, not on first calls (out of steps: 51.1\% vs.\ 63.9\%). It
+stayed far below the oracle (34\% vs.\ 67\%, 5 streams). Arm DRC (same streams, also data-suggested) charged it: after the first non-transient error on an
+operation in a task, an automatic lookup step, marked in the history, cost one step and one API call. DRC solved 73
+tasks: +0.93 per stream vs.\ C0 (95\% CI $-0.24$ to $+2.09$, one-sided $p = 0.071$), so H-DRC1 was not supported
+(inconclusive). Charging the lookup, with its once-per-operation rule and history form, removed 64\% of DR's lead over C0
+(descriptive). \emph{Adaptive baselines and new regimes (RQ2).} Of 540
 configurations of simplified re-implementations of Gradient2 and Vegas \cite{R48,R51,R50} (per-interval statistics,
 no probe jitter) and of overload-only AIMD (270, 243, 27), none was feasible in all 8 loaded cells on development seeds; their closest configurations passed 4, 5 and 3 test
 cells, and ACC scored 0.039--0.084 higher (Holm $p = 0.0059$). Gradient2 and Vegas do not know the SLO (Gradient2
@@ -417,21 +418,20 @@ streams all solved 17--20 of 80 tasks, so the pre-specified tie-break on API cal
 
 Besides the qualifications of Section~\ref{sec:rq2}, ACC had a larger tuning budget than the static baselines, all five selected parameters lie on the grid edge, the scenario set
 was redesigned once after a development calibration, the adaptive baselines are re-implementations, and RQ2's clients
-are scripted, so it tests AIMD for generic API clients rather than agent-specific behavior. The DR result suggests that, for this agent, current documentation at the point of
-failure helps more than a memory of past errors (descriptive), but a real system would pay for each refresh; whether
-EEM's notes displaced useful lookups is untested. The findings hold for one 4-bit 7B model, a synthetic API with dense drift written
+are scripted, so it tests AIMD for generic API clients rather than agent-specific behavior. Free documentation at the point of failure helped more than a memory of past errors
+(descriptive); charged, its gain was not significant. Whether EEM's notes displaced useful lookups is untested. The findings hold for one 4-bit 7B model, a synthetic API with dense drift written
 by the same authors as EEM's parser, a prompt tuned for the memory-less agent, modeled LLM time and 14 test streams;
 drift is applied once per stream, sharing is tested only in RQ3 (confounded with load), $k_s$ was not varied, and
 descriptive arms run on 5 streams and support no tests.
 
 \section{Conclusion}
 
-In a pre-specified evaluation, our memory of API errors did not help a 4-bit 7B agent recover from schema drift on a
-synthetic API, while showing the current documentation after a failure did, though much of that gain may come from uncharged steps. An AIMD window
+Our memory of API errors did not help a 4-bit 7B agent recover from schema drift on a synthetic API; showing the current documentation after a failure helped when free, but not significantly when each
+lookup cost a step. An AIMD window
 driven by latency and overload was the only tested method, three adaptive limiters included, that kept a simulated
 shared API within our server-side limits in every loaded original regime, though not the best limit for a known
 regime nor uniquely feasible on milder ones; window validation cut its overload in a capacity drop. Future work should
-test stronger models, a priced refresh, and real APIs with LLM agents that produce more of the load.
+test stronger models and real APIs with LLM agents that produce more of the load.
 
 \input{refs.tex}
 

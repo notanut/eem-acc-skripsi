@@ -7,6 +7,10 @@
 - *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
   the development streams, which drew drift from a disjoint pool), and most failures were budget exhaustion; a
   stronger model could use notes differently. The result is about EEM with this model, not about memory in general.
+- *Documentation follow-ups.* DR and DRC reuse the 14 test streams after unblinding and were suggested by their
+  data, so their tests are pre-specified but not independent confirmations. DRC's result depends on the step budget
+  (most tasks ran out of steps), its once-per-operation rule and its rendering of the lookup, including the
+  "[automatic]" thought text.
 - *Power.* With 14 streams, the MDD for success is about two tasks per stream; with 10 seeds, 2.2–2.5 tasks per run
   for RQ3. Smaller effects in either direction could not be detected, and several tests had few untied streams.
 - *Dense, synthetic drift.* 61–70% of calls went to drifted operations, denser than we expect of production APIs; the

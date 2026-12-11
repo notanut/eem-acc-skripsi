@@ -390,9 +390,31 @@ Results:
   budget, against C0's 60 (script `step_budget.py` in the follow-up's evidence folder). DR's lead over C0 would shrink
   from 36 to 9 tasks, so up to about three quarters of it may come from free steps rather than from the information
   itself. DR against C2 is the cleaner comparison, since
-  EEM's notes are also free, but it is descriptive.
-- **In short:** current documentation at the point of failure helped this agent, a memory of past errors did not, and
-  neither came near knowing the schema in advance.
+  EEM's notes are also free, but it is descriptive. The charged arm DRC (item 8 below) tests this directly.
+
+**8) Follow-up 2: a charged documentation lookup (pre-specified).** Both second-round reviewers asked whether DR's
+gain came from free steps. A second follow-up (`docs/rq1_followup2_design.md`), fixed before its runs, added arm DRC:
+C0 plus, after the first non-transient error on an operation in a task, an automatic `get_api_docs` step that costs
+one step of the budget and one API call (no LLM call). It fires at most once per operation per task and appears in the
+history as an assistant turn in the agent's own format with the thought "[automatic] documentation lookup after the
+error". Like DR, it reuses the 14 test streams after unblinding and was suggested by their data. Before the runs, all
+14 stored C0 units and all 14 stored DR units replayed exactly at the new code; the prefix and mechanism checks of the
+analysis passed.
+
+- **Pre-specified test (H-DRC1, DRC superior to C0): not supported.** DRC solved 73 of 280 tasks, C0 60: +0.93 tasks
+  per stream (success +0.046), 95% CI −0.24 to +2.09, exact one-sided sign-flip p = 0.071, 14 untied streams. By the
+  pre-stated rule this is inconclusive, not evidence that the two are equal.
+- **Descriptive.** DRC − DR: −1.64 tasks per stream (95% CI −2.94 to −0.35); DRC − C2: +1.79 (+0.58 to +2.99). Of DR's
+  36-task lead over C0, 23 tasks (64%) were lost; this share mixes the cost in steps with the once-per-operation rule
+  and the different history form. DRC made 2.41 forced lookups per task (1.88 inside solved tasks per solved task,
+  against DR's 2.44 refreshes) and 0.39 lookups of its own (C0: 1.04); 65.4% of its tasks ran out of steps (C0 63.9%,
+  DR 51.1%); its first call on a repeat exposure failed in 99.0% of cases; it needed 30.4 LLM calls per solved task
+  (C0 47.3, DR 27.9). DR's budget-only counterfactual was 69 tasks; DRC solved 73 (no test; it follows other
+  trajectories and is no bound). Exploratory: 88 of DRC's 108 own lookups (81%) reused the automatic thought text
+  word for word, and none of its other steps did, so its own lookup count partly reflects copying. On the five streams with the oracle arm: DRC 22%, C0 21%, DR 34%, R 67%.
+- **In short:** current documentation at the point of failure helped this agent when it was free; charged at a step
+  per lookup, its gain over no memory was smaller and not significant. A memory of past errors did not help, and none
+  of these came near knowing the schema in advance.
 
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
 positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
@@ -735,6 +757,10 @@ here.
 - *One small model.* All agents use one 4-bit 7B model. Its success was low (C0 21% on test streams, against 38% on
   the development streams, which drew drift from a disjoint pool), and most failures were budget exhaustion; a
   stronger model could use notes differently. The result is about EEM with this model, not about memory in general.
+- *Documentation follow-ups.* DR and DRC reuse the 14 test streams after unblinding and were suggested by their
+  data, so their tests are pre-specified but not independent confirmations. DRC's result depends on the step budget
+  (most tasks ran out of steps), its once-per-operation rule and its rendering of the lookup, including the
+  "[automatic]" thought text.
 - *Power.* With 14 streams, the MDD for success is about two tasks per stream; with 10 seeds, 2.2–2.5 tasks per run
   for RQ3. Smaller effects in either direction could not be detected, and several tests had few untied streams.
 - *Dense, synthetic drift.* 61–70% of calls went to drifted operations, denser than we expect of production APIs; the
