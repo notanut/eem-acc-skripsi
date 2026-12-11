@@ -1,6 +1,6 @@
-# RQ1 follow-up 2 design: a charged documentation lookup (draft r3, 2026-12-11)
+# RQ1 follow-up 2 design: a charged documentation lookup (r4, 2026-12-11)
 
-**Status: draft, not yet approved; pre-specified once approved and committed, before any run.** Asked for by both
+**Status: approved by the user (2026-12-11); pre-specified, committed before any DRC run.** Asked for by both
 second-round reviewers: arm DR (`docs/rq1_followup_design.md`) got its documentation refresh for free, and an
 exploratory estimate (`docs/evidence/rq1_followup_2026-12-11/step_budget.py`) put up to about three quarters of DR's
 lead over C0 on free steps. User decisions (2026-12-11): one new arm on the same 14 RQ1 test streams; the refresh
@@ -70,11 +70,15 @@ not in DR's `REFRESH_CONDITIONS`.
   `forced_lookup` record (a range that ends with the triggering call) must equal the stored C0 unit's (action,
   argument keys, status, token counts). A mismatch stops the analysis.
 - **Mechanism check (analysis):** every `forced_lookup` follows a qualifying failed call in the same task; its
-  observation equals `suite.docs(op, "current", task)` as the tool renders it; no qualifying failure lacks a lookup
+  history entry (matched by position: every step record except a context-overflow event adds one entry) is the
+  envelope and the observation equals `suite.docs(op, "current", task)` as the tool renders it; no qualifying failure lacks a lookup
   except on the last step or when a forced lookup of that operation already happened in the task; no operation is
   force-looked-up twice in a task.
 - **Identity checks before the first DRC unit (notebook):** all 14 stored C0 test units and all 14 stored DR units are
   replayed from their LLM caches at the new commit (no generation) and must reproduce their stored payloads exactly.
+  Each result is stored with its commit; a result from another commit (after a re-pin) is checked again. The
+  analysis requires 28 passed checks, one per stored unit, all at the DRC units' commit, and that the imported DR
+  analysis script still matches the DR plan's sha256.
 - **Guards (tests):** a CPU golden test against commit 2134dcd (the DR code) covering C0, C1, C2, C3, R and DR on
   several seeds with the scripted backend in both modes (payload hashes without `code_commit`); DR's hash pins in
   `tests/test_s35_chain.py` become a historical check at 2134dcd and a new pin set covers the DRC-touched functions;
@@ -108,7 +112,8 @@ Pre-specified test (unit = stream, paired by seed; success = share of the stream
 - All 14 DRC units are needed: a unit that fails is retried under the runner's failure policy; if one still cannot
   finish, the analysis stops and the user decides (no imputation). DRC units must come from platform epoch 0.
 
-Descriptive (no tests): tasks solved; forced lookups per task and per solved task; agent-made lookups per task;
+Descriptive (no tests): tasks solved; forced lookups per task, and forced lookups inside solved tasks per solved task
+(as DR's 2.44 refreshes per solved task); agent-made lookups per task;
 share of tasks ended by a context overflow; failed repeat exposures (as in RQ1); drift errors per task; API calls
 per task; share of tasks that ran out of steps; LLM calls and input tokens per solved task; DRC against the oracle arm
 R on the 5 streams where R ran (seeds 2000–2004); the per-stream budget-only counterfactual of DR (69 of 280,
@@ -126,6 +131,8 @@ drives the result (64% of C0's tasks ran out of steps); another budget could cha
 cost: here a lookup fires once per operation per task, so DRC against DR mixes the cost in steps with the policy
 (DR repeats refreshes) and with the history form. The
 result holds for this rendering of the forced step, including its thought text, which the model may copy (agent-made
-lookups per task show this). A forced lookup also changes the history's
+lookups per task show this). The forced step has no context check (no LLM call): if the triggering error already
+overflows the context, DRC spends one more step and API call before the task ends by context overflow, which changes
+steps and API calls in such tasks but not success. A forced lookup also changes the history's
 form (an extra assistant turn), so DRC against DR mixes the cost in steps with that change. One model, one synthetic
 API, as in RQ1. The lookup's API call is not delayed or rate-limited (RQ1 has no gateway); its LLM-side cost is zero.

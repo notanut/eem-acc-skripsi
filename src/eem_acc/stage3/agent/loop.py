@@ -61,6 +61,20 @@ def refresh_block(docs_text: str) -> str:
     return f"{REFRESH_HEADER}\n{docs_text}"
 
 
+# The charged-lookup arm DRC of RQ1 follow-up 2 (docs/rq1_followup2_design.md, 2026-12-11): C0 plus, after the first
+# non-transient error on an operation in a task, a forced get_api_docs step (one step, one API call, no LLM call) shown
+# in the history like a lookup the agent made itself. The thought text is kept out of prompts.py, so no existing prompt
+# hash changes; DRC units stamp its sha256.
+LOOKUP_CONDITIONS = ("DRC",)
+LOOKUP_THOUGHT = "[automatic] documentation lookup after the error"
+LOOKUP_THOUGHT_SHA256 = hashlib.sha256(LOOKUP_THOUGHT.encode()).hexdigest()
+
+
+def lookup_envelope(op: str) -> str:
+    """The assistant turn of a forced lookup: the agent's own reply format (json.dumps defaults, key order)."""
+    return json.dumps({"thought": LOOKUP_THOUGHT, "action": "get_api_docs", "args": {"operation": op}})
+
+
 @dataclass
 class LoopConfig:
     condition: str = "C0"
@@ -106,6 +120,9 @@ class Agent:
         traj: list[tuple[str, str]] = []
         scrub = task_scrubber(inst, self.vocab)
         steps_log: list[dict] = []
+        lookup = cfg.condition in LOOKUP_CONDITIONS       # DRC (docs/rq1_followup2_design.md)
+        looked_up: set = set()                            # operations force-looked-up in this task (once each)
+        pending: str | None = None                        # operation whose forced lookup takes the next step
         last_action, last_keys, last_obs = None, [], ""
         reason, finished = "max_steps", False
         n_api = n_llm = tok_in = tok_out = 0
@@ -115,6 +132,28 @@ class Agent:
             rec: dict[str, Any] = {"agent": self.id, "task": ti, "step": step, "llm": [],
                                    "t_start": round(asyncio.get_running_loop().time(), 6)}
             self.live.append(rec)
+            if pending is not None:                       # DRC forced lookup: a step and an API call, no LLM call
+                op, pending = pending, None
+                args = {"operation": op}
+                rec["action"], rec["arg_keys"], rec["forced_lookup"] = "get_api_docs", ["operation"], op
+                self.k += 1
+                n_api += 1
+                rec["k"] = self.k
+                out = await self.disp.call("get_api_docs", args, self.id, self.k, ti)
+                rec.update({"k": self.k, "status": out.status, "truth": out.truth, "transient": out.transient,
+                            "canonical_op": out.canonical_op,
+                            "notes_on_op": self.memory.notes_on(out.canonical_op or "get_api_docs")})
+                assert not out.transient and is_success(out.status, out.body) and "docs" in out.body, \
+                    ("forced lookup failed", op, out.status)
+                obs, trunc = P.success_observation("get_api_docs", out.body)
+                rec["truncated"] = trunc
+                self.vocab |= docs_vocabulary(out.body["docs"])
+                self.memory.on_success(SuccessCtx(self.id, ti, step, "get_api_docs", out.canonical_op or "get_api_docs",
+                                                  args, out.body, asyncio.get_running_loop().time()))
+                traj.append((lookup_envelope(op), obs))
+                last_action, last_keys, last_obs = "get_api_docs", ["operation"], obs
+                steps_log.append(rec)
+                continue
             query = P.state_text(inst["instruction"], last_action, last_keys, last_obs) + "\n" + P.tools_desc()
             rec["visible"] = self.memory.visible()            # retrieval-recall denominator at retrieval time (L5)
             selected = self.memory.retrieve(query)
@@ -193,6 +232,10 @@ class Agent:
                     if self.refresh is not None and out.canonical_op:          # DR (docs/rq1_followup_design.md)
                         obs += "\n" + refresh_block(self.refresh(out.canonical_op, ti))
                         rec["docs_refresh"] = out.canonical_op
+                    if lookup and out.canonical_op and out.canonical_op not in looked_up:   # DRC: once per op/task
+                        looked_up.add(out.canonical_op)
+                        pending = out.canonical_op
+                        rec["lookup_due"] = True
                     if _echo_trap(out.truth, args, echo_values):
                         rec["echo_trap"] = True
                 traj.append((text, obs))
@@ -360,6 +403,7 @@ def run_rq1_unit(spec: dict, condition: str, backend, embedder, tokenizer, cfg: 
                       "parser_version": PARSER_VERSION, "prompt_version": P.PROMPT_VERSION,
                       "prompt_sha256": P.prompt_hash(),
                       **({"refresh_sha256": REFRESH_SHA256} if condition in REFRESH_CONDITIONS else {}),
+                      **({"lookup_thought_sha256": LOOKUP_THOUGHT_SHA256} if condition in LOOKUP_CONDITIONS else {}),
                       "backend": getattr(backend, "id", type(backend).__name__), "tokenizer": tokenizer.id,
                       "embedder": embedder.id, "code_commit": code_commit(), **env_stamp()},
             "tasks": summaries, "steps": [s for _, r in results for s in r["steps"]],

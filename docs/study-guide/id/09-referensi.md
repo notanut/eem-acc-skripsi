@@ -56,7 +56,7 @@ bahasa.
 
 | Modul | Fungsinya | Bab |
 |-------|-----------|-----|
-| `src/eem_acc/stage3/agent/loop.py` | Algorithm 1, unit RQ1, ringkasan tugas, arm DR follow-up (`REFRESH_*`) | 06 |
+| `src/eem_acc/stage3/agent/loop.py` | Algorithm 1, unit RQ1, ringkasan tugas, arm follow-up DR (`REFRESH_*`) dan DRC (`LOOKUP_*`, `lookup_envelope`) | 06 |
 | `src/eem_acc/stage3/agent/memory.py` | semua kondisi memori; `EEMStore` merge/link/retrieve/outcome update | 05 |
 | `src/eem_acc/stage3/agent/parser.py` | parser k_t deterministik | 05 |
 | `src/eem_acc/stage3/agent/prompts.py` | teks prompt, wording docs W1-W4, format observasi | 06 |
@@ -110,7 +110,8 @@ bahasa.
 | `notebooks/05_s34.ipynb` | rantai pilot S3.4 |
 | `notebooks/06_s35.ipynb` | rantai uji S3.5 |
 | `notebooks/07_rq1_followup.ipynb` | follow-up RQ1: arm DR pada 14 stream uji (Colab T4) |
-| `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py`, `tools/make_nb07.py` | generator notebook |
+| `notebooks/08_rq1_followup2.ipynb` | follow-up RQ1 kedua: arm DRC (lookup berbayar) pada 14 stream uji (Colab T4) |
+| `tools/make_s30_notebook.py`, `tools/make_nb04.py`, `tools/make_nb05.py`, `tools/make_nb06.py`, `tools/make_nb07.py`, `tools/make_nb08.py` | generator notebook |
 | `tools/build_section3_docx.py` | .docx Section III dari markdown |
 | `tools/build_chapter4.py` | menyusun `docs/chapter4.md` (teks paper) dari draf bagian RQ2, RQ1/RQ3 dan RQ4 |
 | `tools/build_ieee_full.py` | menyusun draft lengkap dalam format IEEE (`docs/paper_ieee_full/`) dengan `tools/ieee_full_filter.lua` (pandoc): tanpa pemotongan isi |
@@ -121,7 +122,8 @@ bahasa.
 | `tools/mutation_check.py` | membatalkan tiap perbaikan hasil review dan mengecek test menangkapnya |
 | `tools/s35_dry_run.py`, `tools/s35_dev_check.py` | dry run analisis S3.5 |
 | `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | run RQ2 dan analisis Bab IV |
-| `experiments/analyze_rq1_followup.py` | analisis follow-up RQ1: DR vs C0 dan C2 (uji H-DR1, H-DR2) dan deskriptif |
+| `experiments/analyze_rq1_followup.py` | analisis follow-up RQ1: DR vs C0 (uji H-DR1), DR vs C2 (deskriptif) dan deskriptif lain |
+| `experiments/analyze_rq1_followup2.py` | analisis follow-up RQ1 kedua: cek (prefix, mekanisme, identitas), DRC vs C0 (uji H-DRC1), DRC vs DR dan C2 (deskriptif) |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | follow-up RQ2 (`docs/rq2_followup_design.md`): baseline adaptif, validasi window, regime baru; run dan analisis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |

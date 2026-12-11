@@ -163,6 +163,7 @@ Semuanya memakai satu interface (`Memory`: `retrieve`, `render`, `on_error`, `on
 | A2 template | `EEMStore(mode="a2")` | "Fix the arguments of X as stated above." sebagai ganti refleksi LLM |
 | C2-OU | `EEMStore(outcome=False)` | tanpa outcome update (Section III r7 versi awal) |
 | DR doc refresh (follow-up) | `Memory` + `REFRESH_*` in `agent/loop.py` | tanpa memori; setelah error non-transien pada sebuah operasi, observasi juga menampilkan dokumentasi *terkini* operasi itu |
+| DRC charged lookup (follow-up 2) | `Memory` + `LOOKUP_*` in `agent/loop.py` | tanpa memori; setelah error non-transien pertama pada sebuah operasi dalam satu tugas, langkah berikutnya adalah panggilan `get_api_docs` otomatis (satu langkah, satu panggilan API, tanpa panggilan LLM) yang tampil di riwayat seperti lookup agen sendiri |
 
 C2 - C1 mengukur struktur EEM **dan** outcome update sekaligus; C2-OU memisahkan kontribusi outcome update.
 
@@ -170,6 +171,14 @@ DR ditambahkan setelah review konferensi (`docs/rq1_followup_design.md`, noteboo
 skema terkini setiap kali panggilan gagal, apakah ia mengalahkan EEM? DR tidak memakai langkah maupun panggilan LLM,
 jadi ia baseline yang cukup kuat untuk strategi "refresh dokumentasi"; C0-C3 tidak berubah (satu unit C0 yang
 tersimpan di-replay dulu sebelum DR dijalankan).
+
+DRC (`docs/rq1_followup2_design.md`, notebook 08) menjawab keberatan reviewer bahwa refresh DR gratis. Lookup kini
+memakai satu langkah dan satu panggilan API, hanya sekali per operasi per tugas, dan tampil di riwayat sebagai giliran
+asisten `{"thought": "[automatic] documentation lookup after the error", "action": "get_api_docs", ...}`. Variabel
+"pending" di `run_task` membuat lookup memakai langkah *berikutnya* dari loop, sehingga memakai anggaran seperti
+langkah lain; jika error terjadi di langkah terakhir, tidak ada lookup. Sebelum DRC dijalankan, notebook 08 me-replay
+ke-14 unit C0 dan ke-14 unit DR yang tersimpan, dan `tests/test_rq1_followup2_drc.py` membandingkan C0-C3, R dan DR
+dengan kode tempat unit DR dijalankan.
 
 ## 8. Cek pemahaman
 

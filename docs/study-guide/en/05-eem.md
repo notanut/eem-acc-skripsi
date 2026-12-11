@@ -162,12 +162,21 @@ All share one interface (`Memory`: `retrieve`, `render`, `on_error`, `on_success
 | A2 template | `EEMStore(mode="a2")` | "Fix the arguments of X as stated above." instead of an LLM reflection |
 | C2-OU | `EEMStore(outcome=False)` | no outcome update (Section III r7 as originally written) |
 | DR doc refresh (follow-up) | `Memory` + `REFRESH_*` in `agent/loop.py` | no memory; after a non-transient error on an operation, the observation also shows that operation's *current* documentation |
+| DRC charged lookup (follow-up 2) | `Memory` + `LOOKUP_*` in `agent/loop.py` | no memory; after the first non-transient error on an operation in a task, the next step is an automatic `get_api_docs` call (one step, one API call, no LLM call) shown in the history like the agent's own lookup |
 
 C2 - C1 measures EEM's structure **and** outcome update together; C2-OU separates the outcome update.
 
 DR was added after the conference reviews (`docs/rq1_followup_design.md`, notebook 07): if an agent simply sees
 the current schema whenever a call fails, does it beat EEM? It costs no step and no LLM call, so it is an upper-ish
 baseline for "refresh the docs" strategies; C0-C3 are unchanged (a stored C0 unit is replayed before the DR runs).
+
+DRC (`docs/rq1_followup2_design.md`, notebook 08) answers the reviewers' objection that DR's refresh was free. The
+lookup now costs a step and an API call, fires only once per operation per task, and appears in the history as an
+assistant turn `{"thought": "[automatic] documentation lookup after the error", "action": "get_api_docs", ...}`. The
+"pending" variable in `run_task` makes the lookup take the *next* step of the loop, so it uses the budget like any
+step; if the error happened on the last step, there is no lookup. Before the DRC runs, notebook 08 replays all 14
+stored C0 and all 14 stored DR units, and `tests/test_rq1_followup2_drc.py` compares C0-C3, R and DR with the code
+the DR units ran at.
 
 ## 8. Self-check
 

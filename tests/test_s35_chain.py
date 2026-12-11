@@ -188,16 +188,37 @@ DR_STAGE3_KEYS = {
     "stage3/agent/memory.py:make_memory": "8d37f9f7167a2926022ea25526edc3e96c9e12a9fa8f04e1939fbf5087fdc03e"}
 
 
+DR_COMMIT = "2134dcd"     # the commit the 14 DR units ran at (docs/evidence/rq1_followup_2026-12-11/)
+
+# the RQ1 follow-up 2 arm DRC (docs/rq1_followup2_design.md): the functions it touches after the DR commit, pinned at
+# the DRC commit; C0-C3, R and DR are unchanged against DR_COMMIT (tests/test_rq1_followup2_drc.py)
+DRC_STAGE3_KEYS = {
+    "stage3/agent/loop.py:<module>": "8632a38390f8fd65b8f95d54510e6ae46ac66ca397d19057c56d80937bea8369",
+    "stage3/agent/loop.py:Agent.run_task": "91f8f00f594a990beae25f2f3f0bb6980fd3a699d680ddced818fcbbdf37cd19",
+    "stage3/agent/loop.py:lookup_envelope": "4e41aa07ff36aaee337f9bd360bb50dbedee0f95d9fda2c50c198c08676a6718",
+    "stage3/agent/loop.py:run_rq1_unit": "47738641841d371c03469ff468665355bb07681b38844e7395546903ab39cec7",
+    "stage3/agent/memory.py:<module>": "1c7b0298a50891e2a1d83ac4e055499d0a05eb362c81e9cba4a4690bd618db21",
+    "stage3/agent/memory.py:make_memory": "72ac94e71dcca2a22410d9575b693ffdda7c5548436b57865c530cdd5825f48d"}
+
+
 def test_after_the_freeze_only_the_followups_changed_s34_behaviour_modules(tmp_path):
     """Everything that differs from the S3.4 snapshot in the working tree lies in the RQ2 simulator modules the RQ2
-    follow-up extends, or is one of the named functions the RQ1 follow-up arm DR touches; nothing else in stage3/."""
+    follow-up extends, or is one of the named functions the RQ1 follow-up arms DR and DRC touch; nothing else in
+    stage3/. DR's pins hold at the commit its units ran at (DR_COMMIT); DRC's hold in the working tree, and nothing
+    else in stage3/ changed between DR_COMMIT and now. (Changed 2026-12-11 for DRC: DR's pins were checked in the
+    working tree, which DRC legitimately extends.)"""
     s34_drive(tmp_path)
     ch = TestChainFake(tmp_path).chain
     diff = ch._s34_behaviour_diff(S35.s34_inputs(tmp_path))
     allowed = ("acc/", "agent/gateway.py", "scenarios.py", "sim.py", "analysis.py")
-    assert [k for k in diff if not k.startswith(allowed) and k not in DR_STAGE3_KEYS] == []
+    assert [k for k in diff if not k.startswith(allowed) and k not in DR_STAGE3_KEYS
+            and k not in DRC_STAGE3_KEYS] == []
+    at_dr = S34.protocol_detail(S34.sources_at(DR_COMMIT))
+    assert {k: at_dr.get(k) for k in DR_STAGE3_KEYS} == DR_STAGE3_KEYS
     now = S34.protocol_detail(S34.protocol_sources())
-    assert {k: now.get(k) for k in DR_STAGE3_KEYS} == DR_STAGE3_KEYS
+    assert {k: now.get(k) for k in DRC_STAGE3_KEYS} == DRC_STAGE3_KEYS
+    changed = {k for k in set(now) | set(at_dr) if k.startswith("stage3/") and now.get(k) != at_dr.get(k)}
+    assert changed == set(DRC_STAGE3_KEYS)
 
 
 # -------------------------------------------------------------------------------------------- the fake platform chain
