@@ -24,9 +24,13 @@ Concurrency Controller (ACC) limits the API calls in flight for all agents and a
 additive-increase/multiplicative-decrease (AIMD) to measured latency and overload signals. With a 7B open-weight model
 on 14 task streams with schema drift, EEM was not shown to be non-inferior to an agent without memory (48 against 60
 of 280 tasks solved); it was non-inferior only to reflection retrieval, which itself solved fewer tasks (38). Before a
-call succeeded, only 14.8% of EEM's notes named the true change. In a discrete-event simulation with four server
+call succeeded, only 14.8% of EEM's notes named the true change. In a pre-specified follow-up, showing the agent the
+current documentation of an operation right after a failure on it (a refresh not charged here) solved 96 of 280 tasks
+(one-sided $p = 0.0013$ against no memory). In a discrete-event simulation with four server
 regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the server-side latency SLO,
-call-success and overload limits in all eight loaded scenario cells, averaged over each run. Against a fixed window tuned for each scenario,
+call-success and overload limits in all eight loaded scenario cells, averaged over each run; on development seeds no configuration of
+three re-implemented adaptive limiters did, but in four milder new regimes small static limits also passed and ACC
+failed one cell. Against a fixed window tuned for each scenario,
 it lost 0.068 and 0.063 normalised goodput in two regimes, gained 0.35 where capacity changed, and, contrary to the
 pre-registered expectation, had a higher overload rate where a rate limit was binding (7.3%, within the 10% limit). Under load,
 both agents solved more tasks with ACC than without a window (49 against 30, not tested, and 41 against 32 of 200), but the one
@@ -36,7 +40,7 @@ descriptive). We release the simulation, the task suite, the test chain and all 
 *Index Terms* — LLM agents, tool learning, schema drift, self-reflection, agent memory, adaptive concurrency control,
 AIMD, rate limiting, pre-registration.
 
-<!-- About 260 words. "We release": only if the repository will be made public; otherwise drop the last sentence. -->
+<!-- About 375 words after the follow-ups (longer than a conference abstract; the IEEE version has its own, 6-page one). "We release": only if the repository will be made public; otherwise drop the last sentence. -->
 
 ## V. Conclusion
 
@@ -56,7 +60,10 @@ exposure is too small to change a task's outcome, notes are often wrong when the
 material distracts a small model. An oracle arm that sees the current schema of every operation from the start solved
 about three times as many tasks as the agent without memory (67% against 21%; descriptive, 5 streams). This is an
 upper bound, since the oracle also helps on first exposures, which no memory can; still, the gap is large, and in this
-setup no memory variant closed any of it.
+setup no memory variant closed any of it. A pre-specified follow-up (Section IV-B7) closed part of it without
+memory: showing the agent the current documentation of an operation right after a failure on it solved 96 of 280
+tasks against C0's 60 (one-sided $p = 0.0013$) and EEM's 48. It did not prevent first failures, but let the agent
+recover within the task.
 
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
 was the only tested method that kept every loaded scenario cell within the limits, judged on server latency and averaged

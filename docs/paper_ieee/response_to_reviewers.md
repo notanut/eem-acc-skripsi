@@ -53,7 +53,7 @@ Oct. 2025, Montreal). Not applied: column balancing on the last page (to check i
 | 9 | Reproducibility | Simulator and EEM details added; repo linked. Prompts, templates and drift generator are in the repository, not in the paper. | No |
 | 10 | Presentation | Fig. 3 and Table II fixed; the pilot vs RQ4 sentence separated. | No |
 
-## Follow-up runs (2026-12-10, after the user's "do it in order")
+## Follow-up runs (2026-12-10/11, after the user's "do it in order"; both in the 6-page version as Section V-D)
 
 1. **Adaptive baselines and new regimes: done** (`docs/rq2_followup_design.md`, results in
    `docs/evidence/rq2_followup_2026-12-10/`, full draft Section IV-C8).
@@ -64,8 +64,12 @@ Oct. 2025, Montreal). Not applied: column balancing on the last page (to check i
      therefore a property of the original regimes.
 2. **Window validation: done.** CAP-drop event overload fell from 13.7% to 9.1% (half-window rule) and to 4.6%
    (full-window rule), with no loss in feasibility or score.
-3. **Documentation-refresh baseline (same 7B model, 14 streams): ready, waiting for the Colab run**
-   (`docs/rq1_followup_design.md`, `notebooks/07_rq1_followup.ipynb`).
+3. **Documentation-refresh baseline (same 7B model, 14 streams): done** (`docs/rq1_followup_design.md`, results in
+   `docs/evidence/rq1_followup_2026-12-11/`, full draft Section IV-B7, IEEE Section V-D).
+   - DR solved 96 of 280 tasks against C0's 60 (pre-specified H-DR1, one-sided p = 0.0013) and C2's 48
+     (descriptive).
+   - It recovered within tasks rather than preventing first failures.
+   - It stayed far below the oracle (34% against 67%).
 4. **RQ3 with a larger LLM share:** kept as a limitation (user's decision).
 5. Anonymised, time-stamped plan: only if the venue is double-blind.
 6. Log analysis (b), C2's extra "other" errors: not done.

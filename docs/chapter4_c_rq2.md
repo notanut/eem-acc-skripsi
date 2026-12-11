@@ -185,7 +185,7 @@ data had been seen) asked three questions; the original results above are unchan
 and the frozen ACC re-run reproduced them (largest difference $1.4 \times 10^{-14}$).
 
 - *Adaptive baselines.* Re-implementations of three published client-side limiters from Netflix's concurrency-limits
-  library [48] were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
+  library, as described in [48], were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
   overload-only AIMD (ATB-like) with its full grid of 27. None of the 540 configurations was feasible in all 8 loaded cells
   (ACC: 56 of 243). The closest-to-feasible configuration of each was feasible in 4 (Gradient), 5 (Vegas) and 3 (AIMD)
   of the 8 loaded cells on the test seeds, with worst-cell SLO violations of 64.5%, 62.6% and 34.1%. ACC's score was

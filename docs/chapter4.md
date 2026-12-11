@@ -357,6 +357,34 @@ they use only the existing test-phase export (no new runs).
   weight passed to it. The 95% intervals in Table III are unadjusted $t$ intervals, which is why E2's interval
   excludes zero while its adjusted $p$ does not reach the level.
 
+**7) Follow-up after the conference reviews: documentation refresh (pre-specified).** A follow-up
+(`docs/rq1_followup_design.md`), fixed before its runs, added one arm, DR. DR is C0 plus the current documentation of
+an operation, shown right after a non-transient error on it. The refresh costs no step and no LLM call, and is not
+counted as a documentation lookup. DR ran on the same 14 test streams with the same model and platform at a later
+commit.
+
+Five checks tied it to the stored units, and all passed:
+
+- every DR unit ran on platform epoch 0;
+- the stored C0 unit replayed exactly at that commit;
+- every DR unit's platform stamp equals its C0 pair's;
+- DR's steps up to and including its first refreshed step equal C0's;
+- the plan's hashes of the design and the analysis match.
+
+Results:
+
+- **DR beat C0 (pre-specified H-DR1).** DR solved 96 of 280 tasks against C0's 60 (+2.57 tasks per stream, 95% CI
+  +1.20 to +3.94; exact one-sided $p = 0.0013$, 13 of 14 streams untied).
+- **DR beat C2 by more (descriptive).** It solved 48 more tasks than C2 (+3.43 per stream, 95% CI +2.24 to +4.62).
+- **DR did not prevent the first failure.** On repeat exposures its first call failed as often as C0's (99.1% against
+  99.3%; C2 81.5%). DR recovered within the task instead:
+  - drift errors per task 3.47 (C0 4.01);
+  - tasks out of steps 51.1% (C0 63.9%);
+  - LLM calls per solved task 27.9 (C0 47.3, C2 104.5).
+- **DR was still far below the oracle R** on the five streams where R ran (34% against 67%).
+- **In short:** current documentation at the point of failure helped this agent, a memory of past errors did not, and
+  neither came near knowing the schema in advance.
+
 *Fig. 1.* Success by task position on the 14 RQ1 test streams: share of tasks solved in each block of five
 positions, mean over streams, for C0, C1, C2 and C3; error bars ±1 standard error across streams for C0 and C2 (C1 and C3
 are drawn thinner, as means only). Descriptive; the
@@ -547,7 +575,7 @@ data had been seen) asked three questions; the original results above are unchan
 and the frozen ACC re-run reproduced them (largest difference $1.4 \times 10^{-14}$).
 
 - *Adaptive baselines.* Re-implementations of three published client-side limiters from Netflix's concurrency-limits
-  library [48] were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
+  library, as described in [48], were tuned on the development seeds: Vegas with ACC's 243 configurations, Gradient2 with 270 and an
   overload-only AIMD (ATB-like) with its full grid of 27. None of the 540 configurations was feasible in all 8 loaded cells
   (ACC: 56 of 243). The closest-to-feasible configuration of each was feasible in 4 (Gradient), 5 (Vegas) and 3 (AIMD)
   of the 8 loaded cells on the test seeds, with worst-cell SLO violations of 64.5%, 62.6% and 34.1%. ACC's score was

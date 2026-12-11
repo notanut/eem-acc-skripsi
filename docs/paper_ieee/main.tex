@@ -31,17 +31,18 @@ Jakarta, Indonesia 11480}
 \begin{abstract}
 Large language model (LLM) agents that call external application programming interfaces (APIs) face two problems:
 interfaces change at run time, so calls that follow outdated documentation fail, and many agents can overload one
-API. We evaluate two components with an analysis fixed before the test runs. Execution Experience
-Memory (EEM) turns non-transient API errors into structured notes, records what changed once a later call succeeds,
-and retrieves relevant notes into the prompt. The Adaptive Concurrency Controller (ACC) limits the calls in flight
-with an additive-increase/multiplicative-decrease (AIMD) rule driven by latency and overload signals. With a 4-bit 7B
-model on 14 task streams with schema drift, EEM did not improve task success over an agent without memory (48 vs.\ 60
-of 280 tasks); the confidence interval excludes a gain above a third of a task per stream. Exploratory
-analyses show losses at every stage (no correct note, no retrieval, no effect on the next call); an oracle given the current schema solved about three times as many
-tasks (descriptive). In a simulation of four server regimes, ACC was the only one of the tested static limits and ablations that kept
-server-side latency, call success and overload within our limits in all eight loaded settings, averaged over each run. It was slightly worse
-than a per-regime fixed window in two regimes, much better where capacity dropped, and had higher end-to-end latency. Under combined drift and overload, ACC protected the API, but no pre-specified test on task
-success was significant.
+API. We evaluate two components with a pre-specified analysis. Execution Experience Memory (EEM) turns
+non-transient API errors into structured notes, records what changed once a later call succeeds, and retrieves
+relevant notes into the prompt. The Adaptive Concurrency Controller (ACC) limits the calls in flight with an
+additive-increase/multiplicative-decrease (AIMD) rule driven by latency and overload signals. With a 4-bit 7B model on
+14 task streams with schema drift, EEM did not improve task success over an agent without memory (48 vs.\ 60 of 280
+tasks); exploratory analyses find losses at every stage. In a pre-specified follow-up, showing the agent the current
+documentation of an operation right after a failure on it (not charged here) raised success to 96 of 280 tasks
+(one-sided $p = 0.0013$ against no memory), still far below an oracle given the current schema. In a simulation of four server regimes, ACC was the only
+tested method, among static limits, ablations and three re-implemented adaptive limiters, that kept server-side
+latency, call success and overload within our limits in all eight loaded settings, averaged over each run; in four
+milder new regimes, small static limits also passed and ACC failed one setting. Under combined drift and overload, ACC protected the API, but
+no pre-specified test on task success was significant.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -67,12 +68,14 @@ enforced before a call's arguments are validated, as we assume of API gateways, 
 while the API is overloaded. We therefore evaluate an \emph{Execution Experience Memory} (EEM) and an \emph{Adaptive
 Concurrency Controller} (ACC), alone and together (RQ3), and their sensitivity to hyperparameters (RQ4).
 
-Our contributions are: (i) an AIMD window for agents' tool calls that, among static limits tuned on the same data,
-was the only tested method feasible in all four simulated regimes, with the qualifications of Section~\ref{sec:rq2};
+Our contributions are: (i) an AIMD window for agents' tool calls that, among static and adaptive limits tuned on the
+same data, was the only tested method feasible in all four original simulated regimes, with the qualifications of
+Sections~\ref{sec:rq2} and \ref{sec:fu};
 (ii) a blinded evaluation of a structured error memory whose mechanism measures locate where it fell short: on repeat
 exposures the loss is spread over learning, retrieval and use (exploratory), while an oracle that sees the current schema solved about three times as many
-tasks as the memory-less agent (descriptive, 5 streams; an upper bound); and (iii) a joint evaluation of both under
-simultaneous drift and overload.
+tasks as the memory-less agent (descriptive, 5 streams; an upper bound); (iii) a joint evaluation of both under
+simultaneous drift and overload; and (iv) pre-specified follow-ups after review: a documentation-refresh baseline,
+adaptive baselines, new regimes and window validation.
 
 \section{Related Work}\label{sec:related}
 
@@ -94,7 +97,7 @@ control of the agents' tool calls and evaluates both under simultaneous drift an
 in regulating tool-API rather than LLM-provider calls, from Breakwater in being a client-side window rather than
 server credits, and from ATB in reacting to latency as well as overload. Datacenter congestion control uses related
 rules: DCTCP cuts the window in proportion to the share of ECN-marked packets \cite{R45}, Swift applies AIMD to
-a delay target \cite{R46}, and client-side limiters adapt a concurrency limit to latency \cite{R48,R49}; ACC carries these ideas to agents' API calls and makes no claim of a new control law.
+a delay target \cite{R46}, and client-side limiters adapt a concurrency limit to latency \cite{R48}; ACC carries these ideas to agents' API calls and makes no claim of a new control law.
 
 \section{Method}
 
@@ -138,8 +141,7 @@ similarity are expanded with linked neighbors up to $k$ notes, each shown as one
 update:} when the writing agent later calls the same operation successfully in the same task, EEM compares the failed
 and successful arguments against the documented schema, without an LLM, and adds a ``last working change'' line. A
 new drift-type error on the operation marks such lines as possibly outdated until the next success re-checks them.
-A note from a development stream: \texttt{find\_customer (bad\_request): expected unknown; sent email: string. Fix:
-Use the correct customer lookup method for email. Last working change: 'email' is now 'email\_address' (string)}.
+
 
 \subsection{Adaptive Concurrency Controller (ACC)}
 ACC limits the number of outstanding attempts $W$ of all agents together, retries included, and adapts $W$ with
@@ -170,12 +172,10 @@ uses the same gateway retry policy (at most 6 retries, truncated exponential bac
 
 \emph{RQ1 (LLM agents).} All agents use Qwen2.5-7B-Instruct (4-bit) on a Colab T4 with greedy decoding, on a
 virtual clock with a measured LLM time model; LLM replies are cached so every run replays identically. In RQ1 each
-run has one agent on one stream: its calls go straight to the API (no gateway, no overload, no retries), its prompt
-keeps the old schema (except for the oracle arm R), and its memory persists across the stream's 20 tasks and is reset
-per stream; sharing among agents occurs only in RQ3. A synthetic API has 16 operations in three domains; tasks need
+run has one agent on one stream, calling the API directly (no gateway or overload); its prompt keeps the old schema
+(except for the oracle arm R), and its memory persists across the stream's 20 tasks. A synthetic API has 16 operations in three domains; tasks need
 2--6 dependent calls, success is checked on the final server state, the step budget is the minimum number of calls
-plus 7, and a documentation tool returns the \emph{current} schema of an operation (its prompt wording was tuned for
-the memory-less agent). Before each stream, 8 operations drift (renamed parameter, type change, new required field,
+plus 7, and a documentation tool returns the \emph{current} schema of an operation (its wording was tuned for the memory-less agent). Before each stream, 8 operations drift (renamed parameter, type change, new required field,
 enum change, moved operation, or an error in an HTTP 200 body), in an informative or terse error style; 61--70\% of
 calls went to drifted operations. Conditions: C0 ReAct without memory; C1 reflection retrieval, which stores the
 LLM's free-text reflection after each non-transient error (no parser, merge, links or outcome update) and retrieves
@@ -212,9 +212,8 @@ C0 and C2.
 \emph{Statistical analysis.} The unit is the stream (RQ1) or the seed (RQ2, RQ3), and all comparisons are paired. A
 non-inferiority hypothesis claims that C2 solves at most one task per stream (0.05) fewer than its comparator; it is
 supported when the test rejects a deficit of that size. The margin was fixed in the plan; relative to C0's 21\%
-success it is large, so non-inferiority is a weak claim. Each test is an exact sign-flip test: under the null, each
-paired difference (shifted by the margin) is equally likely to be positive or negative, and $p$ is the share of all
-sign patterns at least as extreme as the observed one. The six RQ1 hypotheses share a one-sided $\alpha = 0.025$ in a
+success it is large, so non-inferiority is a weak claim. Each test is an exact sign-flip test on the paired differences
+(shifted by the margin). The six RQ1 hypotheses share a one-sided $\alpha = 0.025$ in a
 graphical procedure \cite{R41}: NI1, E2, NI3 and E4 start with $\alpha/4$; a supported non-inferiority hypothesis
 passes its level to the superiority test, and a supported superiority or call hypothesis splits its level among the
 other three. With $u$ untied streams the smallest $p$ is $2^{-u}$, and 95\% confidence intervals are unadjusted $t$
@@ -227,7 +226,7 @@ position test is a logistic generalized estimating equations (GEE) model \cite{R
 repository (\url{https://github.com/notanut/eem-acc-skripsi}) before the test phase (RQ1/RQ3: commit 22caee6, tag \texttt{s35-freeze}, 30 Nov.\ 2026;
 RQ2: its selection commit, before any test seed); there is
 no deposit in an external, time-stamped registry. For RQ2 the scenarios and expected directions came from development
-calibration, so RQ2 is a pre-specified analysis on held-out seeds. The RQ1/RQ3 test phase ran as an automatic chain; results stayed hidden until the primary analysis, which reproduces bit for
+calibration, so RQ2 is a pre-specified analysis on held-out seeds. The RQ1/RQ3 test phase ran automatically; results stayed hidden until the primary analysis, which reproduces bit for
 bit from the exported runs. One stated deviation (a re-pin adding descriptive-phase steps) changed no agent, memory,
 API or analysis code. Analyses marked \emph{exploratory} were added after review and are post hoc.
 
@@ -274,21 +273,18 @@ tasks EEM did not make fewer calls (10.01 vs.\ C0's 9.76 per task over the 14 st
 EEM partly recorded the drift, but this did not translate into more solved tasks. On repeat exposures to a drifted
 operation, the first call failed with the same drift error in 99.3\% of C0's cases and 81.5\% of C2's. This measure
 counts only the first call of each repeat exposure; drift errors per task count every failed call, and there C2 met
-more than C0 (4.43 vs.\ 4.01). Before any successful call, only 14.8\% of C2's notes named the true change (C1's
-reflections: 15.4\%); the outcome update recorded it once a call succeeded, by construction. C2 also ran out of steps
+more than C0 (4.43 vs.\ 4.01). Before any successful call, only 14.8\% of C2's notes named the true change. C2 also ran out of steps
 more often (76.4\% vs.\ 63.9\% of tasks). \emph{Exploratory:} of C2's 356 repeat exposures, a note naming the true change existed in 61.0\%; it
 was retrieved at that step in 49.8\% of those; and when it was retrieved, the first call did not fail with the drift
 error in 54.6\% (108 cases), against 2.8\% otherwise (C1: 34.2\%, 23.4\%, 38.5\%). The loss is thus spread over
-every stage. The memory conditions also called the documentation tool less often (per
-task: C0 1.04, C1 0.61, C2 0.34; after a drift error: 19.5\% of C0's errors, 3.9\% of C2's). EEM's distinctive parts
+every stage. EEM agents also called the documentation tool less often (0.34 vs.\ 1.04 per task). EEM's distinctive parts
 showed no measurable benefit: links (C3 45 vs.\ C2 48 tasks) and the outcome update (without it: 16\% vs.\ 20\%
 success, 5 streams, descriptive). On five streams
-(descriptive), the oracle R solved 67\% of tasks vs.\ C0's 21\% and C2's 20\%; no memory variant came close (showing
-every note in the prompt: 52.1\% failed repeat exposures, 17\% success). Success did not rise along the streams for EEM
+(descriptive), the oracle R solved 67\% of tasks vs.\ C0's 21\% and C2's 20\%; no memory variant came close. Success did not rise along the streams for EEM
 (Fig.~\ref{fig:rq1}); the pre-specified GEE interaction showed no growing advantage ($-0.011$ log-odds per task
 [$-0.073$, $0.050$]). \emph{Exploratory:} almost all of C0's 12-task lead (11 tasks) lies in positions 11--15 (23
-vs.\ 12 solved), where C0 solved more than C2 in 9 of 14 streams and fewer in none; C0 led on 12 of 28 task
-templates there, by one or two tasks each, and every condition meets the same tasks at each position. We found no cause.
+vs.\ 12 solved), where C0 solved more than C2 in 9 of 14 streams and fewer in none, spread over 12 task templates; every
+condition meets the same tasks at each position. We found no cause.
 
 \begin{figure}[t]
 \centering
@@ -302,9 +298,8 @@ bars $\pm 1$ standard error for C0 and C2 (C1 and C3 as means only). Descriptive
 
 \begin{table}[t]
 \caption{RQ2: pre-specified comparisons on 10 test seeds (ACC minus baseline, normalized goodput unless stated;
-95\% CI). Every directional endpoint has the Holm-adjusted exact sign-flip $p = 0.012$, the smallest value
-attainable with 10 seeds after Holm correction (raw $2/1024$); it shows consistency across seeds of one simulator,
-nothing more.}
+95\% CI). Every directional endpoint has Holm-adjusted $p = 0.012$, the smallest attainable with 10 seeds after
+Holm over 6 (raw $2/1024$).}
 \label{tab:rq2}
 \centering\footnotesize
 \setlength{\tabcolsep}{2.5pt}
@@ -326,7 +321,7 @@ P2 RATE overload$^{b}$ & lower & $+0.073$ [0.071, 0.075] & \textbf{contra.}\\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.95\columnwidth]{img/fig_rq2_frontier.pdf}
+\includegraphics[width=0.88\columnwidth]{img/fig_rq2_frontier.pdf}
 \caption{RQ2: every test method's score against its worst loaded-cell SLO violation (log scale; values below 0.1\%
 are drawn at 0.1\%). Filled marker: feasible in every loaded cell. Only the SLO limit is on the axis: open markers
 left of the line fail the call-success or overload limit. ACC variants: (a) without the overload branch, almost on
@@ -339,17 +334,15 @@ On development seeds, 56 of 243 ACC configurations were feasible and no static v
 CAP-steady leave a backlog in CAP-burst, and larger ones break the SLO in CAP-steady.
 On the test seeds, the frozen ACC ($\alpha = \beta = 0.25$, $\epsilon = 0.05$, $n_c = 32$, $\kappa = 0.8$) met all
 three limits in every loaded cell (worst-cell SLO violation 3.48\%) and was the only tested method to do so
-(Fig.~\ref{fig:rq2}). P1 (Table~\ref{tab:rq2}) is close to certain by construction: to be feasible in CAP-steady, a
-global window must be about 4, which wastes most capacity elsewhere, so we do not count it as evidence. Of the five
+(Fig.~\ref{fig:rq2}). P1 (Table~\ref{tab:rq2}) is close to certain by construction (a global window feasible in CAP-steady
+wastes most capacity elsewhere), so we do not count it as evidence. Of the five
 P2 endpoints against the oracle window of each scenario, four went in the expected direction; as the directions came
 from development calibration, this shows only that they hold for new seeds. A configuration selected without one
-scenario stayed feasible on it in all four folds (development seeds), which tests the selection step, not the grid
-design, since the grid was set after calibration runs on every regime. ACC lost slightly where a single small window is optimal or the
-optimal window is known in advance, and gained 0.35 where capacity changes during the run. Where a rate limit binds,
-AIMD finds the limit by exceeding it: contrary to the expectation, ACC had a 7.3\% overload rate (within the 10\%
-limit; the oracle window had none), and its end-to-end p95 latency was higher (1.76 vs.\ 1.00\,s). In CAP-steady and
-CAP-burst, ACC's mean gateway queue was within 6\% of the oracle window's, so it held back about as many calls. Its
-end-to-end p95 latency, however, was 10--22\% higher.
+scenario stayed feasible on it in all four folds (development seeds; this tests the selection, not the grid). ACC lost slightly where the optimal window is small or known in
+advance, and gained 0.35 where capacity changes. Where a rate limit binds,
+AIMD finds it by exceeding it: contrary to the expectation, ACC had a 7.3\% overload rate (within the limit; oracle:
+none) and a higher end-to-end p95 (1.76 vs.\ 1.00\,s). In CAP-steady and
+CAP-burst, ACC held back about as many calls as the oracle window, but its end-to-end p95 was 10--22\% higher.
 
 The feasibility claim has four qualifications. First, the SLO is judged on server latency: ACC's end-to-end p95,
 including the gateway queue, was 1.71--2.66\,s per scenario against the 0.45\,s target. Second, feasibility is a
@@ -357,12 +350,11 @@ whole-run average: over the CAP-drop event window at $M = 32$ ACC had 9.9\% SLO 
 rate, both above the limits (oracle $W = 12$: 16.0\% and 0.0\%), and 5.1\% SLO violations in the CAP-burst window
 (within both limits at $M = 96$). Third, it depends on the limits (exploratory): among the 14 key methods,
 with an overload limit of 5\% (ACC's worst cell: 7.29\%) or an SLO limit of 3\%, none is feasible, and with an SLO limit of 10\%
-the $\kappa = 1$ configuration closest to feasible is feasible too. Fourth, the baselines are static; the only overload-only adaptive
-variant, ACC without its latency branch, was feasible in 1 of 8 cells (without the overload branch: 7, with 50.3\%
-429 responses in RATE-steady; without any decrease: none; with $\kappa = 1$: 3, as the band argument predicts). ACC
-also has two costs. When demand does not
-fill the window, every interval is healthy and the window inflates (up to $W_{\max}$ at $M = 32$), which makes the
-spike after a capacity drop larger; TCP avoids this by not growing a window that is not in use \cite{R47}. After
+the $\kappa = 1$ configuration closest to feasible is feasible too. Fourth, it holds for the original regimes only
+(Section~\ref{sec:fu}). Ablations: ACC without its latency branch was feasible in 1 of 8 cells, without the overload
+branch in 7, without any decrease in none, with $\kappa = 1$ in 3. ACC
+also has two costs. When demand does not fill the window, the window inflates (up to $W_{\max}$ at $M = 32$), which
+enlarges the spike after a capacity drop (Section~\ref{sec:fu}). After
 capacity returned, ACC recovered in a median of 9--10\,s, against 4.5--5\,s for the fixed windows that degraded
 (recovered: 5\,s with goodput ${\ge}\,90\%$ of the pre-event level and latencies near it).
 
@@ -392,45 +384,60 @@ No RQ3 hypothesis was supported (Table~\ref{tab:rq3}). Under ACC, EEM solved 0.8
 ($+0.045$ [$-0.023$, $0.113$], adjusted $p = 0.25$). The interaction estimate ($-0.05$ [$-0.13$, $0.03$]) is
 uninformative, because success without a window (0.15 and 0.16) was below the pre-specified floor of 0.2. ACC
 protected the API: the LLM agents' overload rate fell from about 90\% to 0\% and the background goodput rose from
-15.2 to 17.8 calls/s. Overload also hid drift: without a window the agents met fewer drift errors, because in our
-simulator, which checks its limits first, the attempts of calls that ran out of retries were mostly rejected before
-schema validation. For EEM (C2), a fixed window of 4 did at least as well as ACC (descriptive), consistent with P2.
-On five seeds, the ACC difference within EEM in success share (of 20 tasks per seed) was $+0.01$ with the measured
-LLM time and $+0.10$ with LLM times divided by three (descriptive), so the RQ3 effect was sensitive to the modeled
-LLM time. The LLM agents made only about 1--1.5\% of the successful calls, so RQ3 mainly shows that queueing beats
+15.2 to 17.8 calls/s. Overload also hid drift: without a window, calls that ran out of retries were mostly rejected
+before schema validation, so the agents met fewer drift errors. For EEM (C2), a fixed window of 4 did at least as well as ACC (descriptive), consistent with P2.
+On five seeds, the ACC difference within EEM in success share was $+0.01$ with the measured LLM time and $+0.10$
+with LLM times divided by three (descriptive). The LLM agents made only about 1--1.5\% of the successful calls, so RQ3 mainly shows that queueing beats
 rejection for them when the server is saturated and retries are limited.
+
+\subsection{Follow-Up After Review (Pre-Specified)}\label{sec:fu}
+
+Both were fixed before any valid run (RQ2: version 2, after a discarded partial development run); a replayed C0 unit
+and the re-run ACC test cells matched the stored results.
+\emph{Documentation refresh (RQ1).} Arm DR is C0 plus the current documentation of an operation shown right after a
+non-transient error on it (no step, LLM call or lookup charged). On the 14 test streams, with the same model and
+platform (a stored C0 unit replayed exactly), DR solved 96 of 280
+tasks vs.\ C0's 60 (+2.57 tasks per stream, 95\% CI +1.20 to +3.94, one-sided $p = 0.0013$) and C2's 48
+(descriptive). Its first call on a repeat exposure failed as often as C0's (99.1\%), but it recovered within the
+task: fewer tasks ran out of steps (51.1\% vs.\ 63.9\%) and it needed 27.9 LLM calls per solved task (C0: 47.3). It
+stayed far below the oracle (34\% vs.\ 67\%, 5 streams). \emph{Adaptive baselines and new regimes (RQ2).} Of 540
+configurations of re-implemented Gradient2, Vegas and overload-only AIMD limiters as described in \cite{R48} (270,
+243, 27),
+none was feasible in all 8 loaded cells on development seeds; their closest configurations passed 4, 5 and 3 test
+cells, and ACC scored 0.039--0.084 higher (Holm $p = 0.0059$). On four milder regimes not used in the design (fresh
+seeds, descriptive), ACC passed 7 of 8 loaded cells (overload 10.86\% under a low rate limit), the selected Vegas 6 at a similar
+score, and small static limits all 8 at lower scores (at most 0.807 vs.\ 0.964): ACC's unique feasibility holds for
+the original regimes only. \emph{Window validation.} Growing the window only when it is in use \cite{R47} cut the
+CAP-drop event overload at $M = 32$ from 13.7\% to 9.1\% (half-window rule) and 4.6\% (full window only), Holm
+$p = 0.0039$, without loss of feasibility or score.
 
 \subsection{RQ4: Sensitivity to Hyperparameters}
 
-On development data only: every feasible ACC configuration used the lowest grid value $\kappa = 0.8$ ($\kappa = 0.7$
-in a boundary check was also feasible; none with $\kappa = 0.9$ was); along the feasible front the score fell as the
-latency-decrease gain $\alpha$ grew (0.952 to 0.895), while $\beta$, $\epsilon$ and $n_c$ changed it by at most about
-0.02. Six EEM configurations ($k \in \{3, 5\}$, $\theta_{\text{link}} \in \{0.5, 0.65, 0.8\}$) on four development
+On development data only: every feasible ACC configuration used $\kappa = 0.8$, the lowest grid value; the score fell
+as $\alpha$ grew (0.952 to 0.895), while $\beta$, $\epsilon$ and $n_c$ changed it by at most about 0.02. Six EEM configurations ($k \in \{3, 5\}$, $\theta_{\text{link}} \in \{0.5, 0.65, 0.8\}$) on four development
 streams all solved 17--20 of 80 tasks, so the pre-specified tie-break on API calls decided.
 
 \section{Discussion and Limitations}
 
-ACC's feasibility holds for server-side latency, whole-run averages and our limits; the regimes are in-sample (test
-seeds vary only the randomness), adaptive baselines were not tested, ACC had a larger tuning budget (243
-configurations against 12 and 15), all five selected parameters lie on the grid edge, the scenario set was redesigned
-once after a development calibration, window validation \cite{R47} was not evaluated, and RQ2's clients are scripted
-closed-loop clients, so it tests AIMD for generic API clients rather than agent-specific behavior. For EEM, the exploratory
-breakdown finds losses at every stage (no correct note in 39.0\% of repeat exposures), and EEM agents looked up the
-current documentation about three times less often than C0; whether notes displaced lookups, or extra prompt material
-distracts a small model, was not tested. The EEM findings hold for this memory, one 4-bit 7B model, a synthetic API with dense
-drift written by the same authors as EEM's parser, a prompt tuned for the memory-less agent, modeled LLM time and 14
-test streams; drift is applied once per stream, sharing is tested only in RQ3 (confounded with load), $k_s$ was not
-varied, and descriptive arms run on 5 streams and support no tests.
+ACC's feasibility holds for server-side latency, whole-run averages, our limits and the original regimes; it had a
+larger tuning budget than the static baselines, all five selected parameters lie on the grid edge, the scenario set
+was redesigned once after a development calibration, the adaptive baselines are re-implementations, and RQ2's clients
+are scripted, so it tests AIMD for generic API clients rather than agent-specific behavior. The DR result suggests that, for this agent, current documentation at the point of
+failure helps more than a memory of past errors (DR vs.\ C2 is descriptive); its refresh was free here, while a real system would pay one
+documentation request per failure. The findings hold for one 4-bit 7B model, a synthetic API with dense drift written
+by the same authors as EEM's parser, a prompt tuned for the memory-less agent, modeled LLM time and 14 test streams;
+drift is applied once per stream, sharing is tested only in RQ3 (confounded with load), $k_s$ was not varied, and
+descriptive arms run on 5 streams and support no tests.
 
 \section{Conclusion}
 
-In a pre-specified evaluation (blinded for the LLM-agent experiments), our memory of API errors did not help a 4-bit
-7B agent recover from schema drift on a synthetic API, although it partly recorded the changes. An AIMD window driven by latency and overload was the only one of the
-tested static limits and ablations that kept a simulated shared API within our server-side limits in every loaded
-regime, averaged over each run, though it was not the best limit for a known regime, exceeded the limits during a
-capacity drop and was slower to recover. Future work
-should test memory with stronger models and a documentation-refresh baseline, and evaluate ACC against adaptive
-baselines, on regimes not used in its design, and on real APIs with LLM agents that produce a larger share of the load.
+In a pre-specified evaluation, our memory of API errors did not help a 4-bit
+7B agent recover from schema drift on a synthetic API, while showing the current documentation after a failure on
+an operation did (with the refresh not charged). An AIMD window driven by latency and overload was the only tested method, including three adaptive limiters,
+that kept a simulated shared API within our server-side limits in every loaded original regime, though not the best
+limit for a known regime and not uniquely feasible on milder new ones; validating the window cut its overload during
+capacity drops. Future work should test stronger models, a priced documentation refresh, and real APIs with LLM agents
+that produce a larger share of the load.
 
 \input{refs.tex}
 

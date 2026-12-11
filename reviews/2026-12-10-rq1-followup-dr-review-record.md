@@ -27,3 +27,28 @@ Prompt for another LLM: `reviews/2026-12-10-rq1-followup-dr-review-prompt.md`.
 After the review, full pytest found `test_every_behaviour_module_is_frozen` (S3.4): a new module imported by behaviour
 code must be in the protocol file set. Rather than change S3.4's protocol list, the DR constants moved from a new
 `agent/refresh.py` into `agent/loop.py` (a protocol file); the scope guard pins `loop.py:<module>` too.
+
+## Accuracy check of the DR results write-up and the 6-page update (2026-12-11, fresh-context subagent)
+
+The subagent reran the analysis and got byte-identical CSVs. It recomputed the DR rows from the unit files and checked
+provenance (commit 2134dcd, epoch 0, identity ok, sha256 of the design and the script). No numeric errors. Applied:
+
+- **Overclaims.**
+  - The full-draft abstract now says ACC failed one new-regime cell.
+  - The IEEE Discussion labels DR vs C2 as descriptive.
+  - The Conclusion and the abstract say the refresh was not charged and applied after a failure on an operation.
+  - The follow-up intro says RQ2 is design version 2 and that one replayed C0 unit and the re-run ACC cells matched.
+- **Minor.**
+  - The Table II caption gives the Holm basis again.
+  - The new-regime results are labelled descriptive.
+  - The fourth feasibility qualification is "original regimes only".
+  - Contribution (i) says "original regimes".
+  - "Without loss of feasibility or score" replaces "no loss elsewhere".
+  - "of 280", "one-sided" and "on development seeds" were added.
+  - The stale abstract word-count comment is updated.
+  - The B7 checks list is five items (epoch added; "up to and including").
+  - The Markdown lists in B7 now render as lists in the full IEEE draft.
+  - [48] is cited as "as described in".
+  - The README lists the prompt and spec hashes.
+
+The IEEE version is still 6 pages, with a 239-word abstract.
