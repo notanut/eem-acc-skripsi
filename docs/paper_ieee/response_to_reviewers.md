@@ -29,7 +29,7 @@ Reference numbers below are those of the 6-page paper.
 | 4 | RQ1 null as a bound | Done: the interval excludes a gain of more than about a third of a task per stream (abstract and Sec. V-A). |
 | 5 | Worked example of a note | Added, then cut for space in the second revision; it is in the full draft (Section III-B). |
 | 6 | More limitations | Done: sharing only in RQ3, drift once per stream, whole-run feasibility, k_s not varied. |
-| 7 | Window inflation: RFC 7661; DCTCP | Done (Sec. II and V-B), with verified references [24], [25], [35]; window validation was then run (Sec. V-D). |
+| 7 | Window inflation: RFC 7661; DCTCP | Done: DCTCP [24] and Swift [25] in Sec. II; RFC 7661 [35] in Sec. V-D, where window validation was then run. |
 | 8 | CIs in Table II | Done. |
 | 9 | Figures | Fig. 2 has distinct markers and line styles and is a vector PDF; Fig. 3 labels every ACC variant (a–e) and the caption says only the SLO limit is on the axis. |
 | 10 | References | Holm, Schuirmann, Liang–Zeger, DCTCP, Swift and RFC 7661 added after checking each; Toolformer (already in the list) is now cited in the Introduction. ToolLLM and Gorilla were not added. The arXiv preprints are cited as preprints. |

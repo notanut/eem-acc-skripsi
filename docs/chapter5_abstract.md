@@ -26,7 +26,8 @@ on 14 task streams with schema drift, EEM was not shown to be non-inferior to an
 of 280 tasks solved); it was non-inferior only to reflection retrieval, which itself solved fewer tasks (38). Before a
 call succeeded, only 14.8% of EEM's notes named the true change. In a pre-specified follow-up, showing the agent the
 current documentation of an operation right after a failure on it solved 96 of 280 tasks (one-sided $p = 0.0013$
-against no memory) when free, but only 73 when each lookup cost a step, which was not significant (one-sided
+against no memory) when free, but 73 when the lookup was charged (one step, once per operation per task), which
+was not significant (one-sided
 $p = 0.071$). In a discrete-event simulation with four server
 regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the server-side latency SLO,
 call-success and overload limits in all eight loaded scenario cells, averaged over each run; on development seeds no configuration of
@@ -65,7 +66,8 @@ setup no memory variant closed any of it. A pre-specified follow-up (Section IV-
 memory: showing the agent the current documentation of an operation right after a failure on it solved 96 of 280
 tasks against C0's 60 (one-sided $p = 0.0013$) and EEM's 48. It did not prevent first failures, but let the agent
 recover within the task. That refresh cost no step; when a second follow-up (Section IV-B, item 8) charged each lookup
-one step and one API call, the agent solved 73 tasks, and the gain over C0 was not significant (one-sided
+one step and one API call (once per operation per task, shown as a marked step in the history), the agent solved 73
+tasks, and the gain over C0 was not significant (one-sided
 $p = 0.071$, inconclusive).
 
 **ACC (RQ2).** A single AIMD window, driven by latency against a target set below the SLO and by overload signals,
@@ -92,7 +94,7 @@ least as well (46 against 41, descriptive).
 **Implications.** For agents that call evolving APIs, the results argue for (i) giving the agent the current schema
 directly, rather than relying on it to look the schema up or to remember past errors (arm R: 67% against 21%,
 descriptive); showing the current documentation when an operation fails helped when free (96 against 60 tasks) but
-not significantly when each lookup cost a step (73); and (ii)
+not significantly when charged (73); and (ii)
 controlling concurrency against latency, not only against 429 responses (in simulation, ACC without its latency branch
 was feasible in 1 of 8 cells).
 

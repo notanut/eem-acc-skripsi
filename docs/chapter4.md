@@ -784,7 +784,7 @@ here.
   descriptive staleness probe.
 - *The retrieval width* $k_s$ was not varied in RQ4.
 - *What "pre-specified" means here.* The plan, hypotheses, seeds and analysis code were committed to the project
-  repository before the test phase (RQ1/RQ3: commit 22caee6, dated 30 Nov. 2026 and tagged `s35-freeze`; RQ2: the
+  repository before the test phase (RQ1/RQ3: commit 22caee6 of 30 Nov. 2026, published as GitHub release `s35-freeze` the same day; RQ2: the
   frozen configuration, commit 8988ece of 14 Nov. 2026, before any test seed); there is no deposit in an external,
   time-stamped registry, so the commit history is the only record.
 - *One deviation* (the re-pin after block 5 that added the descriptive-phase steps; Section IV-A1) changed no agent,
