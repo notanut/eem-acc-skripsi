@@ -72,7 +72,8 @@ Skripsi/stage3/
   menghentikan run (D130); satu unit paling banyak 4 percobaan.
 - **Ledger** (`ledger.py`): GPU-jam = waktu dinding runtime (Colab menghitung waktu setup dan idle juga), per boot VM,
   sehingga restart kernel tidak dihitung dua kali. Anggaran: **60 GPU-jam** untuk run Stage 3 (D52), dihitung sejak benchmark S3.3b; di akhir S3.5
-  terpakai 54,90 (S3.4 11,41, S3.5 sekitar 43,5).
+  terpakai 54,90 (S3.4 11,41, S3.5 sekitar 43,5). Follow-up berada di luar anggaran itu: setelah DR
+  total kampanye 58,3, setelah DRC (sekitar 2,3 GPU-jam) 60,6.
 - **Scrub audit** (`audit.py`): setiap catatan, refleksi, k_t, dan teks mentah yang tersimpan dicari apakah memuat
   entitas tugas unit itu: pengecekan kebocoran pada teks LLM sungguhan.
 - `fsio.py`: penulisan atomik, append yang di-fsync, pembacaan JSONL yang toleran terhadap baris terpotong (Drive FUSE
@@ -88,6 +89,8 @@ Skripsi/stage3/
 | `04_stage3.ipynb` | `tools/make_nb04.py` | S3.3b: verifikasi, canary epoch 0, smoke run, kill paksa, benchmark |
 | `05_s34.ipynb` | `tools/make_nb05.py` | rantai pilot S3.4 |
 | `06_s35.ipynb` | `tools/make_nb06.py` | rantai uji S3.5 yang di-blind |
+| `07_rq1_followup.ipynb` | `tools/make_nb07.py` | follow-up RQ1 DR: replay identitas satu unit C0 tersimpan, lalu 14 unit DR |
+| `08_rq1_followup2.ipynb` | `tools/make_nb08.py` | follow-up RQ1 DRC: 28 replay identitas (C0 + DR), lalu 14 unit DRC |
 
 Aturannya: notebook tipis, logikanya ada di Python yang sudah dites; sel setup mengecek bahwa sel yang berjalan sama
 dengan notebook yang di-commit (D177); setiap serah terima memberi **link Colab yang dipin ke commit tertentu**; hasil

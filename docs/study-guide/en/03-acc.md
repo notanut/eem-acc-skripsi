@@ -1,6 +1,6 @@
 # 03. ACC: the AIMD concurrency controller
 
-> Level: intermediate. Code: `src/eem_acc/acc/controller.py` (128 lines), `src/eem_acc/agent/gateway.py`.
+> Level: intermediate. Code: `src/eem_acc/acc/controller.py` (about 150 lines), `src/eem_acc/agent/gateway.py`.
 > Paper: Section III-C, Algorithm 2 (`docs/section3_revised.md`).
 
 ## 1. The idea
@@ -54,7 +54,7 @@ def next_window(self, w, f, dl):
             return w
         return max(c.w_min, math.floor(w * (1.0 - c.alpha * dl) + _FLOOR_EPS))
     if (not c.use_latency_branch) or dl <= 0:                        # 4. healthy
-        return min(w + 1, c.w_max)
+        return min(w + 1, c.w_max) if self._may_grow(w) else w   # _may_grow: always True unless validation is on
     return w                                                         # 5. tolerance band
 ```
 
@@ -64,7 +64,8 @@ Things worth noticing:
 - **Flags implement the baselines and ablations with one class**: `use_throttle_branch=False` (no-429 ablation),
   `use_latency_branch=False` (no-latency ablation), `multiplicative_decrease=False` (the "no decrease" ablation: both decrease branches hold W, so the window only
   grows or holds; it was called "additive only" until 2026-12-09 and `rq2_report.py` still uses that label),
-  `frozen=True` (fixed window W = w0).
+  `frozen=True` (fixed window W = w0), and since the RQ2 follow-up `validation="half"` / `"limited"` (grow only if
+  the window was really in use; chapter 04 section 9; default `"none"` keeps the frozen behaviour).
 - **No default hyperparameters**: `ACCConfig` forces you to pass alpha, beta, epsilon, n_c, w0, w_min, w_max and
   l_target, because they are experimental decisions.
 - `record(status, latency, now)` appends to the interval buffer; when the buffer has `n_c` entries it computes F and

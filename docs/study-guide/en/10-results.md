@@ -2,9 +2,10 @@
 
 > Level: all levels (read chapters 01, 05 and 08 first for the terms). Sources: `HANDOFF.md` section 8 (RQ2),
 > `docs/chapter4.md` (Chapter IV), `docs/evidence/s35_results_2026-12-09/` (RQ1/RQ3: `primary.json`,
-> `full_T.json`, `full_S.json`, `s35_bundle.json`). Every number below is copied from those files.
-> The thesis's own interpretation (Chapter IV RQ1/RQ3) is not written yet; this chapter reports the facts and
-> explains how to read them.
+> `full_T.json`, `full_S.json`, `s35_bundle.json`), and for the follow-ups `docs/evidence/review_analyses_2026-12-10/`,
+> `rq2_followup_2026-12-10/`, `rq1_followup_2026-12-11/`, `rq1_followup2_2026-12-12/`. Every number below is copied
+> from those files. The thesis's own interpretation is in Chapter IV (`docs/chapter4.md`) and the 6-page paper
+> (`docs/paper_ieee/main.pdf`); this chapter reports the facts and explains how to read them.
 
 ## 1. Was the test phase clean?
 
@@ -17,7 +18,7 @@
 | Blinding | outcomes by condition first seen at AP, after T was complete |
 | Reproduction | `primary.json` recomputed from the T export at the freeze commit 22caee6, in the pinned environment: the primary hash and the file's sha256 are identical (0 floating-point mismatches) |
 
-So the numbers below are the pre-registered analysis of a complete design, not a selection.
+So the numbers below are the pre-specified analysis of a complete design, not a selection.
 
 ## 2. RQ1: does EEM help one agent recover from schema drift?
 
@@ -30,7 +31,7 @@ So the numbers below are the pre-registered analysis of a complete design, not a
 | **C2 EEM** | 48 | 17.1% |
 | C3 EEM without links | 45 | 16.1% |
 
-The pre-registered graph (chapter 08 section 3), alpha = 0.025 one-sided:
+The pre-specified graph (chapter 08 section 3), alpha = 0.025 one-sided:
 
 | Hypothesis | Estimate (per stream) | p (raw) | p (graph-adjusted) | Rejected? |
 |------------|-----------------------|---------|--------------------|-----------|
@@ -64,7 +65,7 @@ conditions solved no task in common has no value; E2 leaves out 2003 and 2009, E
   C2/C1 = 0.90 [0.84, 0.96].
 - **Errors per task:** format errors 0 in every condition; drift errors C0 4.0, C1 5.7, C2 4.4, C3 4.35;
   agent errors (wrong ids, business rules) C0 2.4, C1 2.0, C2 3.2, C3 3.4.
-- **Mixed model:** not quotable under the pre-registered rule D208 (the MAP fit did not converge).
+- **Mixed model:** not quotable under the pre-specified rule D208 (the MAP fit did not converge).
 
 ## 3. Why? The mechanism numbers
 
@@ -138,7 +139,7 @@ new name).
 | R2: ACC better than no window, within C2 | +0.045 | 0.125 | 0.25 | no |
 
 The graph rejected nothing. The interaction (does EEM gain more with ACC?) is flagged **uninformative** by the
-pre-registered floor rule (both no-window arms below 20% success): they sit at 15-16%.
+pre-specified floor rule (both no-window arms below 20% success): they sit at 15-16%.
 
 What ACC did to the infrastructure (descriptive, means over seeds):
 
@@ -161,31 +162,114 @@ within noise. A sensitivity run with a 3x faster LLM (5 seeds) gave R2 = +0.10
 24.5% with it (descriptive). **What cannot:** the primary R2 test (within C2) was not significant; C2 was not shown
 non-inferior to C0 under ACC (NI-R1); and in this steady regime ACC was not better than a well-chosen fixed window.
 
-## 6. RQ2 in one paragraph (done earlier, see chapter 04)
+## 6. Follow-ups after the (simulated) conference reviews (2026-12-10 to 12-12)
+
+Two simulated conference reviews (one regional, one strict; the author's reviewer prompts in
+`reviews/2026-12-10-reviewer-prompt-*.md`, run on other LLMs; the paper has not been submitted yet) asked for more,
+over three rounds. The answers below are **outside the blinded test phase**. Section 6.1 is post hoc analysis of
+existing logs (no design, no new runs); the follow-up runs in 6.2-6.4 each have a design document fixed before the
+runs, but they came after unblinding, so read them as weaker evidence than sections 2-5 (chapter 08 section 7 explains
+the words).
+
+### 6.1 Exploratory analyses of the existing logs (`docs/evidence/review_analyses_2026-12-10/`, post hoc)
+
+- **Where C0's lead comes from:** positions 11-15 of the streams hold 11 of C0's 12-task lead over C2 (C0 23, C2 12
+  solved there), spread over about a dozen templates. No cause was identified.
+- **Why EEM's notes did not turn into solved tasks** (C2's 356 repeat exposures): a correct note on the operation
+  existed before the call in 61.0%; when it existed it was retrieved at that step in 49.8%; when a correct note was
+  retrieved the first call succeeded in 54.6% (without one, 2.8%). So EEM often learned the change, but it was shown
+  only about half the time, and even then the agent ignored it in about 45% of cases.
+- **Documentation lookups:** `get_api_docs` calls per task C0 1.04, C1 0.61, C2 0.34, C3 0.36. The memory arms read the
+  current docs about three times less often than the agent without memory.
+- **Power:** if C2 and C0 were truly equal, NI1 had only about 18.5% power at its level (alpha/4) and 38.9% at 0.025.
+  "Not shown non-inferior" therefore does **not** mean "shown worse".
+- **RQ2 thresholds:** with an overload limit of 5% no method is feasible (ACC's worst cell 7.29%); with limits of
+  7.5-15% and a 5% SLO limit, the frozen ACC is the only feasible key method.
+
+### 6.2 RQ1 follow-up: documentation refresh (DR, `docs/evidence/rq1_followup_2026-12-11/`)
+
+Idea from the lookup analysis: after every non-transient error, show the operation's *current* docs in the
+observation (C0 + refresh; no memory; chapter 05 section 7). Same 7B model, the same 14 test streams.
+
+| | DR | C0 | C2 | R (5 streams) |
+|--|----|----|----|---------------|
+| Solved | **96 of 280 (34.3%)** | 60 (21.4%) | 48 (17.1%) | 67 of 100 |
+| Failed repeat exposures | 99.1% | 99.3% | 81.5% | 10.8% |
+| Tasks out of steps | 51.1% | 63.9% | 76.4% | 13% |
+| LLM calls per solved task | 27.9 | 47.3 | 104.5 | 10.2 |
+
+- **H-DR1 (DR > C0) supported:** +2.57 tasks per stream (95% CI +1.20 to +3.94), one-sided p = 0.0013.
+  DR - C2 = +3.43 tasks per stream (descriptive).
+- DR does not prevent the first failure (99.1%, like C0); it recovers inside the task. EEM did the opposite (fewer
+  first failures) and that did not pay off.
+- **Caveat:** the refresh was free (no step, no LLM call, no API call). A rough post hoc estimate: if each refresh had
+  cost a step, 69 of DR's 96 solved tasks would still have fit the budget.
+
+### 6.3 RQ1 follow-up 2: charged lookup (DRC, `docs/evidence/rq1_followup2_2026-12-12/`)
+
+To answer "the refresh was free": the lookup now costs one step and one API call (no LLM call), happens once per
+operation per task, and appears in the history as an automatic `get_api_docs` step (chapter 05 section 7).
+
+| | DRC | DR (free) | C0 | C2 |
+|--|-----|-----------|----|----|
+| Solved (of 280) | **73** | 96 | 60 | 48 |
+| Ran out of steps | 65.4% | 51.1% | 63.9% | 76.4% |
+| LLM calls per solved task | 30.4 | 27.9 | 47.3 | 104.5 |
+
+- **H-DRC1 (DRC > C0) not supported:** +0.93 tasks per stream (95% CI -0.24 to +2.09), one-sided p = 0.071. By the
+  pre-stated rule this is *inconclusive*, not evidence that DRC equals C0.
+- Descriptive: DRC - DR = -1.64 and DRC - C2 = +1.79 tasks per stream. About 64% of DR's lead over C0 disappeared once
+  the lookup was charged; the charge, the once-per-operation rule and the history form cannot be separated here.
+- A curiosity worth telling: 81% of DRC's *own* lookups copied the automatic thought text word for word. The model
+  imitated the forced steps.
+
+### 6.4 RQ2 follow-up (`docs/evidence/rq2_followup_2026-12-10/`, design in chapter 04 section 9)
+
+- **F1, adaptive baselines:** none of 540 Gradient2 / Vegas / overload-only AIMD configurations was feasible in all 8
+  loaded dev cells (ACC: 56 of 243). The closest ones reached 4, 5 and 3 of 8 test cells; ACC beat each family by
+  +0.080, +0.039 and +0.084 normalised goodput (Holm p = 0.0059 each, the smallest possible with 10 seeds after Holm over 3; raw two-sided p = 2/1024). Their
+  worst-cell SLO violation was 64.5%, 62.6% and 34.1% (ACC 3.5%): they do not look at the SLO.
+- **F2, four new regimes (fresh seeds 200-209):** ACC feasible in 7 of 8 new loaded cells; it failed N-RATE-low at
+  M = 96 (overload 10.86% vs the 10% limit; the same rate-limit behaviour as RATE-steady). Unlike the original
+  regimes, several static limits (fixed W <= 8, token buckets <= 33/s and 50/s) were feasible in all 8 new cells, at
+  lower scores (best 0.807 vs ACC 0.964). These regimes are milder.
+- **F3, window validation:** in the CAP-drop event (M = 32) the overload rate fell from 13.7% to 9.1% ("half") and
+  4.6% ("limited"), Holm p = 0.0039 for both; feasibility and score unchanged, recovery time unchanged (median 9 s).
+
+## 7. RQ2 in one paragraph (done earlier, see chapter 04)
 
 The frozen ACC configuration was the only method feasible in all 8 loaded test cells; it beat fixed W = 4 and the
 15/s token bucket on normalised goodput (+0.444, +0.558); a fixed window tuned for one regime can beat it there
-(CAP-steady, CAP-burst); its RATE-steady overload rate was higher than the comparator, contrary to the pre-registered
+(CAP-steady, CAP-burst); its RATE-steady overload rate was higher than the comparator, contrary to the pre-specified
 expectation. ACC pays a client-side price: end-to-end p95 latency 10-22% above the oracle window in the
 capacity-limited scenarios and 76% above in RATE-steady (`docs/chapter4_c_rq2.md`).
 
-## 7. The honest summary to give your friends
+## 8. The honest summary to give your friends
 
-- ACC works as an infrastructure safeguard (RQ2: the only method feasible everywhere; RQ3: overload gone for every
-  agent, as with a well-chosen fixed window).
+- ACC works as an infrastructure safeguard: in the original RQ2 regimes it was the only method feasible in all 8
+  loaded cells, also against three adaptive limiters (follow-up F1); in four new, milder regimes it held 7 of 8, where
+  some static limits held all 8 at lower goodput; in RQ3 it removed overload for every agent, as a well-chosen fixed
+  window did.
 - EEM's deterministic outcome lines are accurate (100% at an update), and EEM is not worse than plain reflection
   memory by more than 1 task per stream (NI3), though not shown better. Reflection memory itself solved fewer tasks
   than no memory in a secondary, unadjusted comparison.
 - But EEM did **not** beat the no-memory agent on task success, in RQ1 or under overload in RQ3.
 - With correct docs (R), the same model solves 67%: schema drift is the hard part, and none of the memory designs
-  closed most of that gap.
-- These are pre-registered, blinded results on a synthetic API with a 7B model. They are reported as they came out.
+  closed most of that gap. Simply showing the current docs after a failure (DR, free) solved 96 vs 60; once the
+  lookup was charged (one step and one API call, once per operation; DRC), the gain (73 vs 60) was no longer
+  significant, though DRC still solved more than EEM (descriptive). Both follow-ups ran after unblinding.
+- RQ1's NI1 had low power (about 18.5%), so "not shown non-inferior to C0" is not "shown worse".
+- The main RQ1/RQ3 results come from a pre-specified, blinded analysis; RQ2 from a pre-specified analysis on held-out
+  seeds; the follow-ups are pre-specified but ran after unblinding. All on a synthetic API with a 7B model, reported as
+  they came out.
 
-## 8. Self-check
+## 9. Self-check
 
 1. Why is E2 (raw p = 0.021) not a significant result?
 2. What does "NI3 rejected" allow you to say, in one sentence, and what does it not allow?
 3. Why does the RQ3 table show *more* drift errors with ACC than without?
 4. What does the R arm's 67% tell you about where the difficulty lies?
+5. Why are the DR and DRC tests weaker evidence than NI3, even though each was pre-specified?
+6. In section 6.1, which of the three steps (learn, retrieve, use) loses EEM the most?
 
 Back to the [index](../README.md).

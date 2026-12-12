@@ -89,11 +89,11 @@ Selected: **alpha 0.25, beta 0.25, epsilon 0.05, kappa 0.8, n_c 32**.
 - Primary comparisons (ACC minus baseline, 10 paired seeds; normalised goodput unless stated; exact sign-flip
   p = 0.002, Holm-adjusted 0.0117, unless noted in `HANDOFF.md`):
   - vs fixed W = 4: **+0.444**; vs token bucket 15/s: **+0.558**;
-  - CAP-steady vs W = 4: -0.069 and CAP-burst vs W = 24: -0.063 (ACC lower, **as pre-registered**: a fixed window tuned
+  - CAP-steady vs W = 4: -0.068 and CAP-burst vs W = 24: -0.063 (ACC lower, **as pre-specified**: a fixed window tuned
     for one regime can beat ACC in that regime);
   - CAP-drop vs W = 12: **+0.350** (adaptation pays off when capacity changes);
   - RATE-steady goodput vs W = 20: +0.008, equivalent within +-0.05 (TOST);
-  - RATE-steady overload rate vs W = 20: **+0.073, ACC higher. This contradicts the pre-registered expectation** and
+  - RATE-steady overload rate vs W = 20: **+0.073, ACC higher. This contradicts the pre-specified expectation** and
     is reported as such.
 - Ablations (feasible loaded cells of 8): no-429 branch 7, best kappa = 1 config 5, frozen config with kappa = 1 3,
   no-latency branch 1, no decrease 0. The latency branch and *some* decrease are essential (the "no decrease"
@@ -136,9 +136,9 @@ Read it like this: without a window, 75% of attempts are 503s, 3.4 attempts per 
 the SLO. ACC finds a window near 4-5 on its own; W = 4 is slightly better *here* because it is the oracle for this
 regime.
 
-## 9. The RQ2 follow-up (after the conference reviews)
+## 9. The RQ2 follow-up (after the simulated conference reviews)
 
-A strict reviewer said ACC was only compared with *static* limits, tuned on the same scenarios. The follow-up
+A strict (simulated) reviewer said ACC was only compared with *static* limits, tuned on the same scenarios. The follow-up
 (`docs/rq2_followup_design.md`, fixed before any valid run) asks three things:
 
 - **F1, adaptive baselines.** Three published client-side limiters, re-implemented in `acc/baselines.py` from the
@@ -155,6 +155,9 @@ A strict reviewer said ACC was only compared with *static* limits, tuned on the 
 Two safety habits in the runner: every result carries a hash of the configuration *and* of the controller code, so a
 resume never mixes results from different code; and the selection file records a digest of the dev results it was
 made from.
+
+Results (F1: no adaptive limiter feasible in all 8 cells; F2: ACC 7 of 8 new cells; F3: event overload 13.7% ->
+9.1% / 4.6%): [chapter 10 section 6.4](10-results.md).
 
 ## 10. Self-check
 

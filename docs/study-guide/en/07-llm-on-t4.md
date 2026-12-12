@@ -70,7 +70,8 @@ Skripsi/stage3/
   the run (D130); a unit gets at most 4 attempts.
 - **Ledger** (`ledger.py`): GPU-hours = runtime wall clock (Colab charges setup and idle time too), per VM boot, so
   kernel restarts are not double counted. Budget: **60 GPU-hours** for the Stage 3 runs (D52), counted since the S3.3b benchmark; by the end of S3.5,
-  54.90 were used (S3.4 11.41, S3.5 about 43.5).
+  54.90 were used (S3.4 11.41, S3.5 about 43.5). The follow-ups were outside that budget: after DR the
+  campaign total was 58.3, after DRC (about 2.3 GPU-hours) 60.6.
 - **Scrub audit** (`audit.py`): every stored note, reflection, k_t and raw text is searched for the unit's task
   entities: a leak check on real LLM text.
 - `fsio.py`: atomic writes, fsynced appends, torn-line-tolerant JSONL reading (Drive FUSE is not a real disk).
@@ -85,6 +86,8 @@ Skripsi/stage3/
 | `04_stage3.ipynb` | `tools/make_nb04.py` | S3.3b: verification, canary epoch 0, smoke run, forced kills, benchmark |
 | `05_s34.ipynb` | `tools/make_nb05.py` | S3.4 pilot chain |
 | `06_s35.ipynb` | `tools/make_nb06.py` | S3.5 blinded test chain |
+| `07_rq1_followup.ipynb` | `tools/make_nb07.py` | RQ1 follow-up DR: identity replay of a stored C0 unit, then 14 DR units |
+| `08_rq1_followup2.ipynb` | `tools/make_nb08.py` | RQ1 follow-up DRC: 28 identity replays (C0 + DR), then 14 DRC units |
 
 Rules: the notebook is thin, the logic is in tested Python; the setup cell checks that the running cells equal the
 committed notebook (D177); every hand-off gives a **commit-pinned Colab link**; results come back as a downloaded

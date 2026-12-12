@@ -127,6 +127,7 @@ bahasa.
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | follow-up RQ2 (`docs/rq2_followup_design.md`): baseline adaptif, validasi window, regime baru; run dan analisis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |
+| `configs/rq2_followup_selected.json` | seleksi follow-up RQ2 (hanya seed dev, di-commit sebelum file uji dibaca) |
 | `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | prompt canary, pin library |
 
 ### Teks paper dan bukti (bukan kode)
@@ -137,6 +138,12 @@ bahasa.
 | `docs/section4_eem_details.md` | rincian EEM yang dipindahkan dari Section III (aturan outcome update) |
 | `docs/chapter4.md` | Bab IV (sudah dirakit; RQ1 dulu): bagian `docs/chapter4_a_setup.md` ... `chapter4_f_limitations.md`, catatan di `docs/chapter4_notes.md` |
 | `docs/paper_draft.md` | draft paper lengkap (Bab I-V, referensi, lampiran) |
+| `docs/paper_ieee/main.pdf` (+ `main.tex`, `refs.tex`) | paper IEEE 6 halaman (final setelah putaran review ketiga) |
+| `docs/paper_ieee_full/main.pdf` | draf lengkap dalam format IEEE (tidak ada yang dipotong) |
+| `docs/paper_ieee/response_to_reviewers.md` | surat tanggapan untuk review konferensi simulasi (`reviews/2026-12-1*-review*`) |
+| `docs/rq2_followup_design.md`, `docs/rq1_followup_design.md`, `docs/rq1_followup2_design.md` | desain follow-up, masing-masing dikunci sebelum run-nya |
+| `docs/evidence/review_analyses_2026-12-10/` | analisis post hoc untuk review (posisi, paparan ulang, lookup, power, ambang) |
+| `docs/evidence/rq2_followup_2026-12-10/`, `docs/evidence/rq1_followup_2026-12-11/`, `docs/evidence/rq1_followup2_2026-12-12/` | hasil follow-up (RQ2 F1-F3, DR, DRC) |
 | `docs/evidence/rq2_v2_analysis_2026-12-08/` | tabel, gambar, dan fakta tambahan RQ2 (dihitung ulang 2026-12-08) |
 | `docs/evidence/s35_results_2026-12-09/` | RQ1/RQ3: `primary.json`, `full_T.json`, `full_S.json`, bundle akhir, skrip reproduksi |
 | `docs/bimbingan/cheatsheet-bimbingan.md` | contekan untuk bimbingan dengan dosen pembimbing |
@@ -206,10 +213,16 @@ Colab: buka notebook dari GitHub dengan link yang dipin ke commit, jalankan sel 
 
 ## 5. FAQ
 
-**Apakah EEM berhasil?** Sebagian. Di uji yang dipra-registrasi (bab 10), EEM non-inferior terhadap reflection RAG (C1)
+**Apakah EEM berhasil?** Sebagian. Di uji yang ditetapkan sebelumnya (bab 10), EEM non-inferior terhadap reflection RAG (C1)
 tetapi tidak terbukti non-inferior terhadap agen tanpa memori (C0: 60 vs C2: 48 dari 280 tugas), dan tidak ada yang
-ditolak di RQ3. Baris outcome deterministiknya akurat (100% setelah update). Pilot dev sudah menunjukkan arah yang sama
-(C2 28/100 vs C0 38/100), dan hasilnya dilaporkan apa adanya.
+ditolak di RQ3. Baris outcome deterministiknya akurat (100% setelah update), tetapi catatan yang benar hanya
+di-retrieve sekitar separuh waktu, lalu sering diabaikan. Pilot dev sudah menunjukkan arah yang sama (C2 28/100 vs C0
+38/100). Setelah review (simulasi), sekadar menampilkan docs terkini setelah gagal (DR) menyelesaikan 96 dari 280; kalau dihitung sebagai lookup
+sungguhan (DRC), 73, dan itu tidak signifikan. Semuanya dilaporkan apa adanya.
+
+**Apakah hasil negatif boleh untuk skripsi?** Boleh: analisisnya dikunci sebelum data, run-nya bisa direproduksi, dan
+paper menyatakan dengan jelas apa yang terbukti dan apa yang tidak. Jawaban "tidak" yang jelas dari uji yang dirancang
+dengan baik tetaplah sebuah hasil.
 
 **Kenapa prosesnya banyak sekali (review, keputusan, freeze)?** Karena aturan pemilik skripsi mewajibkannya (HANDOFF
 bagian 2) dan karena eksperimen LLM punya banyak derajat kebebasan tersembunyi. Proses inilah yang membuat angkanya
@@ -221,7 +234,7 @@ tetap bisa di-replay; model yang di-host pihak lain bisa berubah diam-diam).
 **Kenapa API sintetis?** Supaya ground truth setiap error diketahui (drift vs kesalahan agen) dan supaya drift serta
 beban bisa dikendalikan. Paper menyatakan ini sebagai keterbatasan (drift-nya lebih padat daripada di API nyata).
 
-**Mulai baca kode dari mana?** `acc/controller.py` (128 baris) -> `agent/gateway.py` -> `stage3/agent/memory.py`
+**Mulai baca kode dari mana?** `acc/controller.py` (sekitar 150 baris) -> `agent/gateway.py` -> `stage3/agent/memory.py`
 (`EEMStore`) -> `stage3/agent/loop.py` (`run_task`).
 
 ## 6. Keputusan yang sebaiknya diketahui lebih dulu

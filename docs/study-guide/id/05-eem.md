@@ -167,7 +167,7 @@ Semuanya memakai satu interface (`Memory`: `retrieve`, `render`, `on_error`, `on
 
 C2 - C1 mengukur struktur EEM **dan** outcome update sekaligus; C2-OU memisahkan kontribusi outcome update.
 
-DR ditambahkan setelah review konferensi (`docs/rq1_followup_design.md`, notebook 07): kalau agen langsung melihat
+DR ditambahkan setelah review konferensi simulasi (`docs/rq1_followup_design.md`, notebook 07): kalau agen langsung melihat
 skema terkini setiap kali panggilan gagal, apakah ia mengalahkan EEM? DR tidak memakai langkah maupun panggilan LLM,
 jadi ia baseline yang cukup kuat untuk strategi "refresh dokumentasi"; C0-C3 tidak berubah (satu unit C0 yang
 tersimpan di-replay dulu sebelum DR dijalankan).
@@ -187,6 +187,8 @@ dengan kode tempat unit DR dijalankan.
 2. Berikan contoh ketika mencatat sebuah nilai akan membocorkan data tugas.
 3. Kenapa `merge` mempertahankan item lama alih-alih menghapusnya?
 4. Dengan k = 5 dan k_s = 3, paling banyak berapa catatan yang bisa berasal dari link? (2, lalu diisi dari ranking.)
+
+Hasil DR dan DRC: bab 10 bagian 6.2-6.3 (DR 96 vs C0 60 dari 280; DRC 73, tidak signifikan).
 
 Bagaimana kinerja catatan di uji sungguhan? Bab 10 bagian 3: saat outcome update, catatan C2 menyebut perubahan
 yang benar di 100% kasus; sebelum ada baris outcome, baris refleksi LLM saja hanya menyebutnya di 10%.

@@ -92,12 +92,12 @@ Terpilih: **alpha 0.25, beta 0.25, epsilon 0.05, kappa 0.8, n_c 32**.
 - Perbandingan utama (ACC dikurangi baseline, 10 seed berpasangan; goodput ternormalisasi kecuali disebut lain;
   sign-flip eksak p = 0,002, setelah koreksi Holm 0,0117, kecuali dicatat lain di `HANDOFF.md`):
   - vs window tetap W = 4: **+0,444**; vs token bucket 15/detik: **+0,558**;
-  - CAP-steady vs W = 4: -0,069 dan CAP-burst vs W = 24: -0,063 (ACC lebih rendah, **sesuai pra-registrasi**: window
+  - CAP-steady vs W = 4: -0,068 dan CAP-burst vs W = 24: -0,063 (ACC lebih rendah, **sesuai prediksi yang ditetapkan sebelumnya**: window
     tetap yang dituning untuk satu rezim bisa mengalahkan ACC di rezim itu);
   - CAP-drop vs W = 12: **+0,350** (adaptasi terbayar saat kapasitas berubah);
   - goodput RATE-steady vs W = 20: +0,008, setara dalam +-0,05 (TOST);
   - laju overload RATE-steady vs W = 20: **+0,073, ACC lebih tinggi. Ini bertentangan dengan ekspektasi yang
-    dipra-registrasi** dan dilaporkan apa adanya.
+    ditetapkan sebelumnya** dan dilaporkan apa adanya.
 - Ablasi (sel terbebani yang feasible dari 8): tanpa cabang 429 = 7, konfigurasi kappa = 1 terbaik = 5, konfigurasi
   beku dengan kappa = 1 = 3, tanpa cabang latensi = 1, no decrease = 0. Cabang latensi dan *adanya* penurunan itu esensial
   (varian "no decrease" tidak bisa menunjukkan bahwa penurunannya harus multiplikatif; Bab IV r3 membatasi klaimnya ke situ).
@@ -139,9 +139,9 @@ Cara membacanya: tanpa window, 75% attempt adalah 503, rata-rata 3,4 attempt per
 dilayani melanggar SLO. ACC menemukan window sekitar 4-5 dengan sendirinya; W = 4 sedikit lebih baik *di sini* karena
 ia adalah oracle untuk rezim ini.
 
-## 9. Follow-up RQ2 (setelah review konferensi)
+## 9. Follow-up RQ2 (setelah review konferensi simulasi)
 
-Reviewer yang ketat bilang ACC hanya dibandingkan dengan limit *statis* yang di-tune pada skenario yang sama.
+Reviewer (simulasi) yang ketat bilang ACC hanya dibandingkan dengan limit *statis* yang di-tune pada skenario yang sama.
 Follow-up ini (`docs/rq2_followup_design.md`, ditetapkan sebelum run yang valid) menanyakan tiga hal:
 
 - **F1, baseline adaptif.** Tiga limiter sisi klien yang sudah dipublikasikan, diimplementasikan ulang di
@@ -158,6 +158,9 @@ Follow-up ini (`docs/rq2_followup_design.md`, ditetapkan sebelum run yang valid)
 
 Dua kebiasaan aman di runner: setiap hasil membawa hash konfigurasi *dan* hash kode controller, jadi resume tidak
 pernah mencampur hasil dari kode yang berbeda; dan file seleksi mencatat digest hasil dev yang dipakai.
+
+Hasilnya (F1: tidak ada limiter adaptif yang feasible di ke-8 sel; F2: ACC 7 dari 8 sel baru; F3: overload saat event
+13,7% -> 9,1% / 4,6%): [bab 10 bagian 6.4](10-hasil.md).
 
 ## 10. Cek pemahaman
 

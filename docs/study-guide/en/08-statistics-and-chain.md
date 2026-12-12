@@ -74,7 +74,7 @@ change" items, retrieval recall, repeat exposures, C1's duplicate crowding.
 
 ## 5. The S3.4 pilot chain (done 2026-11-27)
 
-`s34.Chain` is a state machine driven by notebook 05; it stops only at pre-registered pauses.
+`s34.Chain` is a state machine driven by notebook 05; it stops only at pre-specified pauses.
 
 ```mermaid
 flowchart LR
@@ -88,7 +88,7 @@ flowchart LR
 
 Outcome (`docs/evidence/s34_chain_2026-11-27.json`): wording **W1**; pilot C0 success 0.380 accepted; no decoding
 switch fired (fallback ~0.1%, truncation 0); all six EEM configs within one task per stream of each other (solved of
-80: 18, 20, 19, 17, 18, 17), so the pre-registered tie-break (fewer API calls) chose **cfg5: k = 5, k_s = 3,
+80: 18, 20, 19, 17, 18, 17), so the pre-specified tie-break (fewer API calls) chose **cfg5: k = 5, k_s = 3,
 theta_link = 0.65**; final gate 11.41 h used + 46.15 h projected = 57.56 of 60 h, no cuts, 20 tasks per stream.
 
 Machinery worth knowing: a write-once chain log with a fingerprint; `USER_DECISION` / `EXPECT_LOG` cells for answering
@@ -137,7 +137,24 @@ freeze commit with an identical hash. In the RQ1 graph only NI3 was rejected (p 
 then moved to S3, which stayed unrejected); the RQ3 graph rejected nothing. The numbers and how to read them are in
 [chapter 10](10-results.md).
 
-## 7. Self-check
+## 7. Words that matter: pre-specified, confirmatory, exploratory, data-suggested
+
+The paper chooses these words carefully, and a reviewer will check them.
+
+| Word | Meaning here | Examples |
+|------|--------------|----------|
+| **pre-specified** | hypotheses, margins, alpha and analysis code fixed in a committed file before the runs or results they test were produced (for the follow-ups, after other data had been seen: see *data-suggested*). The paper says *pre-specified*, not *pre-registered*, because nothing was filed in a public registry such as OSF; the S3.5 analysis was frozen and published as the GitHub release `s35-freeze` on 30 November 2026 | the RQ1/RQ3 graphs, the frozen RQ2 configuration and pre-test analysis (commits 8988ece and fa00421, 14 Nov), H-DR1, H-DRC1, the RQ2 follow-up tests |
+| **confirmatory** | a pre-specified test whose result counts as evidence for or against a claim | NI1, NI3, S1, S3, E2, E4; NI-R1, S-R1, R2; the RQ2 primary endpoints; H-DR1, H-DRC1; F1/F3 tests |
+| **descriptive** | numbers reported to help understanding, with no claim; p values, if shown, only indicate size | the arms on streams 2000-2004, DR vs C2, the RQ3 infrastructure table |
+| **exploratory / post hoc** | analyses thought of after seeing the data | `docs/evidence/review_analyses_2026-12-10/` (position block 11-15, repeat-exposure breakdown, power of NI1) |
+| **data-suggested** | a pre-specified test whose *idea* came from looking at the test data, run on data that were already unblinded | DR and DRC: designed after the documentation-lookup analysis, run on the same 14 test streams |
+| **inconclusive** | a test that did not reject; it does not show the opposite | H-DRC1 (p = 0.071); NI1 (low power, about 18.5%) |
+
+Rule of thumb for your friends: the strongest claims rest on the confirmatory results of the blinded RQ1/RQ3 phase
+(chapter 10 sections 2 and 5) and on RQ2 (held-out seeds); the follow-ups support claims only with their qualifier
+(the paper's abstract mentions them that way); everything else explains.
+
+## 8. Self-check
 
 1. With 10 seeds of which 3 are ties, what is the smallest possible one-sided sign-flip p? (2^-7 = 0.0078.)
 2. Why does S1 start with weight 0?

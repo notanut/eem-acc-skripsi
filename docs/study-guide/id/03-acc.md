@@ -1,6 +1,6 @@
 # 03. ACC: pengendali konkurensi AIMD
 
-> Level: menengah. Kode: `src/eem_acc/acc/controller.py` (128 baris), `src/eem_acc/agent/gateway.py`.
+> Level: menengah. Kode: `src/eem_acc/acc/controller.py` (sekitar 150 baris), `src/eem_acc/agent/gateway.py`.
 > Paper: Section III-C, Algorithm 2 (`docs/section3_revised.md`).
 
 ## 1. Idenya
@@ -55,7 +55,7 @@ def next_window(self, w, f, dl):
             return w
         return max(c.w_min, math.floor(w * (1.0 - c.alpha * dl) + _FLOOR_EPS))
     if (not c.use_latency_branch) or dl <= 0:                        # 4. sehat
-        return min(w + 1, c.w_max)
+        return min(w + 1, c.w_max) if self._may_grow(w) else w   # _may_grow: selalu True kecuali validation dinyalakan
     return w                                                         # 5. pita toleransi
 ```
 
@@ -65,7 +65,8 @@ Hal yang perlu diperhatikan:
 - **Flag membuat baseline dan ablasi cukup dengan satu kelas**: `use_throttle_branch=False` (ablasi tanpa 429),
   `use_latency_branch=False` (ablasi tanpa latensi), `multiplicative_decrease=False` (ablasi "no decrease": kedua cabang penurunan menahan W, jadi window hanya naik
   atau tetap; sampai 2026-12-09 namanya "additive only" dan `rq2_report.py` masih memakai label itu),
-  `frozen=True` (window tetap W = w0).
+  `frozen=True` (window tetap W = w0), dan sejak follow-up RQ2 `validation="half"` / `"limited"` (hanya naik kalau
+  window benar-benar terpakai; bab 04 bagian 9; default `"none"` mempertahankan perilaku yang dibekukan).
 - **Tidak ada nilai default hiperparameter**: `ACCConfig` memaksa kamu memberikan alpha, beta, epsilon, n_c, w0,
   w_min, w_max, dan l_target, karena semuanya keputusan eksperimen.
 - `record(status, latency, now)` menambahkan ke buffer interval; saat buffer berisi `n_c` entri, ia menghitung F dan

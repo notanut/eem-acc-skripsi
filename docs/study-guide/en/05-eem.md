@@ -166,7 +166,7 @@ All share one interface (`Memory`: `retrieve`, `render`, `on_error`, `on_success
 
 C2 - C1 measures EEM's structure **and** outcome update together; C2-OU separates the outcome update.
 
-DR was added after the conference reviews (`docs/rq1_followup_design.md`, notebook 07): if an agent simply sees
+DR was added after the simulated conference reviews (`docs/rq1_followup_design.md`, notebook 07): if an agent simply sees
 the current schema whenever a call fails, does it beat EEM? It costs no step and no LLM call, so it is an upper-ish
 baseline for "refresh the docs" strategies; C0-C3 are unchanged (a stored C0 unit is replayed before the DR runs).
 
@@ -184,6 +184,8 @@ the DR units ran at.
 2. Give an example where recording a value would leak task data.
 3. Why does `merge` keep the old items instead of deleting them?
 4. With k = 5 and k_s = 3, how many notes can come from links at most? (2, then fill from the ranking.)
+
+DR and DRC results: chapter 10 sections 6.2-6.3 (DR 96 vs C0 60 of 280; DRC 73, not significant).
 
 How did the notes do in the real test? Chapter 10 section 3: at an outcome update C2's notes named the true change
 in 100% of cases; before any outcome line existed, the LLM's reflection line alone named it in 10%.

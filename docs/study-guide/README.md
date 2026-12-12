@@ -21,7 +21,7 @@ Ditulis untuk teman, reviewer, dan kontributor berikutnya. Dua bahasa, isi sama:
 
 **Learning paths / Jalur belajar**
 - 1 hour, "what is it?" / 1 jam, "ini apa?": 01 -> 03 (sections 1-3) -> 05 (sections 1-3).
-- Just the results / Hasilnya saja: 01 -> 10 (then 08 sections 1-3 for the statistics / lalu bab 08 bagian 1-3 untuk statistiknya).
+- Just the results / Hasilnya saja: 01 -> 10 (then 08 sections 1-3 and 7 for the statistics and the wording / lalu bab 08 bagian 1-3 dan 7 untuk statistik dan istilahnya).
 - Run code yourself / Coba jalankan sendiri: 02 -> 03 -> 04 -> 09 (exercises / latihan).
 - Thesis defence prep / Persiapan sidang: everything, then the `docs/*_spec.md` files. / semua bab, lalu file `docs/*_spec.md`.
 
@@ -51,6 +51,8 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | 2026-12-09 | Chapter IV reordered (RQ1 first; one part file per section) | 04, 09, 10 (EN + ID): paths to the new part files / path ke file bagian yang baru |
 | 2026-12-09 | 6-page IEEE version (`tools/build_ieee_paper.py`, `docs/paper_ieee/`) | 09 reference map (EN + ID): new tool row / peta referensi 09: baris alat baru |
 | 2026-12-09 | Full draft in IEEE format (`tools/build_ieee_full.py`, `docs/paper_ieee_full/`) | 09 reference map (EN + ID): new tool row / peta referensi 09: baris alat baru |
+| 2026-12-10/11 | RQ2 follow-up code (`acc/baselines.py`, window validation), RQ1 arms DR and DRC (`agent/loop.py`), notebooks 07-08 | 04 section 9, 05 section 7, 09 map (EN + ID) / 04 bagian 9, 05 bagian 7, peta 09 |
+| 2026-12-12 | `e833d79` (all follow-up results in; 6-page IEEE paper final after three rounds of simulated reviews; not yet submitted) | 10: new section 6 (review analyses, DR, DRC, RQ2 F1-F3) and summary; 08: new section 7 (pre-specified, confirmatory, exploratory, data-suggested); "pre-registered" -> "pre-specified" everywhere; status in 01, 04, 05, 07, 09; paper files and evidence in the 09 map / 10: bagian 6 baru dan ringkasan; 08: bagian 7 baru (istilah); "pre-registered" -> "pre-specified" (ID: "ditetapkan sebelumnya"); status dan peta diperbarui |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 results are the frozen analysis of the finished test phase

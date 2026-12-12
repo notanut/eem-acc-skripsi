@@ -126,6 +126,7 @@ that this section lists every module, notebook, tool and experiment script by it
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | RQ2 follow-up (`docs/rq2_followup_design.md`): adaptive baselines, window validation, new regimes; runs and analysis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | design aid, smoke test (not results) |
 | `configs/rq2_frozen.json` | frozen ACC config + dev margins |
+| `configs/rq2_followup_selected.json` | RQ2 follow-up selection (dev seeds only, committed before the test files were read) |
 | `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | canary prompts, library pins |
 
 ### Paper text and evidence (not code)
@@ -136,6 +137,12 @@ that this section lists every module, notebook, tool and experiment script by it
 | `docs/section4_eem_details.md` | EEM fine print moved out of Section III (outcome-update rules) |
 | `docs/chapter4.md` | Chapter IV (assembled; RQ1 first): parts `docs/chapter4_a_setup.md` ... `chapter4_f_limitations.md`, records in `docs/chapter4_notes.md` |
 | `docs/paper_draft.md` | full paper draft (Sections I-V, references, appendices) |
+| `docs/paper_ieee/main.pdf` (+ `main.tex`, `refs.tex`) | the 6-page IEEE paper (final after the third review round) |
+| `docs/paper_ieee_full/main.pdf` | the full draft typeset in IEEE format (nothing cut) |
+| `docs/paper_ieee/response_to_reviewers.md` | response letter to the simulated conference reviews (`reviews/2026-12-1*-review*`) |
+| `docs/rq2_followup_design.md`, `docs/rq1_followup_design.md`, `docs/rq1_followup2_design.md` | follow-up designs, each fixed before its runs |
+| `docs/evidence/review_analyses_2026-12-10/` | post hoc analyses for the reviews (positions, repeat exposures, lookups, power, thresholds) |
+| `docs/evidence/rq2_followup_2026-12-10/`, `docs/evidence/rq1_followup_2026-12-11/`, `docs/evidence/rq1_followup2_2026-12-12/` | follow-up results (RQ2 F1-F3, DR, DRC) |
 | `docs/evidence/rq2_v2_analysis_2026-12-08/` | RQ2 tables, figures and extra facts (re-computed 2026-12-08) |
 | `docs/evidence/s35_results_2026-12-09/` | RQ1/RQ3: `primary.json`, `full_T.json`, `full_S.json`, final bundle, reproduction scripts |
 | `docs/bimbingan/cheatsheet-bimbingan.md` | supervisor-meeting cheat sheet (Indonesian) |
@@ -203,10 +210,15 @@ Colab: open a notebook from GitHub with a commit-pinned link, run cells top to b
 
 ## 5. FAQ
 
-**Did EEM work?** Partly. In the pre-registered test (chapter 10) EEM was non-inferior to reflection RAG (C1) but was
+**Did EEM work?** Partly. In the pre-specified test (chapter 10) EEM was non-inferior to reflection RAG (C1) but was
 not shown non-inferior to an agent with no memory (C0: 60 vs C2: 48 of 280 tasks), and nothing was rejected in RQ3.
-Its deterministic outcome lines were accurate (100% after an update). The dev pilot had already pointed the same way
-(C2 28/100 vs C0 38/100), and the result is reported as it came out.
+Its deterministic outcome lines were accurate (100% after an update), but correct notes were retrieved only about half
+the time and then often ignored. The dev pilot had already pointed the same way (C2 28/100 vs C0 38/100). After the
+reviews (simulated), simply showing the current docs after a failure (DR) solved 96 of 280; charged as a real lookup (DRC), 73,
+which was not significant. Everything is reported as it came out.
+
+**Is a negative result okay for a thesis?** Yes: the analysis was fixed before the data, the runs are reproducible,
+and the paper says plainly what was and was not shown. A clear "no" on a well-designed test is a result.
 
 **Why is there so much process (reviews, decisions, freezes)?** Because the user's rules require it (HANDOFF section
 2) and because an LLM experiment has many hidden degrees of freedom. The process is what makes the numbers credible.
@@ -217,7 +229,7 @@ replayed; a hosted model can change silently).
 **Why a synthetic API?** To know the ground truth of every error (drift vs agent mistake) and to control drift and
 load. The paper states this as a limitation (drift is denser than in real APIs).
 
-**Where do I start reading code?** `acc/controller.py` (128 lines) -> `agent/gateway.py` -> `stage3/agent/memory.py`
+**Where do I start reading code?** `acc/controller.py` (about 150 lines) -> `agent/gateway.py` -> `stage3/agent/memory.py`
 (`EEMStore`) -> `stage3/agent/loop.py` (`run_task`).
 
 ## 6. Decisions worth knowing first

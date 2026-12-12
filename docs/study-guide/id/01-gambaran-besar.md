@@ -27,10 +27,10 @@ Kombinasinya diukur dengan eksperimen faktorial (RQ3).
 
 ## 2. Empat pertanyaan penelitian
 
-| RQ | Pertanyaan | Cara menjawab | Status (2026-12-09) |
+| RQ | Pertanyaan | Cara menjawab | Status (2026-12-12) |
 |----|------------|---------------|---------------------|
-| RQ1 | Apakah EEM membantu pulih dari error kontrak API sepanjang rangkaian tugas? | Satu agen LLM, stream 20 tugas dengan drift, kondisi C0 (tanpa memori), C1 (reflection RAG), C2 (EEM), ... | **Selesai** (fase uji S3.5, 2026-12-09): EEM non-inferior terhadap reflection RAG (C1), **tidak** terbukti non-inferior terhadap tanpa memori (C0); bab 10 |
-| RQ2 | Apakah ACC melindungi API saat konkurensi tinggi? | Server simulasi + agen terskrip (bukan LLM), banyak seed | **Selesai**: hasil di `HANDOFF.md` bagian 8 |
+| RQ1 | Apakah EEM membantu pulih dari error kontrak API sepanjang rangkaian tugas? | Satu agen LLM, stream 20 tugas dengan drift, kondisi C0 (tanpa memori), C1 (reflection RAG), C2 (EEM), ... | **Selesai** (fase uji S3.5, 2026-12-09): EEM non-inferior terhadap reflection RAG (C1), **tidak** terbukti non-inferior terhadap tanpa memori (C0). Follow-up: menampilkan docs terkini setelah gagal (DR) mengalahkan C0; lookup berbayar (DRC) inconclusive; bab 10 |
+| RQ2 | Apakah ACC melindungi API saat konkurensi tinggi? | Server simulasi + agen terskrip (bukan LLM), banyak seed | **Selesai**: hasil di `HANDOFF.md` bagian 8; follow-up dengan baseline adaptif, rezim baru, dan validasi window (bab 10 bagian 6.4) |
 | RQ3 | Bagaimana EEM dan ACC bekerja bersama saat drift dan overload terjadi bersamaan? | 4 agen LLM + 32 agen latar terskrip pada server yang terbebani, {C0, C2} x {tanpa window, ACC} | **Selesai**: tidak ada hipotesis yang ditolak; ACC menghilangkan overload untuk setiap agen (deskriptif); bab 10 |
 | RQ4 | Seberapa sensitif hasil terhadap hiperparameter? | ACC: grid dev RQ2 (243 konfigurasi). EEM: sweep seleksi S3.4 | ACC selesai, seleksi EEM selesai |
 
@@ -82,10 +82,12 @@ Pemilik skripsi meminta "semurah mungkin". Maka:
 | S3.3 | Backend LLM nyata, replay cache, canary, runner, pengecekan Colab | `stage3/llm/`, notebook 04 |
 | S3.4 | Rantai pilot otomatis: wording docs, pilot, budget gate, freeze, seleksi EEM | `stage3/s34*.py`, notebook 05 |
 | S3.5 | Analisis yang dibekukan + rantai uji yang di-blind | `stage3/analysis/`, `stage3/s35.py`, notebook 06 |
+| Paper | Bab IV, draf lengkap, paper IEEE 6 halaman (LaTeX), tiga putaran review konferensi simulasi (reviewer LLM; belum disubmit) | `docs/chapter4*.md`, `docs/paper_draft.md`, `docs/paper_ieee/` |
+| Follow-up | Jawaban atas review: baseline adaptif RQ2 + rezim baru + validasi window; lengan RQ1 DR dan DRC | `acc/baselines.py`, `experiments/*followup*`, notebook 07-08 |
 
 Setiap tahap memakai disiplin yang sama (`HANDOFF.md` bagian 2): **spec -> kode + test -> jalankan test -> review
 independen -> prompt second opinion untuk LLM lain -> commit -> update HANDOFF**. Itu sebabnya folder `reviews/`
-berisi ~85 file dan `HANDOFF.md` memuat lebih dari 200 keputusan bernomor (D1-D231). Kamu tidak perlu membaca
+berisi ~110 file dan `HANDOFF.md` memuat lebih dari 200 keputusan bernomor (D1-D231). Kamu tidak perlu membaca
 semuanya: bab 09 menunjukkan mana yang penting.
 
 ## 6. Tiga ide yang perlu diingat

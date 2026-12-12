@@ -27,10 +27,10 @@ factorial experiment (RQ3).
 
 ## 2. The four research questions
 
-| RQ | Question | How it is answered | Status (2026-12-09) |
+| RQ | Question | How it is answered | Status (2026-12-12) |
 |----|----------|--------------------|---------------------|
-| RQ1 | Does EEM improve recovery from API-contract errors over a stream of tasks? | One LLM agent, 20-task streams with drift, conditions C0 (no memory), C1 (reflection RAG), C2 (EEM), ... | **Done** (S3.5 test phase, 2026-12-09): EEM non-inferior to reflection RAG (C1), **not** shown non-inferior to no memory (C0); chapter 10 |
-| RQ2 | Does ACC protect the API under concurrency? | Simulated server + scripted (non-LLM) agents, many seeds | **Done**: results in `HANDOFF.md` section 8 |
+| RQ1 | Does EEM improve recovery from API-contract errors over a stream of tasks? | One LLM agent, 20-task streams with drift, conditions C0 (no memory), C1 (reflection RAG), C2 (EEM), ... | **Done** (S3.5 test phase, 2026-12-09): EEM non-inferior to reflection RAG (C1), **not** shown non-inferior to no memory (C0). Follow-ups: showing the current docs after a failure (DR) beat C0; a charged lookup (DRC) was inconclusive; chapter 10 |
+| RQ2 | Does ACC protect the API under concurrency? | Simulated server + scripted (non-LLM) agents, many seeds | **Done**: results in `HANDOFF.md` section 8; follow-up with adaptive baselines, new regimes and window validation (chapter 10 section 6.4) |
 | RQ3 | How do EEM and ACC combine when drift and overload happen together? | 4 LLM agents + 32 scripted background agents on a loaded server, {C0, C2} x {no window, ACC} | **Done**: nothing rejected; ACC removed overload for every agent (descriptive); chapter 10 |
 | RQ4 | How sensitive are results to hyperparameters? | ACC: the RQ2 dev grid (243 configs). EEM: the S3.4 selection sweep | ACC done, EEM selection done |
 
@@ -82,9 +82,11 @@ The user asked for "as affordable as possible". So:
 | S3.3 | Real LLM backend, replay cache, canary, runner, Colab checks | `stage3/llm/`, notebook 04 |
 | S3.4 | Automatic pilot chain: docs wording, pilot, budget gate, freeze, EEM selection | `stage3/s34*.py`, notebook 05 |
 | S3.5 | Frozen analysis + blinded test chain | `stage3/analysis/`, `stage3/s35.py`, notebook 06 |
+| Paper | Chapter IV, full draft, 6-page IEEE paper (LaTeX), three rounds of simulated conference reviews (LLM reviewers; not yet submitted) | `docs/chapter4*.md`, `docs/paper_draft.md`, `docs/paper_ieee/` |
+| Follow-ups | Answers to the reviews: RQ2 adaptive baselines + new regimes + window validation; RQ1 arms DR and DRC | `acc/baselines.py`, `experiments/*followup*`, notebooks 07-08 |
 
 Every stage followed the same discipline (`HANDOFF.md` section 2): **spec -> code + tests -> run tests -> independent
-review -> second-opinion prompt for another LLM -> commit -> HANDOFF update**. That is why `reviews/` has ~85 files
+review -> second-opinion prompt for another LLM -> commit -> HANDOFF update**. That is why `reviews/` has ~110 files
 and `HANDOFF.md` lists more than 200 numbered decisions (D1-D231). You do not need to read them all: chapter 09 tells
 you which ones matter.
 

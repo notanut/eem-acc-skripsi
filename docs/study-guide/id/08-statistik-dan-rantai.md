@@ -76,7 +76,7 @@ change", recall retrieval, paparan berulang, dan penumpukan duplikat di C1.
 
 ## 5. Rantai pilot S3.4 (selesai 2026-11-27)
 
-`s34.Chain` adalah state machine yang dijalankan notebook 05; ia hanya berhenti di jeda yang sudah dipra-registrasi.
+`s34.Chain` adalah state machine yang dijalankan notebook 05; ia hanya berhenti di jeda yang sudah ditetapkan sebelumnya.
 
 ```mermaid
 flowchart LR
@@ -90,7 +90,7 @@ flowchart LR
 
 Hasil (`docs/evidence/s34_chain_2026-11-27.json`): wording **W1**; sukses pilot C0 0,380 diterima; tidak ada switch
 decoding yang terpicu (fallback ~0,1%, truncation 0); keenam konfigurasi EEM berada dalam satu tugas per stream satu sama
-lain (selesai dari 80: 18, 20, 19, 17, 18, 17), sehingga tie-break yang dipra-registrasi (panggilan API lebih sedikit)
+lain (selesai dari 80: 18, 20, 19, 17, 18, 17), sehingga tie-break yang ditetapkan sebelumnya (panggilan API lebih sedikit)
 memilih **cfg5: k = 5, k_s = 3, theta_link = 0.65**; gate akhir 11,41 jam terpakai + 46,15 jam proyeksi = 57,56 dari 60
 jam, tanpa pemotongan, 20 tugas per stream.
 
@@ -142,7 +142,24 @@ T pada commit freeze dengan hash yang identik. Di graf RQ1 hanya NI3 yang ditola
 lalu pindah ke S3, yang tetap tidak ditolak); graf RQ3 tidak menolak apa pun. Angka dan cara membacanya ada di
 [bab 10](10-hasil.md).
 
-## 7. Cek pemahaman
+## 7. Kata-kata yang penting: pre-specified, konfirmatori, eksploratori, data-suggested
+
+Paper ini memilih kata-kata tersebut dengan hati-hati, dan reviewer akan mengeceknya.
+
+| Kata | Artinya di sini | Contoh |
+|------|-----------------|--------|
+| **pre-specified** (ditetapkan sebelumnya) | hipotesis, margin, alpha, dan kode analisis dikunci dalam file yang di-commit sebelum run atau hasil yang diuji dihasilkan (untuk follow-up, setelah data lain sudah dilihat: lihat *data-suggested*). Paper memakai *pre-specified*, bukan *pre-registered*, karena tidak ada yang didaftarkan ke registri publik seperti OSF; analisis S3.5 dibekukan dan dipublikasikan sebagai GitHub release `s35-freeze` pada 30 November 2026 | graf RQ1/RQ3, konfigurasi RQ2 yang dibekukan dan analisis pra-uji (commit 8988ece dan fa00421, 14 Nov), H-DR1, H-DRC1, uji follow-up RQ2 |
+| **konfirmatori** | uji yang ditetapkan sebelumnya dan hasilnya dihitung sebagai bukti untuk atau melawan sebuah klaim | NI1, NI3, S1, S3, E2, E4; NI-R1, S-R1, R2; endpoint primer RQ2; H-DR1, H-DRC1; uji F1/F3 |
+| **deskriptif** | angka yang dilaporkan untuk membantu pemahaman, tanpa klaim; p value, kalau ditampilkan, hanya menunjukkan besarnya | lengan di stream 2000-2004, DR vs C2, tabel infrastruktur RQ3 |
+| **eksploratori / post hoc** | analisis yang terpikir setelah melihat data | `docs/evidence/review_analyses_2026-12-10/` (blok posisi 11-15, rincian paparan ulang, power NI1) |
+| **data-suggested** | uji yang ditetapkan sebelumnya tetapi *idenya* muncul dari melihat data uji, dan dijalankan pada data yang blinding-nya sudah dibuka | DR dan DRC: dirancang setelah analisis lookup dokumentasi, dijalankan pada 14 stream uji yang sama |
+| **inconclusive** (belum dapat disimpulkan) | uji yang tidak menolak; itu tidak menunjukkan kebalikannya | H-DRC1 (p = 0,071); NI1 (power rendah, sekitar 18,5%) |
+
+Pegangan sederhana untuk teman-temanmu: klaim terkuat bertumpu pada hasil konfirmatori fase RQ1/RQ3 yang di-blind
+(bab 10 bagian 2 dan 5) dan pada RQ2 (seed yang disisihkan); follow-up hanya mendukung klaim dengan syaratnya
+(abstrak paper menyebutnya dengan cara itu); selebihnya menjelaskan.
+
+## 8. Cek pemahaman
 
 1. Dengan 10 seed yang 3 di antaranya seri, berapa p sign-flip satu sisi terkecil yang mungkin? (2^-7 = 0,0078.)
 2. Kenapa S1 mulai dengan bobot 0?
