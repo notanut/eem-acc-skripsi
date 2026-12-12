@@ -22,9 +22,23 @@
 \usepackage[hidelinks]{hyperref}
 \begin{document}
 \title{Learning from API Execution Experience? An Evaluation of Self-Reflective Memory and Adaptive Concurrency Control for LLM Agents}
-\author{\IEEEauthorblockN{Ashahra A Puspaanggraini, Natasya F Josy, Hidayaturrahman, Steven Noris}
-\IEEEauthorblockA{Computer Science Department, School of Computer Science, Bina Nusantara University\\
-Jakarta, Indonesia 11480}}
+\author{
+\IEEEauthorblockN{Ashahra A Puspaanggraini}
+\IEEEauthorblockA{\small Computer Science Department\\School of Computer Science\\Bina Nusantara University\\
+Jakarta, Indonesia 11480}
+\and
+\IEEEauthorblockN{Natasya F Josy}
+\IEEEauthorblockA{\small Computer Science Department\\School of Computer Science\\Bina Nusantara University\\
+Jakarta, Indonesia 11480}
+\and
+\IEEEauthorblockN{Hidayaturrahman}
+\IEEEauthorblockA{\small Computer Science Department\\School of Computer Science\\Bina Nusantara University\\
+Jakarta, Indonesia 11480}
+\and
+\IEEEauthorblockN{Steven Noris}
+\IEEEauthorblockA{\small Computer Science Department\\School of Computer Science\\Bina Nusantara University\\
+Jakarta, Indonesia 11480}
+}
 \maketitle
 \begin{abstract}
 LLM-based agents that call external APIs face two problems: interfaces change at run time, so calls that follow outdated documentation fail, and many agents calling the same API at once can overload it. We propose two components and evaluate them in a pre-specified study (plan committed before the test phase), blinded for the experiments with LLM agents. Execution Experience Memory (EEM) turns non-transient API errors into structured notes with a verbal reflection, shares them among agents, records what changed in a later successful call, and retrieves relevant notes into the prompt. The Adaptive Concurrency Controller (ACC) limits the API calls in flight for all agents and adapts the limit with additive-increase/multiplicative-decrease (AIMD) to measured latency and overload signals. With a 7B open-weight model on 14 task streams with schema drift, EEM was not shown to be non-inferior to an agent without memory (48 against 60 of 280 tasks solved); it was non-inferior only to reflection retrieval, which itself solved fewer tasks (38). Before a call succeeded, only 14.8\% of EEM's notes named the true change. In a pre-specified follow-up, showing the agent the current documentation of an operation right after a failure on it solved 96 of 280 tasks (one-sided \(p = 0.0013\) against no memory) when free, but 73 when the lookup was charged (one step, once per operation per task), which was not significant (one-sided \(p = 0.071\)). In a discrete-event simulation with four server regimes, ACC was the only tested method (among static windows, token buckets and ablations) that met the server-side latency SLO, call-success and overload limits in all eight loaded scenario cells, averaged over each run; on development seeds no configuration of three re-implemented adaptive limiters did, but in four milder new regimes small static limits also passed and ACC failed one cell. Against a fixed window tuned for each scenario, it lost 0.068 and 0.063 normalised goodput in two regimes, gained 0.35 where capacity changed, and, contrary to the pre-specified expectation, had a higher overload rate where a rate limit was binding (7.3\%, within the 10\% limit). Under load, both agents solved more tasks with ACC than without a window (49 against 30, not tested, and 41 against 32 of 200), but the one pre-specified test was not significant, and for EEM a fixed window of 4 did at least as well (46 against 41, descriptive). We release the simulation, the task suite, the test chain and all analysis code.
@@ -1350,20 +1364,20 @@ sensitive (descriptive, 5 seeds).
 \bibitem{R25} Y. Kong et al., ``TPTU-v2: Boosting Task Planning and Tool Usage of Large Language Model-based Agents in Real-world Industry Systems,'' in \emph{Proc. EMNLP 2024: Industry Track}, Nov. 2024, pp. 371–385, doi: 10.18653/v1/2024.emnlp-industry.27.
 \bibitem{R7} L. Wang et al., ``A survey on large language model based autonomous agents,'' \emph{Front. Comput. Sci.}, vol. 18, no. 6, Art. no. 186345, 2024, doi: 10.1007/s11704-024-40231-1.
 \bibitem{R32} G. Chen et al., ``Learning Evolving Tools for Large Language Models,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, Apr. 2025.
-\bibitem{R35} A. Gupta, ``ReliabilityBench: Evaluating LLM Agent Reliability Under Production-Like Stress Conditions,'' Jan. 2026, arXiv:2601.06112. [Online]. Available: \url{https://arxiv.org/abs/2601.06112}
+\bibitem{R35} A. Gupta, ``ReliabilityBench: Evaluating LLM Agent Reliability Under Production-Like Stress Conditions,'' Jan. 2026, arXiv:2601.06112.
 \bibitem{R8} M. Renze and E. Guven, ``Self-Reflection in Large Language Model Agents: Effects on Problem-Solving Performance,'' in \emph{Proc. 2nd Int. Conf. Foundation and Large Language Models (FLLM)}, Nov. 2024, pp. 516–525, doi: 10.1109/FLLM63129.2024.10852426.
 \bibitem{R4} A. Zhao, D. Huang, Q. Xu, M. Lin, Y.-J. Liu, and G. Huang, ``ExpeL: LLM Agents Are Experiential Learners,'' in \emph{Proc. AAAI Conf. Artificial Intelligence}, vol. 38, no. 17, pp. 19632–19642, 2024, doi: 10.1609/aaai.v38i17.29936.
 \bibitem{R27} G. Wang et al., ``Voyager: An Open-Ended Embodied Agent with Large Language Models,'' \emph{Trans. Mach. Learn. Res.}, 2024.
 \bibitem{R9} W. Xu, Z. Liang, K. Mei, H. Gao, J. Tan, and Y. Zhang, ``A-Mem: Agentic Memory for LLM Agents,'' in \emph{Advances in Neural Information Processing Systems 38 (NeurIPS)}, Dec. 2025.
 \bibitem{R12} J. Yu, Y. Ding, and H. Sato, ``DynTaskMAS: A Dynamic Task Graph-driven Framework for Asynchronous and Parallel LLM-based Multi-Agent Systems,'' in \emph{Proc. Int. Conf. Automated Planning and Scheduling (ICAPS)}, vol. 35, no. 1, 2025, doi: 10.1609/icaps.v35i1.36130.
-\bibitem{R20} J. O. Agyemang, J. J. Kponyo, O. K. Somuah, E. Amponsah, G. M. A. Boakye, and K. O.-B. O. Agyekum, ``HiveMind: OS-Inspired Scheduling for Concurrent LLM Agent Workloads,'' Apr. 2026, arXiv:2604.17111. [Online]. Available: \url{https://arxiv.org/abs/2604.17111}
+\bibitem{R20} J. O. Agyemang, J. J. Kponyo, O. K. Somuah, E. Amponsah, G. M. A. Boakye, and K. O.-B. O. Agyekum, ``HiveMind: OS-Inspired Scheduling for Concurrent LLM Agent Workloads,'' Apr. 2026, arXiv:2604.17111.
 \bibitem{R14} J. Park, J. Park, Y. Jung, H. Lim, H. Yeo, and D. Han, ``TopFull: An Adaptive Top-Down Overload Control for SLO-Oriented Microservices,'' in \emph{Proc. ACM SIGCOMM 2024 Conf.}, Aug. 2024, pp. 876–890, doi: 10.1145/3651890.3672253.
 \bibitem{R15} D. Cotroneo, R. Natella, and S. Rosiello, ``DRACO: Distributed Resource-aware Admission Control for large-scale, multi-tier systems,'' \emph{J. Parallel Distrib. Comput.}, vol. 192, Art. no. 104935, Oct. 2024, doi: 10.1016/j.jpdc.2024.104935.
 \bibitem{R16} R. Bhattacharya, Y. Gao, and T. Wood, ``Dynamically Balancing Load with Overload Control for Microservices,'' \emph{ACM Trans. Auton. Adapt. Syst.}, vol. 19, no. 4, Art. no. 22, Nov. 2024, doi: 10.1145/3676167.
 \bibitem{R17} B. Farkiani, F. Liu, and P. Crowley, ``Rethinking HTTP API Rate Limiting: A Client-Side Approach,'' in \emph{Proc. IEEE 23rd Consumer Communications \& Networking Conf. (CCNC)}, Jan. 2026, pp. 1–7, doi: 10.1109/CCNC65079.2026.11366354.
-\bibitem{R18} W. Zhou, Z. Wang, Z. Peng, H. Chen, Y. Zhang, and G. Yu, ``ATCC: Adaptive Concurrency Control for Unforeseen Agentic Transactions,'' Mar. 2026, arXiv:2603.13906. [Online]. Available: \url{https://arxiv.org/abs/2603.13906}
-\bibitem{R19} H. Lyu, D. Zhang, M. Wu, X. Wei, and H. Chen, ``CoAgent: Concurrency Control for Multi-Agent Systems,'' Jun. 2026, arXiv:2606.15376. [Online]. Available: \url{https://arxiv.org/abs/2606.15376}
-\bibitem{R21} J. She, ``AgentRM: An OS-Inspired Resource Manager for LLM Agent Systems,'' Mar. 2026, arXiv:2603.13110. [Online]. Available: \url{https://arxiv.org/abs/2603.13110}
+\bibitem{R18} W. Zhou, Z. Wang, Z. Peng, H. Chen, Y. Zhang, and G. Yu, ``ATCC: Adaptive Concurrency Control for Unforeseen Agentic Transactions,'' Mar. 2026, arXiv:2603.13906.
+\bibitem{R19} H. Lyu, D. Zhang, M. Wu, X. Wei, and H. Chen, ``CoAgent: Concurrency Control for Multi-Agent Systems,'' Jun. 2026, arXiv:2606.15376.
+\bibitem{R21} J. She, ``AgentRM: An OS-Inspired Resource Manager for LLM Agent Systems,'' Mar. 2026, arXiv:2603.13110.
 \bibitem{R22} K. Mei et al., ``AIOS: LLM Agent Operating System,'' in \emph{Proc. Conf. Language Modeling (COLM)}, Montreal, QC, Canada, Oct. 2025.
 \bibitem{R23} T. Schick et al., ``Toolformer: Language Models Can Teach Themselves to Use Tools,'' in \emph{Advances in Neural Information Processing Systems 36 (NeurIPS)}, Dec. 2023.
 \bibitem{R24} X. Li, ``A Review of Prominent Paradigms for LLM-Based Agents: Tool Use, Planning (Including RAG), and Feedback Learning,'' in \emph{Proc. 31st Int. Conf. Computational Linguistics (COLING)}, Jan. 2025, pp. 9760–9779.
@@ -1373,13 +1387,13 @@ sensitive (descriptive, 5 seeds).
 \bibitem{R13} A. Ben Hassouna, H. Chaari, and I. Belhaj, ``LLM-Agent-UMF: LLM-based Agent Unified Modeling Framework for Seamless Design of Multi Active/Passive Core-Agent Architectures,'' \emph{Inf. Fusion}, vol. 127, Art. no. 103865, Mar. 2026, doi: 10.1016/j.inffus.2025.103865.
 \bibitem{R11} R. Valiente and P. K. Pilly, ``Metacognition for Unknown Situations and Environments (MUSE),'' \emph{Neural Netw.}, vol. 194, Art. no. 108131, Feb. 2026, doi: 10.1016/j.neunet.2025.108131.
 \bibitem{R6} A. Singh, A. Ehtesham, S. Kumar, and T. T. Khoei, ``Enhancing AI Systems with Agentic Workflows Patterns in Large Language Model,'' in \emph{Proc. 2024 IEEE World AI IoT Congress (AIIoT)}, Seattle, WA, USA, May 2024, pp. 527–532, doi: 10.1109/AIIoT61789.2024.10578990.
-\bibitem{R31} S. A. Er et al., ``MemToolAgent: Leveraging Memory for Tool Using Agents Based on Environment and User Feedback,'' Jun. 2026, arXiv:2606.07909. [Online]. Available: \url{https://arxiv.org/abs/2606.07909}
+\bibitem{R31} S. A. Er et al., ``MemToolAgent: Leveraging Memory for Tool Using Agents Based on Environment and User Feedback,'' Jun. 2026, arXiv:2606.07909.
 \bibitem{R36} G. Zhang, M. Fu, K. Wang, F. Wan, M. Yu, and S. Yan, ``G-Memory: Tracing Hierarchical Memory for Multi-Agent Systems,'' in \emph{Advances in Neural Information Processing Systems 38 (NeurIPS)}, Dec. 2025.
 \bibitem{R33} B. Wu, E. Meij, and E. Yilmaz, ``Beyond Static Toolsets: Self-Evolving LLM Tool Agents via Continual Documentation Adaptation,'' in \emph{Findings of the Association for Computational Linguistics: ACL 2026}, Jul. 2026, pp. 21519–21539, doi: 10.18653/v1/2026.findings-acl.1082.
-\bibitem{R34} A. Chattopadhyay, K. Halder, and P. S. Roy, ``Robust Function Calling for LLM Agents Under Interface Drift,'' Oct. 2026, arXiv:2610.23342. [Online]. Available: \url{https://arxiv.org/abs/2610.23342}
+\bibitem{R34} A. Chattopadhyay, K. Halder, and P. S. Roy, ``Robust Function Calling for LLM Agents Under Interface Drift,'' Oct. 2026, arXiv:2610.23342.
 \bibitem{R28} J. Liu, S. Zhang, and Q. Wang, ``$\mu$ConAdapter: Reinforcement Learning-based Fast Concurrency Adaptation for Microservices in Cloud,'' in \emph{Proc. 2023 ACM Symp. Cloud Computing (SoCC)}, Oct. 2023, pp. 427–442, doi: 10.1145/3620678.3624980.
 \bibitem{R37} I. Cho, A. Saeed, J. Fried, S. J. Park, M. Alizadeh, and A. Belay, ``Overload Control for $\mu$s-scale RPCs with Breakwater,'' in \emph{Proc. 14th USENIX Symp. Operating Systems Design and Implementation (OSDI)}, Nov. 2020, pp. 299–314.
-\bibitem{R29} G. Lorenzoni, P. Alencar, and D. Cowan, ``LLM-X: A Scalable Negotiation-Oriented Exchange for Communication Among Personal LLM Agents,'' May 2026, arXiv:2605.11376. [Online]. Available: \url{https://arxiv.org/abs/2605.11376}
+\bibitem{R29} G. Lorenzoni, P. Alencar, and D. Cowan, ``LLM-X: A Scalable Negotiation-Oriented Exchange for Communication Among Personal LLM Agents,'' May 2026, arXiv:2605.11376.
 \bibitem{R30} S. Wang, S. Zhu, and R. Li, ``Runtime Policy Enforcement for MCP-Based LLM Agents,'' \emph{Electronics}, vol. 15, no. 13, Art. no. 2829, Jul. 2026, doi: 10.3390/electronics15132829.
 \bibitem{R38} M. Allman, V. Paxson, and E. Blanton, ``TCP Congestion Control,'' RFC 5681, IETF, Sep. 2009, doi: 10.17487/RFC5681.
 \bibitem{R45} M. Alizadeh et al., ``Data center TCP (DCTCP),'' \emph{ACM SIGCOMM Comput. Commun. Rev.}, vol. 40, no. 4, pp. 63–74, Oct. 2010 (Proc. ACM SIGCOMM 2010), doi: 10.1145/1851275.1851192.

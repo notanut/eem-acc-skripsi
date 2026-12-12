@@ -63,3 +63,23 @@ def test_committed_pdf_fits_the_page_limit():
 def test_to_latex_escapes_and_formats():
     s = bip.to_latex('A & B, "T_1 title," in *Venue*, 2025, doi: 10.1/x_y. [Online]. Available: https://a.b/c_d')
     assert r"A \& B" in s and r"``T\_1 title,''" in s and r"\emph{Venue}" in s and r"\url{https://a.b/c_d}" in s
+
+
+def test_preprints_cite_the_arxiv_id_without_repeating_its_url():
+    item = ("A. B, ``T,'' Jan. 2026, arXiv:2601.06112. [Online]. Available: "
+            "\\url{https://arxiv.org/abs/2601.06112}")
+    assert bip.drop_arxiv_url(item) == "A. B, ``T,'' Jan. 2026, arXiv:2601.06112."
+    other = "C. D, ``U,'' 2018. [Online]. Available: \\url{https://example.org/x}"
+    assert bip.drop_arxiv_url(other) == other                        # non-arXiv URLs stay
+    mismatch = "E, ``V,'' arXiv:1111.11111. [Online]. Available: \\url{https://arxiv.org/abs/2222.22222}"
+    assert bip.drop_arxiv_url(mismatch) == mismatch                  # only the same ID is dropped
+    refs = bip.build_refs()
+    assert "arxiv.org/abs" not in refs and refs.count("arXiv:") >= 7
+
+
+def test_author_blocks_follow_the_university_format_without_emails():
+    tex = bip.MAIN.read_text(encoding="utf-8")
+    for name in ("Ashahra A Puspaanggraini", "Natasya F Josy", "Hidayaturrahman", "Steven Noris"):
+        assert f"\\IEEEauthorblockN{{{name}}}" in tex
+    assert tex.count("Computer Science Department\\\\School of Computer Science\\\\Bina Nusantara University") == 4
+    assert "@" not in tex.split("\\maketitle")[0]
