@@ -6,8 +6,7 @@ adjusted. -->
 
 ## Title options
 
-1. **Learning from API Execution Experience? An Evaluation of Self-Reflective Memory and Adaptive Concurrency Control
-   for LLM Agents** (keeps the proposal's title and signals the evaluation; recommended)
+1. **Learning from API Execution Experience: Self-Reflective Agentic AI with Adaptive Concurrency Control** (the proposal's title; chosen by the authors)
 2. **Adaptive Concurrency Control Protects Shared APIs, but Execution Memory Does Not Help a Small LLM Agent Recover
    from Schema Drift** (states both findings; long)
 3. **Execution Experience Memory and Adaptive Concurrency Control for LLM Agents: A Pre-Specified Evaluation**

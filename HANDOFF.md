@@ -445,3 +445,5 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
 1-3. ~~RQ2 design, dev/select/test runs, analysis and figures~~ done (section 8). The three bundles (dev, test, analysis) must be archived on Drive by the user.
 4. Stage 3 (design proposal first, for approval): FastAPI wrapper with schema-drift endpoints, EEM, LLM agent loop (llama-cpp-python, Qwen2.5-7B-Instruct 4-bit), baselines, then RQ1/RQ3 experiments with checkpoint/resume on Colab T4.
 5. Chapter IV, V, Abstract; verify every cited reference.
+
+- **2026-12-23:** title changed at the user's request to the proposal title ("...: Self-Reflective Agentic AI with Adaptive Concurrency Control") in both IEEE builds, the draft and the supervisor cheatsheet; earlier review prompts keep the old title as a record. Full suite: 1440 passed, 3 skipped.

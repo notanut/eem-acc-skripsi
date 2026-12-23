@@ -293,8 +293,7 @@ Lalu catat. Jangan mengarang.
    simulasi dengan LLM). Ke konferensi mana dan kapan tenggatnya? Kalau double-blind, URL repo harus dianonimkan.
 2. **Follow-up di paper skripsi**: hasil follow-up (adaptive baselines, DR, DRC) sudah masuk Bab IV dan paper. Apakah
    Bapak/Ibu setuju, termasuk status "setelah unblinding" yang kami tulis terang-terangan?
-3. **Framing hasil EEM yang negatif**: judul draft sekarang "Learning from API Execution Experience?
-   An Evaluation of ..." (proposal + tanda tanya). Apakah Bapak/Ibu setuju paper diposisikan sebagai evaluasi, dengan
+3. **Framing hasil EEM yang negatif**: judul sekarang "Learning from API Execution Experience: Self-Reflective Agentic AI with Adaptive Concurrency Control" (judul proposal). Apakah Bapak/Ibu setuju paper diposisikan sebagai evaluasi, dengan
    ACC sebagai hasil positif dan EEM sebagai hasil negatif yang dianalisis?
 4. **Pilihan judul**: tiga opsi ada di draft.
 5. **Urutan Bab IV** (sudah kami ubah: RQ1 dulu, lalu RQ2, RQ3, RQ4, dengan satu bagian setup). Apakah Bapak/Ibu
