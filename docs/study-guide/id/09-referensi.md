@@ -71,6 +71,7 @@ bahasa.
 | Modul | Fungsinya | Bab |
 |-------|-----------|-----|
 | `src/eem_acc/stage3/llm/llama_backend.py` | backend llama.cpp, tokenizer Qwen, KV baru tiap panggilan | 07 |
+| `src/eem_acc/stage3/llm/openrouter_backend.py` | model API lewat OpenRouter: batas biaya, retry terbatas, biaya per panggilan (pilot biaya; cara menjalankan: `docs/api_pilot.md`) | 07 |
 | `src/eem_acc/stage3/llm/embed.py` | embedder MiniLM di CPU, jalur kode dipin | 07 |
 | `src/eem_acc/stage3/llm/embed_setup.py` | instal/pin library embedder di Colab | 07 |
 | `src/eem_acc/stage3/llm/cache.py` | replay cache per unit, replay ketat | 07 |
@@ -124,6 +125,7 @@ bahasa.
 | `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | run RQ2 dan analisis Bab IV |
 | `experiments/analyze_rq1_followup.py` | analisis follow-up RQ1: DR vs C0 (uji H-DR1), DR vs C2 (deskriptif) dan deskriptif lain |
 | `experiments/analyze_rq1_followup2.py` | analisis follow-up RQ1 kedua: cek (prefix, mekanisme, identitas), DRC vs C0 (uji H-DRC1), DRC vs DR dan C2 (deskriptif) |
+| `experiments/pilot_openrouter.py` | pilot biaya pada stream dev (C0 dan C2) dengan DeepSeek V4.1 Flash, di laptop tanpa GPU |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | follow-up RQ2 (`docs/rq2_followup_design.md`): baseline adaptif, validasi window, regime baru; run dan analisis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |

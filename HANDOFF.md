@@ -449,3 +449,7 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
 - **2026-12-23:** title changed at the user's request to the proposal title ("...: Self-Reflective Agentic AI with Adaptive Concurrency Control") in both IEEE builds, the draft and the supervisor cheatsheet; earlier review prompts keep the old title as a record. Full suite: 1440 passed, 3 skipped.
 
 - **2026-12-23:** author order set by the authors (by contribution, not alphabetical): Ashahra, Natasya, Steven Noris, Hidayaturrahman; both IEEE builds; a test checks the order. Document tests: 40 passed.
+
+## API models (2026-12-23, after supervisor meeting)
+- Feedback: use API models through OpenRouter, at least 3 (keep Qwen results, add DeepSeek V4.1 Flash, one mid-range model, not yet chosen); price one task first; pick a venue and fit the soft-cover date (unknown).
+- User runs locally on Windows, no more Colab. Cost pilot: experiments/pilot_openrouter.py, docs/api_pilot.md (dev stream only). Full suite: 1461 passed, 3 skipped, 2 study-guide map failures, fixed and those files re-run. Independent review done (7 findings, all addressed); review prompt reviews/2026-12-23-api-pilot-review-prompt.md. Not yet run with a real key or on Windows.
