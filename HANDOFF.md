@@ -447,3 +447,5 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
 5. Chapter IV, V, Abstract; verify every cited reference.
 
 - **2026-12-23:** title changed at the user's request to the proposal title ("...: Self-Reflective Agentic AI with Adaptive Concurrency Control") in both IEEE builds, the draft and the supervisor cheatsheet; earlier review prompts keep the old title as a record. Full suite: 1440 passed, 3 skipped.
+
+- **2026-12-23:** author order set by the authors (by contribution, not alphabetical): Ashahra, Natasya, Steven Noris, Hidayaturrahman; both IEEE builds; a test checks the order. Document tests: 40 passed.

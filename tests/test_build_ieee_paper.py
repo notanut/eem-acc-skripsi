@@ -79,7 +79,11 @@ def test_preprints_cite_the_arxiv_id_without_repeating_its_url():
 
 def test_author_blocks_follow_the_university_format_without_emails():
     tex = bip.MAIN.read_text(encoding="utf-8")
-    for name in ("Ashahra A Puspaanggraini", "Natasya F Josy", "Hidayaturrahman", "Steven Noris"):
+    for name in ("Ashahra A Puspaanggraini", "Natasya F Josy", "Steven Noris", "Hidayaturrahman"):
         assert f"\\IEEEauthorblockN{{{name}}}" in tex
     assert tex.count("Computer Science Department\\\\School of Computer Science\\\\Bina Nusantara University") == 4
     assert "@" not in tex.split("\\maketitle")[0]
+    # order is by contribution (decided by the authors), not alphabetical
+    order = [tex.index(f"\\IEEEauthorblockN{{{n}}}") for n in
+             ("Ashahra A Puspaanggraini", "Natasya F Josy", "Steven Noris", "Hidayaturrahman")]
+    assert order == sorted(order)
