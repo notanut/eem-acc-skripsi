@@ -17,8 +17,13 @@ Measures what one task really costs, without and with EEM. It uses a development
        py experiments/pilot_openrouter.py
        py experiments/pilot_openrouter.py --tasks 20
 
-Each run stops if it has spent $0.50 (`--max-usd`); one call can go slightly past the limit. Send back the newest
-`results\pilot_api\pilot-*.json` (it does not contain the key). Update later with `git pull`.
+6. Check the result on five more development streams (about $0.10, roughly a quarter of an hour):
+
+       git pull
+       py experiments/pilot_openrouter.py --tasks 20 --seeds 1002 1003 1004 1005 1006
+
+Each run stops if it has spent $0.50 (`--max-usd`); one call can go slightly past the limit. Send back the new
+`results\pilot_api\pilot-*.json` files (they do not contain the key). Update later with `git pull`.
 
 Pilot shortcuts, to be decided before any confirmatory run: word-count tokenizer for the context limit,
 bag-of-words embedder instead of MiniLM, JSON mode instead of the local grammar, provider not pinned.

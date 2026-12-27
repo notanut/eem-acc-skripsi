@@ -2,6 +2,7 @@
 
     python experiments/pilot_openrouter.py              # 1 task, without memory (C0) and with EEM (C2)
     python experiments/pilot_openrouter.py --tasks 20   # one full dev stream: a much better estimate
+    python experiments/pilot_openrouter.py --tasks 20 --seeds 1002 1003 1004 1005 1006    # several dev streams
 
 Not an experiment result: it uses the dev split only, a word-count tokenizer for the context limit and a
 bag-of-words embedder for note retrieval (the study uses MiniLM).
@@ -20,8 +21,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from eem_acc.stage3.agent.backend import BagOfWordsEmbedder, StubTokenizer      # noqa: E402
 from eem_acc.stage3.agent.loop import LoopConfig, run_rq1_unit                  # noqa: E402
-from eem_acc.stage3.apisuite.streams import sample_stream                       # noqa: E402
-from eem_acc.stage3.llm.openrouter_backend import OpenRouterBackend, load_key   # noqa: E402
+from eem_acc.stage3.apisuite.streams import SEED_RANGES, sample_stream                      # noqa: E402
+from eem_acc.stage3.llm.openrouter_backend import BudgetExceeded, OpenRouterBackend, load_key   # noqa: E402
 
 MODEL = "deepseek/deepseek-v4.1-flash-1214"
 DEV_SEED = 1000
@@ -52,15 +53,16 @@ def summarise(calls: list[dict], tasks: list[dict]) -> dict:
             "estimate_per_arm_usd": None if cost is None else cost / n * TASKS_PER_ARM}
 
 
-def run(backend_factory, n_tasks: int, out_dir: Path, model: str) -> dict:
-    spec = sample_stream(DEV_SEED, "dev")
+def run(backend_factory, n_tasks: int, out_dir: Path, model: str, seed: int = DEV_SEED,
+        spent_before: float = 0.0) -> dict:
+    spec = sample_stream(seed, "dev")                        # refuses any seed outside the dev range
     cfg = LoopConfig(k=5, k_s=3, theta_link=0.65)            # the frozen values of the main study
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    path = out_dir / f"pilot-{stamp}.json"
-    report = {"model": model, "dev_seed": DEV_SEED, "n_tasks": n_tasks, "code_commit": commit(),
+    path = out_dir / f"pilot-{stamp}-s{seed}.json"
+    report = {"model": model, "dev_seed": seed, "n_tasks": n_tasks, "code_commit": commit(),
               "embedder": "bag-of-words (pilot only)", "tokenizer": "word count (pilot only)", "conditions": {}}
-    spent = 0.0
+    spent = spent_before
     for cond in CONDITIONS:
         backend = backend_factory(spent)
         try:
@@ -68,7 +70,7 @@ def run(backend_factory, n_tasks: int, out_dir: Path, model: str) -> dict:
         except BaseException as e:                          # keep what was already paid for
             report["stopped"] = {"condition": cond, "error": f"{type(e).__name__}: {e}"[:400],
                                  "calls": backend.calls, "failed_attempts": backend.failures,
-                                 "total_spent_usd": spent + backend.spent}
+                                 "total_spent_usd": spent + backend.spent}      # includes earlier streams
             path.write_text(json.dumps(report, indent=1), encoding="utf-8")
             print(f"Stopped in {cond} after spending ${spent + backend.spent:.4f}. Saved: {path}")
             raise
@@ -76,9 +78,28 @@ def run(backend_factory, n_tasks: int, out_dir: Path, model: str) -> dict:
         report["conditions"][cond] = {"summary": summarise(backend.calls, res["tasks"]), "calls": backend.calls,
                                       "tasks": res["tasks"], "trajectories": res["trajectories"],
                                       "failed_attempts": backend.failures, "spent_usd": backend.spent}
+        report["total_spent_usd"] = spent                        # includes earlier streams
         path.write_text(json.dumps(report, indent=1), encoding="utf-8")
+        if backend.unknown_cost:                                 # the next backend would not know about it
+            raise BudgetExceeded(f"a reply came without a cost; stopped. Saved: {path}")
     report["path"] = str(path)
     return report
+
+
+def combine(reports: list[dict]) -> dict:
+    """Totals per condition over several streams."""
+    out = {}
+    for cond in CONDITIONS:
+        rows = [r["conditions"][cond]["summary"] for r in reports]
+        n = sum(r["tasks"] for r in rows)
+        total = {k: sum(r[k] for r in rows) for k in
+                 ("successes", "llm_calls", "tokens_in", "tokens_out", "format_errors", "fallbacks", "empty_replies")}
+        costs = [r["cost_usd"] for r in rows]
+        cost = None if any(c is None for c in costs) else sum(costs)
+        out[cond] = {"tasks": n, **total, "successes_per_stream": [r["successes"] for r in rows],
+                     "calls_per_stream": [r["llm_calls"] for r in rows], "cost_usd": cost,
+                     "estimate_per_arm_usd": None if cost is None else cost / n * TASKS_PER_ARM}
+    return out
 
 
 def main(argv=None) -> None:
@@ -86,23 +107,37 @@ def main(argv=None) -> None:
     ap.add_argument("--tasks", type=int, default=1, choices=range(1, 21), metavar="1..20")
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--max-usd", type=float, default=0.5, help="stop when this much has been spent")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[DEV_SEED], help="dev streams, 1000-1999")
     a = ap.parse_args(argv)
+    if len(set(a.seeds)) != len(a.seeds) or any(s not in SEED_RANGES[("rq1", "dev")] for s in a.seeds):
+        ap.error("--seeds takes different development seeds from 1000 to 1999")
     key = load_key(ROOT / ".env")
 
     def factory(spent):
         return OpenRouterBackend(a.model, key, max_usd=a.max_usd - spent)
 
-    report = run(factory, a.tasks, ROOT / "results" / "pilot_api", a.model)
-    for cond, data in report["conditions"].items():
+    reports, spent = [], 0.0
+    for seed in a.seeds:
+        print(f"Running development stream {seed} ...", flush=True)
+        try:
+            report = run(factory, a.tasks, ROOT / "results" / "pilot_api", a.model, seed, spent)
+        except BaseException:
+            left = " ".join(str(s) for s in a.seeds[len(reports):])
+            print(f"Finished streams are saved. To continue without paying for them again: --seeds {left}")
+            raise
+        spent = report["total_spent_usd"]
+        reports.append(report)
+    failed = sum(len(d["failed_attempts"]) for r in reports for d in r["conditions"].values())
+    for cond, summary in (combine(reports) if len(reports) > 1 else
+                          {c: d["summary"] for c, d in reports[0]["conditions"].items()}).items():
         print(f"\n{'without memory (C0)' if cond == 'C0' else 'with EEM (C2)'}")
-        for k, v in data["summary"].items():
+        for k, v in summary.items():
             print(f"  {k}: {v}")
-    failed = sum(len(d["failed_attempts"]) for d in report["conditions"].values())
-    print(f"\nFailed attempts: {failed}. Compare the total with the Activity page on openrouter.ai.")
-    if a.tasks < 20:
+    print(f"\nTotal spent: ${spent:.4f}. Failed attempts: {failed}. Compare with the Activity page on openrouter.ai.")
+    if a.tasks * len(a.seeds) < 20:
         print("The per-arm estimate from fewer than 20 tasks is very rough (the memory is still almost empty).")
-    print(f"Saved: {report['path']}\nSend me that file.")
-
+    print("Saved:", *[r["path"] for r in reports], sep="\n  ")
+    print("Send me " + ("that file." if len(reports) == 1 else "those files."))
 
 if __name__ == "__main__":
     main()

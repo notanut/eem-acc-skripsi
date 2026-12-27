@@ -164,3 +164,53 @@ def test_load_key_utf16(tmp_path):
     env = tmp_path / ".env"
     env.write_bytes("OPENROUTER_API_KEY=abc\r\n".encode("utf-16"))
     assert load_key(env, environ={}) == "abc"
+
+
+def _factory(spent):
+    b, _, _ = backend([reply()], max_usd=0.5 - spent)
+    return b
+
+
+def test_several_streams_are_combined(tmp_path):
+    a = pilot.run(_factory, 2, tmp_path, "m", seed=1002)
+    b = pilot.run(_factory, 2, tmp_path, "m", seed=1003, spent_before=a["total_spent_usd"])
+    assert a["path"] != b["path"] and (a["dev_seed"], b["dev_seed"]) == (1002, 1003)
+    assert b["total_spent_usd"] == pytest.approx(a["total_spent_usd"] * 2)
+    s = pilot.combine([a, b])["C2"]
+    assert s["tasks"] == 4 and s["llm_calls"] == 4 and s["cost_usd"] == pytest.approx(0.004)
+    assert len(s["calls_per_stream"]) == 2 and s["estimate_per_arm_usd"] == pytest.approx(0.001 * 280)
+
+
+@pytest.mark.parametrize("argv", [["--seeds", "2000"], ["--seeds", "1002", "1002"]])
+def test_test_streams_and_duplicates_are_refused(argv, monkeypatch):
+    monkeypatch.setattr(pilot, "load_key", lambda *a: pytest.fail("must refuse before reading the key"))
+    with pytest.raises(SystemExit):
+        pilot.main(argv)
+
+
+def test_budget_is_shared_across_streams(tmp_path):
+    with pytest.raises(BudgetExceeded):
+        pilot.run(_factory, 1, tmp_path, "m", seed=1002, spent_before=0.5)
+
+
+def test_main_runs_several_streams(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pilot, "ROOT", tmp_path)
+    monkeypatch.setattr(pilot, "load_key", lambda *a: KEY)
+
+    def make(model, key, max_usd):
+        b, _, _ = backend([reply()], max_usd=max_usd)
+        return b
+    monkeypatch.setattr(pilot, "OpenRouterBackend", make)
+    pilot.main(["--tasks", "1", "--seeds", "1002", "1003"])
+    out = capsys.readouterr().out
+    assert "Total spent: $0.0040" in out and KEY not in out
+    assert len(list((tmp_path / "results" / "pilot_api").glob("pilot-*.json"))) == 2
+
+
+def test_reply_without_cost_stops_all_later_streams(tmp_path):
+    def factory(spent):
+        b, _, _ = backend([reply(cost=None)])
+        return b
+    with pytest.raises(BudgetExceeded, match="without a cost"):
+        pilot.run(factory, 1, tmp_path, "m", seed=1002)
+    assert len(list(tmp_path.glob("pilot-*.json"))) == 1
