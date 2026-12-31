@@ -125,7 +125,7 @@ bahasa.
 | `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | run RQ2 dan analisis Bab IV |
 | `experiments/analyze_rq1_followup.py` | analisis follow-up RQ1: DR vs C0 (uji H-DR1), DR vs C2 (deskriptif) dan deskriptif lain |
 | `experiments/analyze_rq1_followup2.py` | analisis follow-up RQ1 kedua: cek (prefix, mekanisme, identitas), DRC vs C0 (uji H-DRC1), DRC vs DR dan C2 (deskriptif) |
-| `experiments/pilot_openrouter.py` | pilot biaya pada stream dev (C0 dan C2) dengan DeepSeek V4.1 Flash, di laptop tanpa GPU |
+| `experiments/pilot_openrouter.py` | pilot biaya pada stream dev (C0 dan C2, atau DR dan DRC dengan `--conditions`) dengan DeepSeek V4.1 Flash, di laptop tanpa GPU |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | follow-up RQ2 (`docs/rq2_followup_design.md`): baseline adaptif, validasi window, regime baru; run dan analisis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |

@@ -22,6 +22,13 @@ Measures what one task really costs, without and with EEM. It uses a development
        git pull
        py experiments/pilot_openrouter.py --tasks 20 --seeds 1002 1003 1004 1005 1006
 
+7. Run the two documentation arms (DR: free documentation refresh; DRC: charged lookup) on the same five streams:
+
+       git pull
+       py experiments/pilot_openrouter.py --tasks 20 --seeds 1002 1003 1004 1005 1006 --conditions DR DRC
+
+   To compare with a no-memory run made at the same time (about $0.03 more), use `--conditions C0 DR DRC`.
+
 Each run stops if it has spent $0.50 (`--max-usd`); one call can go slightly past the limit. Send back the new
 `results\pilot_api\pilot-*.json` files (they do not contain the key). Update later with `git pull`.
 

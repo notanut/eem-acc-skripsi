@@ -214,3 +214,52 @@ def test_reply_without_cost_stops_all_later_streams(tmp_path):
     with pytest.raises(BudgetExceeded, match="without a cost"):
         pilot.run(factory, 1, tmp_path, "m", seed=1002)
     assert len(list(tmp_path.glob("pilot-*.json"))) == 1
+
+
+def _fake(cost=0.001):
+    return lambda spent: backend([reply(cost=cost)])[0]
+
+
+def test_documentation_arms_run_and_are_combined(tmp_path):
+    reports = [pilot.run(_fake(), 2, tmp_path, "vendor/model", s, conditions=("DR", "DRC")) for s in (1002, 1003)]
+    assert list(reports[0]["conditions"]) == ["DR", "DRC"]
+    total = pilot.combine(reports)
+    assert list(total) == ["DR", "DRC"] and total["DR"]["tasks"] == 4
+    for cond in total:
+        tasks = [t for r in reports for t in r["conditions"][cond]["tasks"]]
+        assert total[cond]["steps"] == sum(t["steps"] for t in tasks) > 0
+        assert total[cond]["api_calls"] == sum(t["api_calls"] for t in tasks)
+
+
+def test_main_runs_only_the_chosen_arms(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pilot, "ROOT", tmp_path)
+    monkeypatch.setattr(pilot, "load_key", lambda path: KEY)
+    monkeypatch.setattr(pilot, "OpenRouterBackend", lambda model, key, max_usd: backend([reply()], max_usd=max_usd)[0])
+    pilot.main(["--conditions", "DR", "DRC"])
+    out = capsys.readouterr().out
+    assert "free documentation refresh (DR)" in out and "charged documentation lookup (DRC)" in out
+    assert "(C0)" not in out and "(C2)" not in out
+
+
+@pytest.mark.parametrize("argv", [["--conditions", "DR", "DR"], ["--conditions", "R"]])
+def test_bad_arm_choices_are_refused(argv, monkeypatch):
+    monkeypatch.setattr(pilot, "load_key", lambda path: pytest.fail("must stop before reading the key"))
+    with pytest.raises(SystemExit):
+        pilot.main(argv)
+
+
+def test_step_records_and_stamp_are_saved(tmp_path):
+    report = pilot.run(_fake(), 1, tmp_path, "vendor/model", 1002, conditions=("DR",))
+    saved = json.loads(Path(report["path"]).read_text())["conditions"]["DR"]
+    assert saved["steps"] and "refresh_sha256" in saved["stamp"]
+
+
+def test_resume_hint_keeps_model_and_remaining_limit(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pilot, "ROOT", tmp_path)
+    monkeypatch.setattr(pilot, "load_key", lambda path: KEY)
+    monkeypatch.setattr(pilot, "OpenRouterBackend",
+                        lambda model, key, max_usd: backend([(401, b"{}")], max_usd=max_usd)[0])
+    with pytest.raises(ApiError):
+        pilot.main(["--model", "vendor/x", "--max-usd", "0.3", "--conditions", "DR"])
+    out = capsys.readouterr().out
+    assert "--model vendor/x" in out and "--max-usd 0.30" in out

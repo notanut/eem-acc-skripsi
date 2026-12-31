@@ -124,7 +124,7 @@ that this section lists every module, notebook, tool and experiment script by it
 | `experiments/run_rq2.py`, `experiments/analyze_rq2.py` | RQ2 runs and Chapter IV analysis |
 | `experiments/analyze_rq1_followup.py` | RQ1 follow-up analysis: DR vs C0 (test H-DR1), DR vs C2 (descriptive) and descriptives |
 | `experiments/analyze_rq1_followup2.py` | RQ1 follow-up 2 analysis: checks (prefix, mechanism, identity), DRC vs C0 (test H-DRC1), DRC vs DR and C2 (descriptive) |
-| `experiments/pilot_openrouter.py` | cost pilot on a dev stream (C0 and C2) with DeepSeek V4.1 Flash, on a laptop without a GPU |
+| `experiments/pilot_openrouter.py` | cost pilot on a dev stream (C0 and C2, or DR and DRC with `--conditions`) with DeepSeek V4.1 Flash, on a laptop without a GPU |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | RQ2 follow-up (`docs/rq2_followup_design.md`): adaptive baselines, window validation, new regimes; runs and analysis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | design aid, smoke test (not results) |
 | `configs/rq2_frozen.json` | frozen ACC config + dev margins |
