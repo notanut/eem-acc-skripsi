@@ -494,9 +494,18 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - On another existing Windows checkout: with no local edits, delete `docs/evidence`, `src`, `experiments` and `configs`, then `git checkout -- .`; a fresh clone needs nothing.
   - Independent review (7 findings) handled; those last fixes passed the full suite but were not reviewed again. Prompt reviews/2027-01-02-windows-fixes-review-prompt.md.
 
+- **2027-01-02 (main DeepSeek experiment: plan r3 approved for building, code built, NOTHING RUN with a model):** docs/api_main_experiment_plan.md. C0, C1, C2, DR, DRC on test streams 2014-2033 (2,000 tasks), current tasks and step limit.
+  - H1: C2 solves more tasks than C0 within a fixed step budget. Then C2 > C1 and C2 > DRC (Holm). C2 against DR: interval only. A missing unit is also counted in the worst case for EEM, and the larger p counts.
+  - User's decisions: 20 streams, both secondary tests, interval only for DR, rehearsal on dev streams 1021-1022, limits $0.30 and $3.00. Expected cost $0.08 and $0.75, plus $0.10 for a follow-up with 12 extra steps (dev streams 1023-1027).
+  - Code: `experiments/run_api_main.py`, `experiments/analyze_api_main.py`, `llm/api_main.py`, `configs/api_main_test.json`; steps in docs/api_main.md. The test refuses to start while `test_approved` is false.
+  - Free checks: all 27 streams match their frozen sha256 and every arm gets the same tasks; the analysis reproduces the pilot's scores, steps, costs and repeated mistakes.
+  - Reviews: plan (another LLM: 7 findings, all applied; 6 more on the wording), code (9 findings, then 4 on the fixes; all fixed, the last 4 tested but not reviewed again). Prompts reviews/2027-01-02-main-experiment-plan-review-prompt.md and -code-review-prompt.md.
+  - Full suite on Windows: 1620 passed, 0 failed, 11 skipped. 14 deliberate mistakes in the new code were all caught by the tests.
+  - Next: the user's yes for the paid rehearsal; the supervisor's answer before the test. The draft harder-tasks plan also uses streams from 2014 and must move to 2034 or later.
+
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
-2. **Next:** the supervisor's answer on harder tasks, the user's decisions in 3 and 5.
+2. **Next:** the paid rehearsal of the main experiment (ask first), the supervisor's answer, the user's decisions in 3 and 5.
 3. **Ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling. The provider is chosen (Parasail).
-4. **Before the full run:** write the plan for new test streams, get approval.
+4. **Before the full run:** the plan for new test streams is written and the code is built (last entry); the test waits for the supervisor.
 5. **Undecided by the user:** API provider service (OpenRouter, Ark Dewaweb or DeepRelay; the pilot uses OpenRouter), mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.

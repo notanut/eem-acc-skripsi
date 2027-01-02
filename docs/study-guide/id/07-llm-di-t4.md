@@ -124,6 +124,16 @@ Penggantinya (aturan dan perintah: `docs/api_runs.md`):
 - **Kode yang sama.** Run hanya bisa dilanjutkan dengan kode, pengaturan, dan versi library yang sama.
 - **Alat teks.** Tokenizer DeepSeek menghitung token, dan MiniLM (bagian 2) membuat embedding catatan, seperti studi Qwen.
 
+**Eksperimen utama** (`api_main.py`, `experiments/run_api_main.py`, `experiments/analyze_api_main.py`; langkah: `docs/api_main.md`) menambah
+aturan, karena stream ujinya hanya bisa dipakai sekali:
+
+- Yang dijalankan tertulis di `configs/api_main_test.json`, bukan diketik. Uji hanya mulai jika sudah disetujui di sana dan commit-nya ada
+  di GitHub.
+- Kelima kondisi berjalan dalam urutan seimbang: tiap kondisi sama sering di tiap posisi, jadi jam berjalan tidak menguntungkan siapa pun.
+- Tidak ada skor atau biaya per kondisi yang ditampilkan. Saat run ditutup, sha256 tiap file dipublikasikan, baru setelah itu analisis
+  membuka filenya. Jadi tidak ada yang bisa memilih atau mengubah file setelah melihat hasil.
+- Jika ada unit yang hilang, uji juga dihitung seolah-olah EEM mendapat hasil terburuk di sana, dan p value yang lebih buruk yang dipakai.
+
 ## 9. Cek pemahaman
 
 1. Kenapa "KV cache baru per panggilan" adalah syarat *validitas* di RQ3?

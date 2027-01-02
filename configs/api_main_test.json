@@ -1,0 +1,65 @@
+{
+ "_comment": "What the main DeepSeek experiment runs (docs/api_main_experiment_plan.md). Model, provider, prices and EEM settings: api_run.json. test_approved stays false until the supervisor has answered and the user approves the test; it is turned on in the frozen commit. steps_extra: steps beyond the shortest solution and `finish`. max_usd and days cover all runs of a phase together.",
+ "test_approved": false,
+ "runs": {
+  "rehearsal": {
+   "split": "dev",
+   "seeds": [1021, 1022],
+   "conditions": ["C0", "C1", "C2", "DR", "DRC"],
+   "n_tasks": 20,
+   "steps_extra": 6,
+   "max_usd": 0.3,
+   "raise_to": null,
+   "days": null
+  },
+  "test": {
+   "split": "test",
+   "seeds": [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033],
+   "conditions": ["C0", "C1", "C2", "DR", "DRC"],
+   "n_tasks": 20,
+   "steps_extra": 6,
+   "max_usd": 3.0,
+   "raise_to": 6.0,
+   "days": 7
+  },
+  "longer": {
+   "split": "dev",
+   "seeds": [1023, 1024, 1025, 1026, 1027],
+   "conditions": ["C0", "C2"],
+   "n_tasks": 20,
+   "steps_extra": 12,
+   "max_usd": 0.5,
+   "raise_to": null,
+   "days": null
+  }
+ },
+ "stream_sha256": {
+  "1021": "5896b1d88aaee44f0b0b63ea8ea5a7ddac8b77704ceeb56fe04cadcc39322edd",
+  "1022": "3c6e8618210755e294f5c96aab80e9877fcb3324e6682810701575938f7c349a",
+  "2014": "e0a17d6315ccae0c6bf3d365c8ac0e30d2bca06007ecc88d70354df2d1a522d4",
+  "2015": "0af818786670cffcddab73feead54a20ff7aed35b239ad3ae1c3079df5826192",
+  "2016": "c502d573afe3e9f667a8c4556ef9cdb473eaadd4cc2b05eb88fb38a71f4bb6f9",
+  "2017": "0e7c4c4d4ffb61d3dec06882b79a9bfb1a00ac95be56649675e384e433e7f06a",
+  "2018": "b2826f02b4d09e2de267bc1d26c89261bab252ab9a1960b4970318c8f1f1b02b",
+  "2019": "15784a1578825b712c2762cedbdd7c2b9957ade375843713b224552212746490",
+  "2020": "f9a3b7999ef59126a7f185e3c9b94cd59f90b2d91b02a04276fddc76227daaa6",
+  "2021": "5b3a489570993602c7b9d8639d1731ba1b5698174dccf6d6435c8fd92fa1c867",
+  "2022": "a84821cfc3a942b31ce8a984e4867a330a3e30194621176a6cc0beff2d783f5f",
+  "2023": "8c861a73ebbb3c8607aa91f7ad88b3c9367a0e232ddf34d0e8e14fb10adc461c",
+  "2024": "b069a2e15ac64bfd0aae375e3ae9d18d65faba9e0352ad142528b6bcfdf9fbf0",
+  "2025": "9056d2587214ad2b0963375ff10037c83090f6ea1235a46ba024a88e2a868bf5",
+  "2026": "e45764ef33d90e01da17d6e272a79a81229e27fa7c29f79172857c06159dd2f7",
+  "2027": "cdc06a2b842e3d41b3d90a8b03aa641b89b1051a9ae4b7463cf863f1231bc52a",
+  "2028": "06e5a4c2dcbd0fce59685ae45916f8ebdf63118ca7575e85738e896bad17f048",
+  "2029": "4c05799da295b0b1fe58b3fb5742c317f7ac9a3646c917191e7cf3398a01e95e",
+  "2030": "ea4352528129a66063d7dc26239b0816837444af2a4033a05a63edc7930a1fdf",
+  "2031": "35b9b72f8c157981eb0a94b319edeeebd815c49cd975a08dd12050c791f38868",
+  "2032": "c8a57da0b8dfd6fe585bfc8cc24f59b22693b81f2348e97795d0e7241f3d49c0",
+  "2033": "41e88f02195f49982dc13d1203254cfb5335120fb71545d57e400a489fdfc508",
+  "1023": "85e9fbf9d2d11a4bf8f0159a7c4061c6b1ac10379bff4b3830157e9cae13ba39",
+  "1024": "bdb7463ee62eaf245a29b4413588b878575994f43b88198a5f7996527f492c43",
+  "1025": "79bfa3a26bfd28a76418aaff1261c86c21185a7934550baf79209f409120fb51",
+  "1026": "e79921a0fddbc7fd20ed5e5f78f2d68dfeacde038353b6f5ecbc2cbff56c2dc0",
+  "1027": "8409ccbcd1e0ccf6f94426833ef4a0b99679471a443dbc20146105dae24a0859"
+ }
+}

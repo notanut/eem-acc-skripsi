@@ -120,6 +120,15 @@ replaces them (rules and commands: `docs/api_runs.md`):
 - **Same code.** A run continues only with the same code, settings and library versions.
 - **Text tools.** DeepSeek's own tokenizer counts tokens, and MiniLM (section 2) embeds the notes, as in the Qwen study.
 
+**The main experiment** (`api_main.py`, `experiments/run_api_main.py`, `experiments/analyze_api_main.py`; steps: `docs/api_main.md`) adds
+rules, because its test streams can be used only once:
+
+- What runs is written in `configs/api_main_test.json`, not typed. The test starts only when it is approved there and the commit is on GitHub.
+- The five arms run in a balanced order: each arm is in each position equally often, so the time of day favours none.
+- Nothing printed shows a score or the cost of one arm. When the run is closed, the sha256 of every file is published, and only then does
+  the analysis open the files. So nobody can choose or change files after seeing results.
+- If a unit is missing, the test is also computed as if EEM had done as badly as possible there, and the worse p value counts.
+
 ## 9. Self-check
 
 1. Why is "fresh KV cache per call" a *validity* requirement in RQ3?

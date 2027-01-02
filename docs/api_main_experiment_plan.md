@@ -206,12 +206,13 @@ The limit and the seven days cover all test calls together, including a voided r
   run if that list is not on GitHub or a file differs from it. A file's content is not shown before that.
 - Each comparison uses every stream in which **its own two arms** are complete. Planned and achieved numbers are reported per comparison.
 - A comparison with fewer than 10 such streams has no test, only a description. Without a test of H1 there are no secondary tests.
-- **Worst case for EEM.** A stream has started once any of its five units has started. If a started stream lacks a complete unit of at
+- **Worst case for EEM.** A stream has started once a request to the model was sent for any of its five units. If a started stream lacks a complete unit of at
   least one of the two compared arms, **for whatever reason**, the test is also computed with that stream included: a missing C2 unit counts as 0
   solved, a missing C0, C1 or DRC unit as 20. The larger p value counts (section 5). Streams that never started are reported separately.
 - A code error that can change results, found before scores are seen, voids the whole test. It is repaired, frozen again and run once
   more on the same streams, if the remaining limit and days allow. A second such error ends the test phase without statistical tests. An
-  error found after scores are seen is reported, the corrected analysis is labelled as such, and nothing is run again.
+  error found after scores are seen is reported, the corrected analysis is labelled as such, and nothing is run again. Only the analysis
+  script may be corrected after the freeze without a new run; the report then says so.
 
 ## 9. Limits that remain
 
@@ -248,4 +249,6 @@ recomputed for two secondary tests instead of three.
 plan for further models; one p value per test, the larger of two; pushed commit and pushed file hashes; differences from the Qwen study;
 the drop from development to test streams, and no "cannot" or "at least as well"; the stopped pilot file. One part was not an error:
 C0's 162/168 repeated mistakes are from 2 January and 162/169 from 27 December. Both are now given with their dates. A short
-independent check of these changes gave six points on wording, all accepted.
+independent check of these changes gave six points on wording, all accepted. While building,
+two sentences of section 8 were made exact, before any run: when a stream counts as started, and that only the analysis script may be
+corrected after the freeze.

@@ -23,7 +23,9 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+from ..agent import loop as agent_loop
 from ..agent.loop import LoopConfig, run_rq1_unit
+from ..apisuite.oracle import MAX_STEPS_EXTRA
 from ..apisuite.streams import SEED_RANGES, sample_stream
 from .fsio import append_line, read_jsonl
 from .openrouter_backend import ApiError, BudgetExceeded, OpenRouterBackend
@@ -133,12 +135,14 @@ def clean_commit(root: Path) -> str:
     return _git(root, "rev-parse", "HEAD")
 
 
-def check_same_code(root: Path, commit: str) -> None:
-    """Commits that touch only documentation are allowed between the parts of a run."""
+def check_same_code(root: Path, commit: str, allowed: tuple = ()) -> list[str]:
+    """Commits that touch only documentation are allowed between the parts of a run. Returns the changed `allowed` files."""
     clean_commit(root)
-    changed = _git(root, "diff", "--name-only", commit, "--", *CODE_PATHS)
+    files = _git(root, "diff", "--name-only", commit, "--", *CODE_PATHS).splitlines()
+    changed = "\n".join(x for x in files if x not in allowed)
     if changed:
         raise RunError(f"the code differs from commit {commit[:7]} of this run, so it cannot be continued:\n{changed}")
+    return files
 
 
 def environment(tokenizer, embedder) -> dict:
@@ -277,12 +281,29 @@ def locate_calls(calls: list[dict], failures: list[dict], steps: list[dict]) -> 
     return True
 
 
+@contextlib.contextmanager
+def step_limit(extra: int):
+    """Steps a task may take beyond its shortest solution and `finish`. 6 is the study's limit and changes nothing."""
+    old = agent_loop.MAX_STEPS_EXTRA
+    agent_loop.MAX_STEPS_EXTRA = 1 + extra
+    try:
+        yield
+    finally:
+        agent_loop.MAX_STEPS_EXTRA = old
+
+
 class Run:
+    may_change: tuple = ()                                 # code files that may differ from the run's commit
+    damaged = "restore it from a backup, or move it away to run this unit again (paid)"
+    split = "dev"                                          # api_main.py has the only runs on test streams
+
     def __init__(self, folder: Path, root: Path, tokenizer, embedder, out=print):
         self.folder, self.root, self.tok, self.emb, self.out = Path(folder), Path(root), tokenizer, embedder, out
         self.spec = read_json(self.folder / "run.json")
         self.attempts = self.folder / "attempts.jsonl"
         self._checked: set[Path] = set()
+        if self.spec.get("split", "dev") != self.split:
+            raise RunError(f"{self.folder.name} is not a run on {self.split} streams")
 
     # ---- create and continue
     @classmethod
@@ -308,7 +329,7 @@ class Run:
         return cls(folder, root, tokenizer, embedder, out)
 
     def check(self) -> None:
-        check_same_code(self.root, self.spec["code_commit"])
+        check_same_code(self.root, self.spec["code_commit"], self.may_change)
         now = environment(self.tok, self.emb)
         if now != self.spec["environment"]:
             diff = {k: (self.spec["environment"].get(k), v) for k, v in now.items()
@@ -343,8 +364,7 @@ class Run:
             return False
         if path not in self._checked:
             if not self._valid(path, seed, cond):
-                raise RunError(f"{path} is damaged or belongs to another run. Restore it from a backup, or move it away "
-                               "to run this unit again (paid)")
+                raise RunError(f"{path} is damaged or belongs to another run: {self.damaged}")
             self._checked.add(path)
         return True
 
@@ -373,6 +393,18 @@ class Run:
         changes = [r["max_usd"] for r in read_jsonl(self.attempts) if r["event"] == "limit"]
         return changes[-1] if changes else self.spec["max_usd"]
 
+    # ---- what api_main.py does differently
+    def _order(self) -> list[tuple[int, str]]:
+        return unit_order(self.spec["seeds"], self.spec["conditions"])
+
+    def _ledger(self) -> Ledger:
+        return Ledger(self.folder / "ledger.jsonl", self.limit())
+
+    def _progress(self, i: int, order: list, ledger: Ledger, given_up: bool) -> None:
+        name = "{}-{}".format(*order[i])
+        self.out(f"[{i + 1}/{len(order)}] {name}: " + ("given up after too many attempts" if given_up else
+                 f"finished. Counted so far: ${ledger.total:.4f} of ${ledger.max_usd:.2f}"))
+
     # ---- work
     def work(self, key: str, max_usd: float | None = None, backend_kw: dict | None = None) -> dict:
         """Runs every unit that is not complete. Returns counts and spending, never scores."""
@@ -384,28 +416,27 @@ class Run:
                 mend_tail(f)
             if max_usd is not None and max_usd != self.limit():
                 append_line(self.attempts, json.dumps({"event": "limit", "t": _now(), "max_usd": max_usd}))
-            ledger = Ledger(self.folder / "ledger.jsonl", self.limit())
+            ledger = self._ledger()
             if ledger.overpriced:
                 raise RunError("a call of this run cost more than its upper bound: correct the prices in "
                                "configs/api_run.json and start a new run")
-            order = unit_order(self.spec["seeds"], self.spec["conditions"])
+            order = self._order()
             for seed, cond in order:                       # a damaged file stops the run before anything is paid
                 self._adopt(seed, cond)
                 self.complete(seed, cond)
-            for i, (seed, cond) in enumerate(order, 1):
+            for i, (seed, cond) in enumerate(order):
                 name = f"{seed}-{cond}"
                 if self.complete(seed, cond):
                     continue
-                if self.given_up(name):
-                    self.out(f"[{i}/{len(order)}] {name}: given up after too many attempts")
-                    continue
-                self._unit(seed, cond, name, ledger, key, backend_kw or {})
-                self.out(f"[{i}/{len(order)}] {name}: finished. Counted so far: ${ledger.total:.4f} of ${ledger.max_usd:.2f}")
+                given_up = self.given_up(name)
+                if not given_up:
+                    self._unit(seed, cond, name, ledger, key, backend_kw or {})
+                self._progress(i, order, ledger, given_up)
             return self.status(ledger)
 
     def status(self, ledger: Ledger | None = None) -> dict:
-        ledger = ledger or Ledger(self.folder / "ledger.jsonl", self.limit())
-        order = unit_order(self.spec["seeds"], self.spec["conditions"])
+        ledger = ledger or self._ledger()
+        order = self._order()
         done = [f"{s}-{c}" for s, c in order if self.complete(s, c)]
         left = [f"{s}-{c}" for s, c in order if not self.complete(s, c)]
         return {"run_id": self.spec["run_id"], "units": len(order), "complete": len(done),
@@ -416,15 +447,19 @@ class Run:
     def _unit(self, seed: int, cond: str, name: str, ledger: Ledger, key: str, backend_kw: dict) -> None:
         number = 1 + sum(r["event"] == "start" and r["unit"] == name for r in read_jsonl(self.attempts))
         append_line(self.attempts, json.dumps({"event": "start", "t": _now(), "unit": name, "attempt": number}))
-        result, error = "interrupted", None
+        result, error, code = "interrupted", None, None
         try:
             s = self.spec
             backend = MeteredBackend(s["model"], key, ledger, s["provider"], s["prices"], name, number, **backend_kw)
-            stream = sample_stream(seed, "dev")
-            res = run_rq1_unit(stream, cond, backend, self.emb, self.tok, LoopConfig(**s["loop"]), n_tasks=s["n_tasks"])
+            stream = sample_stream(seed, self.split)
+            extra = s.get("steps_extra", MAX_STEPS_EXTRA - 1)
+            with step_limit(extra):
+                res = run_rq1_unit(stream, cond, backend, self.emb, self.tok, LoopConfig(**s["loop"]),
+                                   n_tasks=s["n_tasks"])
             located = locate_calls(backend.calls, backend.failures, res["steps"])
             write_json(self.unit_path(seed, cond), {
                 "run_id": s["run_id"], "seed": seed, "condition": cond, "attempt": number, "finished": _now(),
+                "steps_extra": extra,
                 "calls": backend.calls, "calls_located": located, "failed_attempts": backend.failures, **res,
                 "stamp": {**res["stamp"], "code_commit": s["code_commit"]}})      # the loop's own lookup fails on Windows
             result = "complete"
@@ -436,8 +471,9 @@ class Run:
             raise
         except Exception as e:
             outage = isinstance(e, ApiError) and (e.status in OUTAGE or e.code in OUTAGE - {None})
+            code = (e.code or e.status) if isinstance(e, ApiError) else None
             result, error = "outage" if outage else "error", f"{type(e).__name__}: {e}"[:300]
             raise
         finally:
             append_line(self.attempts, json.dumps({"event": "end", "t": _now(), "unit": name, "attempt": number,
-                                                   "result": result, "error": error}))
+                                                   "result": result, "error": error, "code": code}))
