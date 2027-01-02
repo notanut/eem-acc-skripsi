@@ -106,7 +106,21 @@ bundle uploaded to the chat (no GitHub token in Colab, D135).
   releases the runtime 20 s after the bundle download, which cut off the large T/S zip downloads; they were fetched
   from Drive instead.
 
-## 8. Self-check
+## 8. API models on a laptop (`api_runner.py`, `api_text.py`, `experiments/run_api.py`)
+
+The later runs use an API model through OpenRouter, so there is no GPU, no replay cache and no exact repeatability. What
+replaces them (rules and commands: `docs/api_runs.md`):
+
+- **One provider.** The same model served by different companies can behave differently, so one is pinned and a reply
+  from any other stops the run.
+- **Units and resume.** As in section 5, a unit is one condition on one stream. Its file is written in one step when the
+  unit is complete; an unfinished unit starts again from its first task, because EEM's memory depends on every task before.
+- **Money.** A line is written before and after every request. A request without a known cost counts at its highest
+  possible cost, and is sent only if that still fits under the limit.
+- **Same code.** A run continues only with the same code, settings and library versions.
+- **Text tools.** DeepSeek's own tokenizer counts tokens, and MiniLM (section 2) embeds the notes, as in the Qwen study.
+
+## 9. Self-check
 
 1. Why is "fresh KV cache per call" a *validity* requirement in RQ3?
 2. What is the difference between a canary mismatch across sessions and within a session?

@@ -479,9 +479,17 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
 
 - **2027-01-02 (first full suite run on Windows, Python 3.11, at f9eee20 plus documentation edits only):** 1329 passed, 148 failed, 1 error, 11 skipped. The same 149 fail or error on a clean checkout of f9eee20, so they are not from these edits. 147 of the 148 failures also occur with LF line endings; most are in test_s34*/test_s35* and stop at freeze-file or log checks. Causes not yet diagnosed, except the study-guide map (backslash paths) and one error from an unpinned pandas in the test environment. The pilot's own 52 tests pass.
 
+- **2027-01-02 (groundwork for the next API runs; no paid call, no result):** new `experiments/run_api.py` (`setup`, `new`, `continue`, `status`), `llm/api_runner.py`, `llm/api_text.py`, `configs/api_run.json`, `docs/api_runs.md`. Development streams only.
+  - User's choices: provider Parasail (`parasail/fp8`, no fallback), MiniLM as in the Qwen study (same files and library versions), DeepSeek's own tokenizer. JSON mode stays as in the pilot (only after a format error).
+  - Everything the second review of 34c47e2 listed is built. Rules are in docs/api_runs.md: a unit may restart twice (ten outages), and conditions run in an order drawn from the stream number.
+  - Token counts equal the billed tokens in all Parasail pilot calls checked. Independent review (9 findings) and re-check (7) handled; the last fixes were tested but not reviewed again. Prompt reviews/2027-01-02-api-runner-review-prompt.md.
+  - Tests in `.venv` (Python 3.11): 1405 passed, 147 failed, 11 skipped; all 147 also failed before this change (still not diagnosed).
+  - Not tested against the real API. Next: one small paid check (stream 1011, 1 task, C0 and C2, well under $0.01), only after the user's OK.
+  - A plan for harder tasks is drafted on the laptop (docs/api_harder_tasks_plan.md, not committed, NOT approved); it waits for the supervisor. Do not build it or run test streams before that.
+
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
-2. **Next:** the user's decisions in 3 and 5.
-3. **Ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling; which single provider to pin (recommended: before the full run).
-4. **Before the full run:** build what the second review listed (above), replace the pilot shortcuts (tokenizer, embedder, JSON mode, unpinned provider), write the plan for new test streams, get approval.
+2. **Next:** the supervisor's answer on harder tasks, the user's decisions in 3 and 5.
+3. **Ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling. The provider is chosen (Parasail).
+4. **Before the full run:** the small paid check of `run_api.py` (above), write the plan for new test streams, get approval.
 5. **Undecided by the user:** API provider service (OpenRouter, Ark Dewaweb or DeepRelay; the pilot uses OpenRouter), mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.

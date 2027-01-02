@@ -28,9 +28,10 @@ class BudgetExceeded(RuntimeError):
 class ApiError(RuntimeError):
     """`retry`: try again. `ambiguous`: the server may have run (and billed) the request, so only one more try."""
 
-    def __init__(self, message: str, retry: bool, ambiguous: bool = False, cost: float | None = None):
+    def __init__(self, message: str, retry: bool, ambiguous: bool = False, cost: float | None = None,
+                 status: int | None = None, code: int | None = None):
         super().__init__(message)
-        self.retry, self.ambiguous, self.cost = retry, ambiguous, cost
+        self.retry, self.ambiguous, self.cost, self.status, self.code = retry, ambiguous, cost, status, code
 
 
 def load_key(env_file: Path | str | None = None, environ=None) -> str:
@@ -99,7 +100,8 @@ class OpenRouterBackend:
             code = err.get("code") if isinstance(err, dict) else None
             retry = status in RETRY_STATUS or code in RETRY_STATUS or (status == 200 and not err) or broken
             safe = text.replace(self._key, "***")[:300]                     # redact before cutting
-            raise ApiError(f"HTTP {status}: {safe}", retry, ambiguous=status == 200, cost=cost)
+            raise ApiError(f"HTTP {status}: {safe}", retry, ambiguous=status == 200, cost=cost,
+                           status=status, code=code)
         return data
 
     def generate(self, messages: list[dict], kind: str, grammar: str | None, max_tokens: int) -> Gen:
@@ -127,7 +129,7 @@ class OpenRouterBackend:
             cost, self.unknown_cost = None, True
         self.spent += cost or 0.0
         if "prompt_tokens" not in usage or "completion_tokens" not in usage:
-            raise ApiError("response without token usage", False)
+            raise ApiError("response without token usage", False, status=200)
         text = (choice.get("message") or {}).get("content") or ""
         finish = "length" if choice.get("finish_reason") == "length" else "stop"
         reasoning = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0

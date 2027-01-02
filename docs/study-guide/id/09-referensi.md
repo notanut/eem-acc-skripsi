@@ -72,6 +72,8 @@ bahasa.
 |-------|-----------|-----|
 | `src/eem_acc/stage3/llm/llama_backend.py` | backend llama.cpp, tokenizer Qwen, KV baru tiap panggilan | 07 |
 | `src/eem_acc/stage3/llm/openrouter_backend.py` | model API lewat OpenRouter: batas biaya, retry terbatas, biaya per panggilan (pilot biaya; cara menjalankan: `docs/api_pilot.md`) | 07 |
+| `src/eem_acc/stage3/llm/api_runner.py` | run API yang bisa dilanjutkan: satu file per unit selesai, catatan sebelum dan sesudah tiap panggilan berbayar, batas biaya memakai batas atas, provider tetap, cek kode yang sama (`docs/api_runs.md`) | 07 |
+| `src/eem_acc/stage3/llm/api_text.py` | tokenizer DeepSeek dan MiniLM untuk run API, diunduh sekali dan dicek dengan sha256 | 07 |
 | `src/eem_acc/stage3/llm/embed.py` | embedder MiniLM di CPU, jalur kode dipin | 07 |
 | `src/eem_acc/stage3/llm/embed_setup.py` | instal/pin library embedder di Colab | 07 |
 | `src/eem_acc/stage3/llm/cache.py` | replay cache per unit, replay ketat | 07 |
@@ -126,11 +128,13 @@ bahasa.
 | `experiments/analyze_rq1_followup.py` | analisis follow-up RQ1: DR vs C0 (uji H-DR1), DR vs C2 (deskriptif) dan deskriptif lain |
 | `experiments/analyze_rq1_followup2.py` | analisis follow-up RQ1 kedua: cek (prefix, mekanisme, identitas), DRC vs C0 (uji H-DRC1), DRC vs DR dan C2 (deskriptif) |
 | `experiments/pilot_openrouter.py` | pilot biaya pada stream dev (C0 dan C2, atau DR dan DRC dengan `--conditions`) dengan DeepSeek V4.1 Flash, di laptop tanpa GPU |
+| `experiments/run_api.py` | run pengembangan dengan model API (`setup`, `new`, `continue`, `status`); pengganti skrip pilot untuk run baru |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | follow-up RQ2 (`docs/rq2_followup_design.md`): baseline adaptif, validasi window, regime baru; run dan analisis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |
 | `configs/rq2_followup_selected.json` | seleksi follow-up RQ2 (hanya seed dev, di-commit sebelum file uji dibaca) |
 | `configs/canary_prompts.json`, `configs/t4_pins.json`, `configs/s35_pins.json` | prompt canary, pin library |
+| `configs/api_run.json` | pengaturan tetap run API: model, provider, batas harga, nilai EEM, checksum file |
 
 ### Teks paper dan bukti (bukan kode)
 

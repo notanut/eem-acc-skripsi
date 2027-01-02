@@ -57,3 +57,5 @@ Each run stops if it has spent $0.50 (`--max-usd`); one call can go slightly pas
 
 Pilot shortcuts, to be decided before any confirmatory run: word-count tokenizer for the context limit,
 bag-of-words embedder instead of MiniLM, JSON mode instead of the local grammar, provider not pinned.
+
+New runs use `experiments/run_api.py` instead (`docs/api_runs.md`), which replaces these shortcuts except JSON mode.

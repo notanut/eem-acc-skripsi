@@ -109,7 +109,22 @@ kembali sebagai bundle yang diunduh lalu diunggah ke chat (tidak ada token GitHu
   notebook 06 melepas runtime 20 detik setelah bundle diunduh, sehingga unduhan zip T/S yang besar terpotong; file itu
   diambil dari Drive sebagai gantinya.
 
-## 8. Cek pemahaman
+## 8. Model API di laptop (`api_runner.py`, `api_text.py`, `experiments/run_api.py`)
+
+Run berikutnya memakai model API lewat OpenRouter, jadi tidak ada GPU, replay cache, atau hasil yang persis berulang.
+Penggantinya (aturan dan perintah: `docs/api_runs.md`):
+
+- **Satu provider.** Model yang sama dari perusahaan berbeda bisa berperilaku berbeda, jadi satu provider ditetapkan dan
+  balasan dari provider lain menghentikan run.
+- **Unit dan melanjutkan run.** Seperti bagian 5, satu unit adalah satu kondisi pada satu stream. Filenya ditulis sekaligus
+  saat unit selesai; unit yang belum selesai diulang dari task pertama, karena memori EEM bergantung pada semua task
+  sebelumnya.
+- **Biaya.** Satu baris ditulis sebelum dan sesudah tiap request. Request yang biayanya tidak diketahui dihitung dengan
+  biaya tertinggi yang mungkin, dan request hanya dikirim jika biaya itu masih muat di bawah batas.
+- **Kode yang sama.** Run hanya bisa dilanjutkan dengan kode, pengaturan, dan versi library yang sama.
+- **Alat teks.** Tokenizer DeepSeek menghitung token, dan MiniLM (bagian 2) membuat embedding catatan, seperti studi Qwen.
+
+## 9. Cek pemahaman
 
 1. Kenapa "KV cache baru per panggilan" adalah syarat *validitas* di RQ3?
 2. Apa bedanya canary yang tidak cocok antar sesi dengan yang tidak cocok di dalam satu sesi?

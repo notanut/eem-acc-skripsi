@@ -1,0 +1,11 @@
+# Environment of the API-model runs (Python 3.11, in .venv); see docs/api_runs.md
+# The embedder's libraries have the versions of the Qwen study (configs/t4_pins.json)
+numpy==2.4.6
+torch==2.15.0
+sentence-transformers==5.7.0
+transformers==5.22.1
+tokenizers==0.23.3
+huggingface-hub==1.33.0
+safetensors==0.8.0
+scikit-learn==1.6.1
+scipy==1.16.3
