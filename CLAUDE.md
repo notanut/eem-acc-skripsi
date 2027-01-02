@@ -6,6 +6,16 @@ with Adaptive Concurrency Control". The user runs everything on a Windows laptop
 Start every session by reading the "API models" section at the end of HANDOFF.md, then section 2 (rules). Read older
 sections only when needed.
 
+The user also works on this thesis in a claude.ai chat (planning, paper, bimbingan material). That chat cannot see this
+session: HANDOFF.md and git are the only link between the two.
+
+## Start and end of a session
+- Start: run `git status` and `git fetch`. If the tree is clean, `git pull --ff-only` (not while a pilot is running or
+  unfinished, see "Data rules"). If there are uncommitted changes, show them and ask; never stash, reset, discard or
+  overwrite them on your own.
+- End, or when the user says "hand off": add a dated entry to the "API models" section of HANDOFF.md, at most 10 lines
+  (what changed, results, test status, decisions, open questions, next step), then commit and push.
+
 ## Rules from the user
 - Ask before deciding anything (design, data, models, baselines, metrics, hyperparameters, repo layout, libraries, any
   Methodology change): give 2-3 options with a recommendation and wait.
@@ -24,6 +34,7 @@ sections only when needed.
 - Ask before every command that calls a paid API, and give the expected cost.
 
 ## Data rules
+- Heavy outputs (results, logs, checkpoints, datasets) go to the Google Drive folder "Skripsi", never to git.
 - Development streams are 1000-1999. Test streams are 2000-2999: never use them without an approved, written plan.
 - "Which files count" in `docs/api_pilot.md` was fixed before the DR/DRC run. Do not change it after seeing results.
 - While the pilot is running or unfinished, do not edit tracked files, commit or `git pull` in this folder: that would

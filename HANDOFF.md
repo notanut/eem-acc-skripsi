@@ -468,9 +468,20 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
 
 - **2027-01-02 (move to Claude Code):** third review of the counting rules (5 wording gaps) adopted in docs/api_pilot.md, before any result. The user continues in Claude Code on the laptop; CLAUDE.md holds the rules, .claude/settings.json blocks reading `.env`.
 
+- **2027-01-01 (repeat of C0 and C2 by the user, NOT evidence):** streams 1002-1006, C0 78/100 (15, 17, 13, 16, 17), C2 99/100 (20, 20, 19, 20, 20), about $0.10. The files are stamped eb4d551 but ran with uncommitted experimental edits, later set aside.
+
+- **2027-01-02 (C0/DR/DRC dev run, code f9eee20, closed):** all 15 arms of streams 1002-1006 complete and passing the counting rules; no failed requests; $0.094. Dev pilot with the known shortcuts, not a result.
+  - Solved of 100 (per stream): C0 79 (15, 18, 13, 16, 17), DR 100 (20 each), DRC 86 (16, 20, 14, 16, 20). Env steps 889 / 712 / 890; LLM calls 889 / 712 / 686; cost $0.034 / $0.029 / $0.031; lookups by the agent 217 / 3 / 9, plus 205 forced in DRC.
+  - Tasks per stream, descriptive 95% t CI over 5 streams: DR-C0 +4.2 (1.8 to 6.6); DRC-C0 +1.4 (-0.02 to 2.8); DR-DRC +2.8 (-0.5 to 6.1). New C0 - 27 Dec C0 +0.2, single streams up to 2 tasks apart.
+  - 20 of 21 C0 failures and all 14 DRC failures hit the step limit. In C0, 166 of 217 lookups came directly after an error.
+  - DR reaches the ceiling without memory, so this setup cannot show that EEM (99/100 on 27 Dec, $0.064, not concurrent) beats supplying current documentation.
+  - Left out under rule 1: `pilot-20270102-100027-s1002.json` (older code 4766589, stopped in C0). Files are only in the user's results/pilot_api/ (not committed).
+
+- **2027-01-02 (first full suite run on Windows, Python 3.11, at f9eee20 plus documentation edits only):** 1329 passed, 148 failed, 1 error, 11 skipped. The same 149 fail or error on a clean checkout of f9eee20, so they are not from these edits. 147 of the 148 failures also occur with LF line endings; most are in test_s34*/test_s35* and stop at freeze-file or log checks. Causes not yet diagnosed, except the study-guide map (backslash paths) and one error from an unpinned pandas in the test environment. The pilot's own 52 tests pass.
+
 ### Where things stand (2027-01-02)
-1. **Now:** the user runs step 7 of docs/api_pilot.md (C0, DR, DRC on dev streams 1002-1006, about 40 minutes, $0.10-0.20).
-2. **Then:** analyse it with the fixed rules: tasks solved, steps, LLM calls, lookups and cost per arm; new C0 against the 27 Dec C0 (78/100) as the day-to-day noise; C2 (99/100, 27 Dec) only as context, since it was not run together.
-3. **Then ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling; which single provider to pin (recommended: before the full run).
+1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
+2. **Next:** the user's decisions in 3 and 5.
+3. **Ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling; which single provider to pin (recommended: before the full run).
 4. **Before the full run:** build what the second review listed (above), replace the pilot shortcuts (tokenizer, embedder, JSON mode, unpinned provider), write the plan for new test streams, get approval.
-5. **Undecided by the user:** mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.
+5. **Undecided by the user:** API provider service (OpenRouter, Ark Dewaweb or DeepRelay; the pilot uses OpenRouter), mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.
