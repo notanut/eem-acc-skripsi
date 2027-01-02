@@ -121,6 +121,7 @@ Penggantinya (aturan dan perintah: `docs/api_runs.md`):
   sebelumnya.
 - **Biaya.** Satu baris ditulis sebelum dan sesudah tiap request. Request yang biayanya tidak diketahui dihitung dengan
   biaya tertinggi yang mungkin, dan request hanya dikirim jika biaya itu masih muat di bawah batas.
+- **Karakter rusak.** Setengah emoji di dalam balasan diganti sebelum dibaca agen, karena bisa menghentikan program.
 - **Kode yang sama.** Run hanya bisa dilanjutkan dengan kode, pengaturan, dan versi library yang sama.
 - **Alat teks.** Tokenizer DeepSeek menghitung token, dan MiniLM (bagian 2) membuat embedding catatan, seperti studi Qwen.
 
@@ -128,11 +129,25 @@ Penggantinya (aturan dan perintah: `docs/api_runs.md`):
 aturan, karena stream ujinya hanya bisa dipakai sekali:
 
 - Yang dijalankan tertulis di `configs/api_main_test.json`, bukan diketik. Uji hanya mulai jika sudah disetujui di sana dan commit-nya ada
-  di GitHub.
+  di GitHub. `start test` tidak mengirim apa pun: perintah ini menulis catatan yang harus di-push dulu. `continue test` adalah langkah
+  yang berbayar.
 - Kelima kondisi berjalan dalam urutan seimbang: tiap kondisi sama sering di tiap posisi, jadi jam berjalan tidak menguntungkan siapa pun.
 - Tidak ada skor atau biaya per kondisi yang ditampilkan. Saat run ditutup, sha256 tiap file dipublikasikan, baru setelah itu analisis
-  membuka filenya. Jadi tidak ada yang bisa memilih atau mengubah file setelah melihat hasil.
+  membuka filenya. sha256 tiap unit juga dicatat saat unit itu selesai. Jadi memilih atau mengubah file setelah melihat hasil akan
+  ketahuan.
 - Jika ada unit yang hilang, uji juga dihitung seolah-olah EEM mendapat hasil terburuk di sana, dan p value yang lebih buruk yang dipakai.
+  Aturan ini ketat: dalam simulasi, satu unit C2 yang hilang menurunkan peluang hasil utama didukung dari 0,94 menjadi 0,08 jika C2
+  sebenarnya menyelesaikan 90% dan C0 78,5%.
+- Karena itu kehilangan unit dibuat jarang. Stream baru hanya mulai jika masih ada minimal $0.15 dan lebih dari 2 jam, stream yang sudah
+  mulai boleh selesai setelah tujuh hari (penutupan menunggunya sampai 24 jam), dan satu unit boleh diulang lima kali setelah error teknis.
+- "Provider sudah tidak ada" baru menjadi alasan menutup run setelah penolakan yang sama jenisnya di minimal 3 percobaan berturut-turut
+  selama minimal 24 jam.
+- Setiap awal, pembatalan, penutupan, dan analisis dari uji dan run lanjutannya meninggalkan catatan di `docs/evidence/api_main/`.
+  Uji yang dibatalkan bisa
+  diulang sekali, dan hanya dengan kode yang berubah. Laporan mencantumkan run yang dibatalkan dan menyebut tiap unit yang hilang beserta
+  alasannya. Ini meninggalkan jejak, tetapi tidak bisa mencegah orang yang memang ingin curang di komputernya sendiri.
+- Run lanjutan dengan batas langkah lebih besar diputuskan (ya atau tidak) saat uji ditutup, sebelum analisis. Setelah jawaban tidak, atau
+  setelah analisis, run itu tidak bisa dimulai. Jadi hasil uji tidak bisa memengaruhi pilihan ini.
 
 ## 9. Cek pemahaman
 
@@ -140,5 +155,6 @@ aturan, karena stream ujinya hanya bisa dipakai sekali:
 2. Apa bedanya canary yang tidak cocok antar sesi dengan yang tidak cocok di dalam satu sesi?
 3. Kenapa cache miss di tengah replay dianggap error, bukan generasi baru?
 4. Kenapa GPU-jam dihitung sejak boot VM, bukan sejak panggilan LLM pertama?
+5. Eksperimen utama: kenapa run lanjutan harus diputuskan sebelum analisis, dan kenapa stream yang sudah mulai boleh selesai setelah tenggat?
 
 Berikutnya: [08. Statistik, analisis beku, dan rantai uji](08-statistik-dan-rantai.md).

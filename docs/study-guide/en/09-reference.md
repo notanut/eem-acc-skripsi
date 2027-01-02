@@ -72,7 +72,7 @@ that this section lists every module, notebook, tool and experiment script by it
 | `src/eem_acc/stage3/llm/llama_backend.py` | llama.cpp backend, Qwen tokenizer, fresh KV per call | 07 |
 | `src/eem_acc/stage3/llm/openrouter_backend.py` | API models through OpenRouter: spend limit, bounded retries, per-call cost (cost pilot; how to run: `docs/api_pilot.md`) | 07 |
 | `src/eem_acc/stage3/llm/api_runner.py` | resumable API runs: one file per finished unit, a log line around every paid call, spend limit by upper bounds, pinned provider, same-code check (`docs/api_runs.md`) | 07 |
-| `src/eem_acc/stage3/llm/api_main.py` | the main DeepSeek experiment: balanced order, approval and pushed commit before the test, limit and deadline over all runs, closing with file hashes (`docs/api_main.md`) | 07 |
+| `src/eem_acc/stage3/llm/api_main.py` | the main DeepSeek experiment: balanced order, approval and pushed commit before the test, limit and deadline over all runs, when a new stream may start, public records, closing with file hashes (`docs/api_main.md`) | 07 |
 | `src/eem_acc/stage3/llm/api_text.py` | DeepSeek's tokenizer and MiniLM for API runs, downloaded once and checked by sha256 | 07 |
 | `src/eem_acc/stage3/llm/embed.py` | MiniLM embedder on CPU, pinned code paths | 07 |
 | `src/eem_acc/stage3/llm/embed_setup.py` | installing/pinning the embedder libraries on Colab | 07 |
@@ -130,7 +130,7 @@ that this section lists every module, notebook, tool and experiment script by it
 | `experiments/pilot_openrouter.py` | cost pilot on a dev stream (C0 and C2, or DR and DRC with `--conditions`) with DeepSeek V4.1 Flash, on a laptop without a GPU |
 | `experiments/run_api.py` | development runs with the API model (`setup`, `new`, `continue`, `status`); replaces the pilot script for new runs |
 | `experiments/run_api_main.py` | the main experiment: `streams`, `start`, `continue`, `raise`, `status`, `close`, `void`; no choices on the command line |
-| `experiments/analyze_api_main.py` | its analysis: file checks, tests H1, S1, S2 with the worst case, intervals, repeated mistakes, steps, cost; `check` shows no scores |
+| `experiments/analyze_api_main.py` | its analysis: file checks, tests H1, S1, S2 with the worst case, intervals, repeated mistakes, steps, cost, voided runs and missing units; numbered results; `check` shows no scores |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | RQ2 follow-up (`docs/rq2_followup_design.md`): adaptive baselines, window validation, new regimes; runs and analysis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | design aid, smoke test (not results) |
 | `configs/rq2_frozen.json` | frozen ACC config + dev margins |

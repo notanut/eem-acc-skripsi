@@ -73,7 +73,7 @@ bahasa.
 | `src/eem_acc/stage3/llm/llama_backend.py` | backend llama.cpp, tokenizer Qwen, KV baru tiap panggilan | 07 |
 | `src/eem_acc/stage3/llm/openrouter_backend.py` | model API lewat OpenRouter: batas biaya, retry terbatas, biaya per panggilan (pilot biaya; cara menjalankan: `docs/api_pilot.md`) | 07 |
 | `src/eem_acc/stage3/llm/api_runner.py` | run API yang bisa dilanjutkan: satu file per unit selesai, catatan sebelum dan sesudah tiap panggilan berbayar, batas biaya memakai batas atas, provider tetap, cek kode yang sama (`docs/api_runs.md`) | 07 |
-| `src/eem_acc/stage3/llm/api_main.py` | eksperimen utama DeepSeek: urutan seimbang, persetujuan dan commit di GitHub sebelum uji, batas biaya dan waktu untuk semua run, penutupan dengan hash file (`docs/api_main.md`) | 07 |
+| `src/eem_acc/stage3/llm/api_main.py` | eksperimen utama DeepSeek: urutan seimbang, persetujuan dan commit di GitHub sebelum uji, batas biaya dan waktu untuk semua run, syarat memulai stream baru, catatan publik, penutupan dengan hash file (`docs/api_main.md`) | 07 |
 | `src/eem_acc/stage3/llm/api_text.py` | tokenizer DeepSeek dan MiniLM untuk run API, diunduh sekali dan dicek dengan sha256 | 07 |
 | `src/eem_acc/stage3/llm/embed.py` | embedder MiniLM di CPU, jalur kode dipin | 07 |
 | `src/eem_acc/stage3/llm/embed_setup.py` | instal/pin library embedder di Colab | 07 |
@@ -131,7 +131,7 @@ bahasa.
 | `experiments/pilot_openrouter.py` | pilot biaya pada stream dev (C0 dan C2, atau DR dan DRC dengan `--conditions`) dengan DeepSeek V4.1 Flash, di laptop tanpa GPU |
 | `experiments/run_api.py` | run pengembangan dengan model API (`setup`, `new`, `continue`, `status`); pengganti skrip pilot untuk run baru |
 | `experiments/run_api_main.py` | eksperimen utama: `streams`, `start`, `continue`, `raise`, `status`, `close`, `void`; tidak ada pilihan di command line |
-| `experiments/analyze_api_main.py` | analisisnya: cek file, uji H1, S1, S2 dengan kasus terburuk, interval, kesalahan berulang, langkah, biaya; `check` tidak menampilkan skor |
+| `experiments/analyze_api_main.py` | analisisnya: cek file, uji H1, S1, S2 dengan kasus terburuk, interval, kesalahan berulang, langkah, biaya, run yang dibatalkan dan unit yang hilang; hasil bernomor; `check` tidak menampilkan skor |
 | `experiments/run_rq2_followup.py`, `experiments/analyze_rq2_followup.py` | follow-up RQ2 (`docs/rq2_followup_design.md`): baseline adaptif, validasi window, regime baru; run dan analisis |
 | `experiments/calibrate_server_profile.py`, `experiments/smoke_stage2.py` | alat bantu desain, smoke test (bukan hasil) |
 | `configs/rq2_frozen.json` | konfigurasi ACC beku + margin dev |

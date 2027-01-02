@@ -117,6 +117,7 @@ replaces them (rules and commands: `docs/api_runs.md`):
   unit is complete; an unfinished unit starts again from its first task, because EEM's memory depends on every task before.
 - **Money.** A line is written before and after every request. A request without a known cost counts at its highest
   possible cost, and is sent only if that still fits under the limit.
+- **Broken characters.** Half an emoji in a reply is replaced before the agent reads it, because it would stop the program.
 - **Same code.** A run continues only with the same code, settings and library versions.
 - **Text tools.** DeepSeek's own tokenizer counts tokens, and MiniLM (section 2) embeds the notes, as in the Qwen study.
 
@@ -124,10 +125,23 @@ replaces them (rules and commands: `docs/api_runs.md`):
 rules, because its test streams can be used only once:
 
 - What runs is written in `configs/api_main_test.json`, not typed. The test starts only when it is approved there and the commit is on GitHub.
+  `start test` sends nothing: it writes a record that must be pushed first. `continue test` is the paid step.
 - The five arms run in a balanced order: each arm is in each position equally often, so the time of day favours none.
 - Nothing printed shows a score or the cost of one arm. When the run is closed, the sha256 of every file is published, and only then does
-  the analysis open the files. So nobody can choose or change files after seeing results.
+  the analysis open the files. The sha256 of each unit is also logged when the unit finishes. So changing or choosing files after
+  seeing results would be noticed.
 - If a unit is missing, the test is also computed as if EEM had done as badly as possible there, and the worse p value counts.
+  This is strict: in simulation, one lost C2 unit lowers the chance of a supported main result from 0.94 to 0.08 if C2 truly solves
+  90% and C0 78.5%.
+- So losses are made rare. A new stream starts only with at least $0.15 and more than 2 hours left, a started stream may finish after
+  the seven days (closing waits for it for up to 24 hours), and a unit may restart five times after technical errors.
+- "The provider is gone" is a reason to close only after the same kind of refusal in at least 3 attempts in a row over at least 24 hours.
+- Every start, voided run, closing and analysis of the test and its follow-up leaves a record in `docs/evidence/api_main/`.
+  A voided test can be repeated once, and only
+  with changed code. The report lists voided runs and names every missing unit with its reason. This leaves a trace; it cannot stop
+  someone who wants to cheat on their own computer.
+- The follow-up with a larger step limit is decided (yes or no) when the test is closed, before the analysis. After a no, or after the
+  analysis, it cannot start. So the result cannot influence the choice.
 
 ## 9. Self-check
 
@@ -135,5 +149,6 @@ rules, because its test streams can be used only once:
 2. What is the difference between a canary mismatch across sessions and within a session?
 3. Why is a cache miss mid-replay an error rather than a new generation?
 4. Why are GPU-hours counted from VM boot rather than from the first LLM call?
+5. Main experiment: why must the follow-up be decided before the analysis, and why may a started stream finish after the deadline?
 
 Next: [08. Statistics, frozen analysis and the test chain](08-statistics-and-chain.md).

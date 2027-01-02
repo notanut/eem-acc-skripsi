@@ -518,6 +518,13 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - Rehearsal closed; the sha256 of its files is in docs/evidence/api_main/.
   - Next: the supervisor's answer, then `test_approved`, the freeze and the user's yes for the paid test.
 
+- **2027-01-02 (documents only, while waiting for the supervisor):** no change to src, experiments or configs; nothing paid; no scores looked at.
+  - Study guide EN + ID: chapter 07 section 8 explains the plan r4 rules (new question 5), map in 09 updated.
+  - New review prompt for the r4 changes: `reviews/2027-01-02-main-experiment-r4-review-prompt.md`. It asks to look first at the last fixes,
+    which were not reviewed again.
+  - Full suite on Windows: 1665 passed, 0 failed, 11 skipped.
+  - Next: the other LLM's answer to that prompt (code changes only before the freeze), and the supervisor's answer.
+
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
 2. **Next:** the paid rehearsal of the main experiment (ask first), the supervisor's answer, the user's decisions in 3 and 5.
