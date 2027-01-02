@@ -41,6 +41,8 @@ session: HANDOFF.md and git are the only link between the two.
   exclude the remaining files of the run.
 
 ## Tests
-- `py -m pip install -e . -r requirements.txt pytest`, then `py -m pytest -q` (about 10 minutes).
-- Passes on Linux with full git history and numpy 2.4.6, statsmodels 0.14.6, patsy 1.0.1 (`configs/s35_pins.json`). It
-  has never been run on Windows: report Windows failures, do not hide them.
+- Environment: `.venv` (Python 3.11). To rebuild it: `py -3.11 -m venv .venv`, then `.venv\Scripts\python -m pip install
+  -r requirements-api.txt -r requirements.txt pytest-xdist statsmodels==0.14.6 patsy==1.0.1 pandas==3.0.5`.
+- Run from the repo folder: `$env:PYTHONPATH="src"; .venv\Scripts\python -m pytest -q -n 8` (about 10 minutes).
+- Needs full git history and the versions in `configs/s35_pins.json`. Passes on Windows since 2027-01-02 (1559 passed,
+  11 skipped) and on Linux before that. Report new failures, do not hide them.
