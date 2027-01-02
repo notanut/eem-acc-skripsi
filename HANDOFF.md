@@ -503,6 +503,14 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - Full suite on Windows: 1620 passed, 0 failed, 11 skipped. 14 deliberate mistakes in the new code were all caught by the tests.
   - Next: the user's yes for the paid rehearsal; the supervisor's answer before the test. The draft harder-tasks plan also uses streams from 2014 and must move to 2034 or later.
 
+- **2027-01-02 (main experiment: plan r4, code review by another LLM applied; still NOTHING RUN with a model):** 7 findings on 04aefca, all applied.
+  - User agreed: a new stream starts only with $0.15 and 2 hours left, started streams may finish after the deadline, 5 restarts. Reason: one missing C2 unit costs the tests much of their power (table in plan section 12).
+  - New: broken emoji halves are replaced; `start test` sends nothing but writes a record to push, then `continue test` is paid; voids, closing and analyses leave records in docs/evidence/api_main/; the decision on the follow-up is recorded at closing; "provider gone" needs the same refusal 3 times over 24 hours; each unit file's sha256 is logged and compared; missing units are named with their reason.
+  - My additions, for the user to check: an unfinished started stream can be closed 24 hours after the deadline; the follow-up may be voided and repeated once.
+  - Independent review of these changes: 5 findings and 2 small ones, all fixed and tested, not reviewed again. The worst: a brief Windows file lock could have lost a finished, paid unit.
+  - Full suite on Windows: 1665 passed, 0 failed, 11 skipped. 42 deliberate mistakes in the new code are all caught by the tests (one only after correcting a test; its file was rerun).
+  - Next: the user's yes for the paid rehearsal (about $0.08). `test_approved` stays false until the supervisor has answered.
+
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
 2. **Next:** the paid rehearsal of the main experiment (ask first), the supervisor's answer, the user's decisions in 3 and 5.

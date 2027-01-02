@@ -1,6 +1,6 @@
 # Plan: main DeepSeek experiment (RQ1, current tasks and step limit)
 
-**Status: r3, 2027-01-02. The user approved building section 6 and the free checks, with the recommended option for every decision in
+**Status: r4, 2027-01-02. The user approved building section 6 and the free checks, with the recommended option for every decision in
 section 10. The rehearsal and every other paid run need a separate yes. The test also waits for the supervisor's answer.** Streams
 2014-2033 were never run with a model; existing unit tests do generate them. Changes after the two reviews: section 12.
 
@@ -188,22 +188,37 @@ units must come from one run with this commit. Later commits may change document
 
 **During the test**
 - Nobody looks at scores before the test is closed. There is no interim analysis and no early stop for success or failure.
-- A finished unit is never run again. A unit that stops on a technical error starts again from its first task, at most twice;
-  outages do not count, but after ten the unit is given up (rules in `docs/api_runs.md`).
+- **A new stream starts only if at least $0.15 of the limit and more than 2 hours before the deadline are left.** A stream that has
+  started may finish after the deadline. One missing C2 unit costs much of the power (section 12), so losses must be rare.
+- A finished unit is never run again. A unit that stops on a technical error starts again from its first task, at most **five** times;
+  outages do not count, but after ten the unit is given up. Scores are hidden, so this favours no arm.
+- Half characters (broken emoji) in a reply are replaced before the agent reads it, in every arm. Otherwise they stop the program, and
+  only C1 and C2 write the free text in which they are likely.
 - A task that ends at the step limit, at the context limit or with badly formatted replies is a result (not solved), not a technical
   error.
 
 **The test closes when the first of these happens**
 1. All 100 units are finished or given up.
-2. The spend limit of $3.00 is reached. The user may raise it once, to at most $6.00, before any score is seen.
-3. Seven days after the first test call.
+2. The spend limit of $3.00 is reached, or less than $0.15 is left for a new stream. The user may raise it once, to at most $6.00, before any score is seen.
+3. Seven days after the first test call, or less than 2 hours before that for a new stream. If a started stream is unfinished, closing
+   waits until it is finished or 24 hours after the deadline.
 4. Parasail stops serving the model, changes its name or version, or its price passes the cap. Providers and models are never mixed.
+   The provider counts as gone only after the same kind of refusal in at least 3 attempts in a row, spread over at least 24 hours.
 
 The limit and the seven days cover all test calls together, including a voided run and its repeat. The follow-up has its own limit.
 
+**Public record.** The start of the test and of the follow-up, every voided run and the closing are written to `docs/evidence/api_main/` and
+pushed: the start before the first call, a voided run (with the sha256 of its files) before a repeat. Repeating the test needs changed
+code. The follow-up must use the test's code, so it may be voided and repeated once with the reason reported. A follow-up of a voided test does
+not count for the next one. The report lists voided runs. This cannot stop someone who wants to cheat on their own computer, but it leaves a trace.
+
 **After closing**
+- **When the test is closed, the user's yes or no to the follow-up is recorded.** Without it there is no analysis. The follow-up cannot start
+  after a no or after the analysis. If the answer was yes and it was not started, the analysis asks for the reason and reports it.
 - **Before the analysis, the sha256 of every file of the run is committed and pushed** (`docs/evidence/api_main/`). The analysis refuses to
-  run if that list is not on GitHub or a file differs from it. A file's content is not shown before that.
+  run if that list is not on GitHub or a file differs from it. A file's content is not shown before that. The sha256 of each unit file is also logged when
+  the unit finishes, and compared. The report names every missing unit and why it is missing. A corrected analysis does not replace the
+  first one.
 - Each comparison uses every stream in which **its own two arms** are complete. Planned and achieved numbers are reported per comparison.
 - A comparison with fewer than 10 such streams has no test, only a description. Without a test of H1 there are no secondary tests.
 - **Worst case for EEM.** A stream has started once a request to the model was sent for any of its five units. If a started stream lacks a complete unit of at
@@ -252,3 +267,17 @@ C0's 162/168 repeated mistakes are from 2 January and 162/169 from 27 December. 
 independent check of these changes gave six points on wording, all accepted. While building,
 two sentences of section 8 were made exact, before any run: when a stream counts as started, and that only the analysis script may be
 corrected after the freeze.
+
+**r3 to r4** (review of the code by another LLM, 7 findings; before any run). The worst-case rule stays, but it is harsh. With the rates
+assumed in section 4, the reviewer's simulation gives this chance of a supported result:
+
+| Test | Nothing lost | One C2 unit lost | Closed inside stream 15, C2 missing |
+|---|---|---|---|
+| H1, 99% against 78.5% | 1.00 | 0.91 | 0.28 |
+| H1, 90% against 78.5% | 0.94 | 0.08 | 0.01 |
+| S1, 99% against 90% | 0.99 | 0.00 | 0.00 |
+| S2, 99% against 86% | 0.99 | 0.04 | 0.00 |
+
+So losses are made rare: money and time must be left before a stream starts, started streams may finish, five restarts instead of two (the
+user agreed to these), broken characters are replaced. Also new: the public record, the recorded decision on the follow-up, the stricter rule
+for a provider that is gone, and the logged sha256 of each unit.

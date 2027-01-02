@@ -3,12 +3,15 @@
     .venv\\Scripts\\python experiments/analyze_api_main.py check rehearsal     # every step, but no score is shown or saved
     .venv\\Scripts\\python experiments/analyze_api_main.py run test            # also: longer
 
-`run` needs a closed run whose list of file hashes is on GitHub, and writes results/api_main/<phase>/<run id>/analysis/.
+`run` needs a closed run whose list of file hashes is on GitHub, and writes results/api_main/<phase>/<run id>/analysis/001/;
+a later analysis gets the next number and never replaces an earlier one.
 Unit of analysis: the stream. Nothing here can be chosen on the command line.
 """
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import hashlib
 import json
 import sys
 from itertools import combinations
@@ -20,11 +23,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "experiments")]
 
 from analyze_rq1_followup import holm, repeat_failures                                    # noqa: E402
+from eem_acc.stage3.agent.loop import LoopConfig                                          # noqa: E402
 from eem_acc.stage3.analysis.data import UnitData                                         # noqa: E402
 from eem_acc.stage3.analysis.stats import mdd, sign_flip_one_sided, t_ci, untied          # noqa: E402
 from eem_acc.stage3.apisuite import min_calls                                             # noqa: E402
 from eem_acc.stage3.apisuite.streams import sample_stream                                 # noqa: E402
-from eem_acc.stage3.llm.api_main import ANALYSIS, CONFIG, EVIDENCE, KINDS, all_runs, file_hashes   # noqa: E402
+from eem_acc.stage3.llm.api_main import (ANALYSIS, CONFIG, EVIDENCE, KINDS, all_runs, fetch, file_hashes,   # noqa: E402
+                                         on_github, record_names, recorded_hashes)
 from eem_acc.stage3.llm.api_runner import (Ledger, RunError, _git, check_same_code, read_json, read_jsonl,   # noqa: E402
                                            write_json)
 
@@ -44,11 +49,62 @@ def check_published(folder: Path, root: Path) -> None:
     need(closed.exists() and not (folder / "void.json").exists(), "the run is closed and not void")
     record = read_json(closed)
     need(record["files"] == file_hashes(folder), "the files are the ones listed when the run was closed")
-    try:
-        listed = json.loads(_git(root, "show", f"origin/main:{EVIDENCE}/{folder.name}_files.json"))
-    except RunError:
-        raise RunError("check failed: the list of file hashes is not on GitHub yet; commit and push it first") from None
+    fetch(root)
+    name = f"{record['kind']}_{folder.name}"
+    listed, start = on_github(root, f"{name}_files.json"), on_github(root, f"{name}_start.json")
+    need(listed is not None, f"the list of file hashes, {EVIDENCE}/{name}_files.json, is on GitHub; commit and push it first")
     need(listed == record, "the list on GitHub equals the run's own list")
+    need(start is not None and start["run_sha256"] == record["files"]["run.json"], "the start of this run is on GitHub")
+
+
+def voided(root: Path, kind: str) -> list[dict]:
+    """Earlier runs that do not count, from the public record."""
+    out = []
+    for run_id in record_names(root, kind, "void"):
+        v = on_github(root, f"{kind}_{run_id}_void.json")
+        need(v is not None, f"the record of the voided run {run_id} is on GitHub; commit and push it first")
+        out.append({k: v[k] for k in ("run_id", "voided", "reason", "code_commit", "was_closed", "counted_usd", "units_complete")})
+    return out
+
+
+def check_follow_up(folder: Path, runs_dir: Path, why_not: str | None) -> str:
+    """The test is analysed only after the decision on the follow-up, and after its start if the answer was yes."""
+    decision = read_json(folder / "closed.json").get("follow_up")
+    need(isinstance(decision, bool), "the decision on the follow-up was recorded when the test was closed")
+    begun = [f for f in all_runs(runs_dir, "longer") if not (f / "void.json").exists() and read_jsonl(f / "ledger.jsonl")
+             and read_json(f / "run.json")["test_run"] == folder.name]           # not that of a voided test
+    if not decision:
+        return "decided against before the analysis"
+    if begun:
+        return f"run {begun[-1].name}"
+    if not (why_not and why_not.strip()):
+        raise RunError("the decision was to run the follow-up, and it can no longer start after this analysis. Start it first, or "
+                       "give the reason with --without-follow-up; the report then shows it")
+    return f"planned, but not run: {why_not}"
+
+
+def started_streams(ledger: Path) -> set[int]:
+    """A request was sent, not only planned."""
+    return {int(r["unit"].split("-")[0]) for r in read_jsonl(ledger) if r["event"] == "start"}
+
+
+def missing_units(spec: dict, have: set, started: set, attempts: list[dict], logged: dict) -> list[str]:
+    """Every planned unit without a result, and why."""
+    out = []
+    for seed in spec["seeds"]:
+        if seed not in started:
+            out.append(f"stream {seed}: never started")
+            continue
+        for cond in spec["conditions"]:
+            name = f"{seed}-{cond}"
+            if (seed, cond) in have:
+                continue
+            tries = [r for r in attempts if r["event"] == "start" and r["unit"] == name]
+            ends = [r for r in attempts if r["event"] == "end" and r["unit"] == name]
+            last = f"{ends[-1]['result']}: {str(ends[-1]['error'])[:120]}" if ends else "the program stopped"
+            out.append(f"{name}: " + ("finished, but its file is missing" if name in logged else "never attempted" if not tries else
+                                      f"not finished after {len(tries)} attempt{'s' * (len(tries) > 1)}; the last one ended with {last}"))
+    return out
 
 
 def load(folder: Path, root: Path, published: bool) -> dict:
@@ -62,6 +118,8 @@ def load(folder: Path, root: Path, published: bool) -> dict:
         need(spec[k] == plan[k], f"{k} is as in the plan")
     for k in ("model", "provider", "prices", "loop"):
         need(spec[k] == settings[k], f"{k} is as in the settings")
+    need(spec["max_reruns"] == config["rules"]["max_reruns"], "the number of restarts is as in the plan")
+    params, logged = dataclasses.asdict(LoopConfig(**spec["loop"])), recorded_hashes(folder / "attempts.jsonl")
     units, unlocated = {}, []
     ledger = Ledger(folder / "ledger.jsonl", 0)
     sent = [r for r in read_jsonl(folder / "ledger.jsonl") if r["event"] == "start"]
@@ -74,10 +132,11 @@ def load(folder: Path, root: Path, published: bool) -> dict:
             if not path.exists():
                 continue
             u, name = read_json(path), path.stem
+            need(logged.get(name) == hashlib.sha256(path.read_bytes()).hexdigest(), f"{name}: the file is as it was when the unit finished")
             st = u["stamp"]
             need((u["run_id"], u["seed"], u["condition"], st["condition"]) == (spec["run_id"], seed, cond, cond), f"{name}: identity")
             need(st["code_commit"] == spec["code_commit"] and st["spec_sha256"] == stream["sha256"], f"{name}: code and stream")
-            need(all(st["params"][k] == v for k, v in spec["loop"].items()), f"{name}: parameters")
+            need(all(params[k] == v for k, v in st["params"].items()) and spec["loop"].keys() <= st["params"].keys(), f"{name}: parameters")
             need(st["backend"] == f"openrouter:{spec['model']}@{spec['provider']['tag']}"
                  and (st["tokenizer"], st["embedder"]) == (spec["environment"]["tokenizer"], spec["environment"]["embedder"]),
                  f"{name}: backend, tokenizer, embedder")
@@ -92,10 +151,11 @@ def load(folder: Path, root: Path, published: bool) -> dict:
             units[seed, cond] = {**measure(u, stream), "cost": sum(ledger.charged[i] for i in last),
                                  "cost_of_lost_attempts": sum(ledger.charged[i] for i in own if i not in last),
                                  "calls_of_unknown_cost": sum(i in ledger.unknown for i in own)}
-    started = {int(r["unit"].split("-")[0]) for r in sent}            # a request was sent, not only planned
+    started = started_streams(folder / "ledger.jsonl")
     need({s for s, _ in units} <= started, "every finished unit has requests in the ledger")
     return {"spec": spec, "units": units, "started": sorted(started), "analysis_commit": _git(root, "rev-parse", "HEAD"),
-            "analysis_changed": bool(changed), "counted_usd": ledger.total, "calls_not_located": unlocated}
+            "analysis_changed": bool(changed),
+            "missing": missing_units(spec, set(units), started, read_jsonl(folder / "attempts.jsonl"), logged), "counted_usd": ledger.total, "calls_not_located": unlocated}
 
 
 # ------------------------------------------------------------------------------------------------------------- measures
@@ -215,7 +275,8 @@ def analyse(run: dict) -> dict:
     spec, units, started = run["spec"], run["units"], run["started"]
     conds = spec["conditions"]
     out = {"run_id": spec["run_id"], "kind": spec["kind"], "steps_extra": spec["steps_extra"], "streams_planned": len(spec["seeds"]),
-           "streams_started": len(started), "units_complete": len(units), "counted_usd": run["counted_usd"],
+           "streams_started": len(started), "units_complete": len(units), "missing": run["missing"],
+           "voided_runs": run.get("voided_runs", []), "follow_up": run.get("follow_up"), "counted_usd": run["counted_usd"],
            "analysis_commit": run["analysis_commit"], "analysis_changed": run["analysis_changed"], "calls_not_located": run["calls_not_located"],
            "arms": {c: arm(units, c) for c in conds},
            "pairs": {f"{a} - {b}": pair(units, started, a, b) for b, a in combinations(sorted(conds, key=lambda c: (c == "C2", c)), 2)},          # C2 always first
@@ -236,6 +297,10 @@ def _ci(x: dict, digits: int = 2) -> str:
     return f"{x['mean']:+.{digits}f}" + (f" [{x['ci95'][0]:+.{digits}f}, {x['ci95'][1]:+.{digits}f}]" if x["ci95"] else "")
 
 
+def _p(x) -> str:
+    return "-" if x is None else "<0.00001" if x < 0.00001 else f"{x:.5f}"
+
+
 def report(r: dict) -> str:
     def num(x, f):
         return "-" if x is None else format(x, f)
@@ -246,6 +311,11 @@ def report(r: dict) -> str:
              "|---|---|---|---|---|---|---|---|---|"]
     if r["analysis_changed"]:
         lines.insert(2, "**The analysis script was changed after the freeze** (commit " + r["analysis_commit"][:7] + ").\n")
+    notes = [f"- Missing: {m}" for m in r["missing"]]
+    notes += [f"- Voided earlier run {v['run_id']} ({v['units_complete']} units, ${v['counted_usd']:.4f}, "
+              f"{'closed' if v['was_closed'] else 'not closed'}, code {v['code_commit'][:7]}): {v['reason']}" for v in r["voided_runs"]]
+    notes += [f"- Follow-up with a larger step limit: {r['follow_up']}"] if r["follow_up"] else []
+    lines[-2:-2] = [*(notes or ["- No unit is missing and no run was voided."]), ""]
     for c, a in r["arms"].items():
         lines.append(f"| {c} | {a['streams']} | {a['solved']}/{a['tasks']} | {num(a['steps_per_task'], '.2f')} | "
                      f"{a['repeat_failed']}/{a['repeat_n']} | {a['planned_not_called']}/{a['planned_n']} | {a['lookups']} | "
@@ -254,22 +324,23 @@ def report(r: dict) -> str:
         lines += ["", "| Test | Claim | Streams | Untied | p complete | p worst case | p used | p Holm | Supported | Smallest detectable |",
                   "|---|---|---|---|---|---|---|---|---|---|"]
         for k, t in r["tests"].items():
-            lines.append(f"| {k} | {t['claim']} | {t['streams']} | {t['untied']} | {num(t['p_complete'], '.5f')} | {num(t['p_worst_case'], '.5f')} | "
-                         f"{num(t['p'], '.5f')} | {num(t.get('p_holm'), '.5f')} | {'yes' if t['supported'] else 'no'} | {num(t.get('smallest_detectable'), '.2f')} |")
+            lines.append(f"| {k} | {t['claim']} | {t['streams']} | {t['untied']} | {_p(t['p_complete'])} | {_p(t['p_worst_case'])} | "
+                         f"{_p(t['p'])} | {_p(t.get('p_holm'))} | {'yes' if t['supported'] else 'no'} | {num(t.get('smallest_detectable'), '.2f')} |")
         lines += ["", "Not supported means inconclusive, not equal. C2 against DR was not tested."]
         if r["too_easy"]:
             lines += [f"At 98% or more: {', '.join(r['too_easy'])}. The tasks are too easy to separate the better arms."]
     if r.get("gap_at_most_one"):
         lines += ["", "C2 - C0 averages at most one task per stream here. If H1 is supported, the paper says that EEM's "
                   "advantage is mainly that it needs fewer steps."]
-    lines += ["", "| Difference per stream, 95% t interval | Solved | Steps/task | Steps, solved by both | Repeated-mistake share | Cost |", "|---|---|---|---|---|---|"]
+    lines += ["", "| Difference per stream, 95% t interval | Streams | Solved | Steps/task | Steps, solved by both | Repeated-mistake share | Cost |",
+              "|---|---|---|---|---|---|---|"]
     for k, p in r["pairs"].items():
-        lines.append(f"| {k} | {_ci(p['solved'])} | {_ci(p['steps_per_task'])} | {_ci(p['steps_per_task_solved_by_both'])} | "
+        lines.append(f"| {k} | {p['solved']['streams']} | {_ci(p['solved'])} | {_ci(p['steps_per_task'])} | {_ci(p['steps_per_task_solved_by_both'])} | "
                      f"{_ci(p['repeated_mistake_share'])} | {_ci(p['cost_per_stream'], 5)} |")
     if "C2 - DR" in r["pairs"]:
         both = r["pairs"]["C2 - DR"]["solved_per_stream"]
         if both:
-            lines += ["", f"C2 and DR, not tested. C2 - DR per stream: {', '.join(f'{x - y:+d}' for x, y in both)}. "
+            lines += ["", f"C2 and DR, not tested, {len(both)} streams. C2 - DR per stream: {', '.join(f'{x - y:+d}' for x, y in both)}. "
                           f"C2's worst stream: {min(x for x, _ in both)}."]
     table = {"Reasons (tasks)": "reasons", "Solved by exposure": "solved_by_exposure",
              "Solved by changed operations": "solved_by_changed_operations", "Solved by position": "solved_by_position"}
@@ -305,25 +376,39 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=("check", "run"))
     ap.add_argument("kind", choices=KINDS)
+    ap.add_argument("--without-follow-up", metavar="REASON", help="the follow-up was planned but not run")
     a = ap.parse_args(argv)
     try:
         if (a.what == "check") != (a.kind == "rehearsal"):
             raise RunError("use `check` for the rehearsal and `run` for the test and the follow-up")
-        runs = [f for f in all_runs(ROOT / "results" / "api_main", a.kind) if not (f / "void.json").exists()]
+        runs_dir = ROOT / "results" / "api_main"
+        runs = [f for f in all_runs(runs_dir, a.kind) if not (f / "void.json").exists()]
         if not runs:
             raise RunError(f"there is no {a.kind} run")
         run = load(runs[-1], ROOT, published=a.what == "run")
-        text = report(analyse(run))
+        if a.what == "run":
+            run["voided_runs"] = voided(ROOT, a.kind)
+            if a.kind == "test":
+                run["follow_up"] = check_follow_up(runs[-1], runs_dir, a.without_follow_up)
+        result = analyse(run)
+        text = report(result)
         if a.what == "check":
             print(f"All checks passed for {len(run['units'])} units, and the analysis runs. Scores are not shown.")
             print("\n".join(memory_signs(run)))
             if run["calls_not_located"]:
                 print("Calls not matched to steps:", ", ".join(run["calls_not_located"]))
             return 0
-        out = runs[-1] / "analysis"
-        write_json(out / "analysis.json", analyse(run))
+        earlier = [n.rsplit("_", 1)[1] for n in record_names(ROOT, a.kind, "analysed") if n.startswith(runs[-1].name)]
+        earlier += [p.name for p in (runs[-1] / "analysis").glob("*")]
+        number = f"{1 + max(map(int, earlier), default=0):03d}"
+        out = runs[-1] / "analysis" / number
+        write_json(ROOT / EVIDENCE / f"{a.kind}_{runs[-1].name}_{number}_analysed.json", {
+            "run_id": runs[-1].name, "analysis": number, "analysis_commit": run["analysis_commit"],
+            "report_sha256": hashlib.sha256(text.encode()).hexdigest()})         # before the scores are shown
+        write_json(out / "analysis.json", result)
         (out / "report.md").write_bytes(text.encode())
         print(text)
+        print(f"Saved in {out.relative_to(ROOT).as_posix()}. Commit and push the new record in {EVIDENCE}/.")
         return 0
     except (RunError, OSError) as e:
         print(f"Stopped: {e}", file=sys.stderr)

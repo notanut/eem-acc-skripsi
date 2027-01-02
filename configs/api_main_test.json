@@ -1,6 +1,7 @@
 {
  "_comment": "What the main DeepSeek experiment runs (docs/api_main_experiment_plan.md). Model, provider, prices and EEM settings: api_run.json. test_approved stays false until the supervisor has answered and the user approves the test; it is turned on in the frozen commit. steps_extra: steps beyond the shortest solution and `finish`. max_usd and days cover all runs of a phase together.",
  "test_approved": false,
+ "rules": {"max_reruns": 5, "new_stream_min_usd": 0.15, "new_stream_min_hours": 2},
  "runs": {
   "rehearsal": {
    "split": "dev",

@@ -17,6 +17,7 @@ import json
 import os
 import platform
 import random
+import re
 import subprocess
 import time
 import uuid
@@ -52,18 +53,19 @@ class PriceChanged(RuntimeError):
 
 
 # --------------------------------------------------------------------------------------------------------------- files
-def write_json(path: Path, obj, sleep=time.sleep) -> None:
-    """In one step. Windows refuses to replace a file that another program has open, so that is tried again."""
+def write_json(path: Path, obj, sleep=time.sleep) -> str:
+    """In one step; returns the sha256. Windows refuses to replace a file that another program has open, so that is tried again."""
+    data = json.dumps(obj, indent=1).encode("utf-8")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex[:8]}.tmp")
-    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(obj, fh, indent=1)
+    with open(tmp, "wb") as fh:
+        fh.write(data)
         fh.flush()
         os.fsync(fh.fileno())
     for i in range(10):
         try:
             os.replace(tmp, path)
-            return
+            return hashlib.sha256(data).hexdigest()
         except PermissionError:
             if i == 9:
                 raise
@@ -196,6 +198,24 @@ def _valid_cost(x) -> float | None:
     return float(x) if type(x) in (int, float) and 0 <= x < float("inf") else None
 
 
+_ESCAPED = re.compile(r"(?<!\\)((?:\\\\)*)\\u(?:([dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2})|[dD][89a-fA-F][0-9a-fA-F]{2})")
+
+
+def whole_characters(text: str) -> tuple[str, int]:
+    """Replaces half characters (one half of an emoji), which no file, tokenizer or request accepts; also where the model
+    wrote them as an escape inside its JSON. Returns the text and how many were replaced."""
+    n = 0
+
+    def fix(m):
+        nonlocal n
+        if m[2]:                                           # two halves that belong together
+            return m[0]
+        n += 1
+        return m[1] + "\\ufffd"
+    text, raw = re.subn("[\ud800-\udfff]", "\ufffd", text)
+    return _ESCAPED.sub(fix, text), raw + n
+
+
 class MeteredBackend(OpenRouterBackend):
     """The pilot's backend with one pinned provider and the ledger in front of every HTTP attempt."""
 
@@ -229,10 +249,16 @@ class MeteredBackend(OpenRouterBackend):
             if self._charged_tries >= MAX_CHARGED_TRIES:
                 e.retry = False
             raise
+        replaced = 0
+        with contextlib.suppress(KeyError, IndexError, TypeError):           # an odd reply is handled below
+            message = data["choices"][0]["message"]
+            if isinstance(message["content"], str):
+                message["content"], replaced = whole_characters(message["content"])
         usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
         cost = _valid_cost(usage.get("cost"))
         self.ledger.end(cid, cost, status=200, provider=data.get("provider"), model=data.get("model"),
-                        response_id=data.get("id"), n_in=usage.get("prompt_tokens"), n_out=usage.get("completion_tokens"))
+                        response_id=data.get("id"), n_in=usage.get("prompt_tokens"), n_out=usage.get("completion_tokens"),
+                        **({"characters_replaced": replaced} if replaced else {}))
         self._check_price(cost, bound)
         got, want = (data.get("provider"), data.get("model")), (self.route["name"], self.model)
         if got != want:
@@ -405,6 +431,9 @@ class Run:
         self.out(f"[{i + 1}/{len(order)}] {name}: " + ("given up after too many attempts" if given_up else
                  f"finished. Counted so far: ${ledger.total:.4f} of ${ledger.max_usd:.2f}"))
 
+    def _before_unit(self, seed: int, ledger: Ledger) -> None:
+        """May refuse to start the unit."""
+
     # ---- work
     def work(self, key: str, max_usd: float | None = None, backend_kw: dict | None = None) -> dict:
         """Runs every unit that is not complete. Returns counts and spending, never scores."""
@@ -430,6 +459,7 @@ class Run:
                     continue
                 given_up = self.given_up(name)
                 if not given_up:
+                    self._before_unit(seed, ledger)
                     self._unit(seed, cond, name, ledger, key, backend_kw or {})
                 self._progress(i, order, ledger, given_up)
             return self.status(ledger)
@@ -447,7 +477,7 @@ class Run:
     def _unit(self, seed: int, cond: str, name: str, ledger: Ledger, key: str, backend_kw: dict) -> None:
         number = 1 + sum(r["event"] == "start" and r["unit"] == name for r in read_jsonl(self.attempts))
         append_line(self.attempts, json.dumps({"event": "start", "t": _now(), "unit": name, "attempt": number}))
-        result, error, code = "interrupted", None, None
+        result, error, code, sha = "interrupted", None, None, None
         try:
             s = self.spec
             backend = MeteredBackend(s["model"], key, ledger, s["provider"], s["prices"], name, number, **backend_kw)
@@ -457,7 +487,7 @@ class Run:
                 res = run_rq1_unit(stream, cond, backend, self.emb, self.tok, LoopConfig(**s["loop"]),
                                    n_tasks=s["n_tasks"])
             located = locate_calls(backend.calls, backend.failures, res["steps"])
-            write_json(self.unit_path(seed, cond), {
+            sha = write_json(self.unit_path(seed, cond), {
                 "run_id": s["run_id"], "seed": seed, "condition": cond, "attempt": number, "finished": _now(),
                 "steps_extra": extra,
                 "calls": backend.calls, "calls_located": located, "failed_attempts": backend.failures, **res,
@@ -476,4 +506,4 @@ class Run:
             raise
         finally:
             append_line(self.attempts, json.dumps({"event": "end", "t": _now(), "unit": name, "attempt": number,
-                                                   "result": result, "error": error, "code": code}))
+                                                   "result": result, "error": error, "code": code, "sha256": sha}))
