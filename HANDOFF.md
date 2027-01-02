@@ -10,7 +10,7 @@ The system has two parts. **EEM** (Execution Experience Memory) parses failed AP
 ## 2. Working rules (from the user, mandatory)
 1. Ask before deciding anything (design, datasets, LLM, baselines, metrics, hyperparameters, repo layout, libraries, any Methodology change): give 2-3 options + recommendation, wait for confirmation.
 2. Never fabricate results; report weak/contradicting results honestly; do not claim a paper did something unless verified.
-3. Code runs in Google Colab (free T4); first cell sets up env, mounts Drive, clones/pulls repo, seeds.
+3. (changed 2026-12-23) New runs are done locally on the user's Windows laptop, no longer in Colab.
 4. Commit small and often to https://github.com/notanut/eem-acc-skripsi.git; never commit secrets or large files.
 5. Heavy outputs (checkpoints, logs, results, figures, datasets) go to Drive, not the repo.
 6. Long jobs need checkpoint/resume, per-unit result saving, atomic writes, progress + ETA.
@@ -465,3 +465,12 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - Open, user decides: pin one provider (now or before the full run). Full suite 1489 passed, 5 skipped before the last three small save fixes; pilot and study-guide tests 59 passed after. Prompt reviews/2027-01-02-pilot-resume-review-prompt.md.
 
 - **2027-01-02 (second review, of 34c47e2):** 5 findings, all valid. Pilot code left unchanged on purpose (at most one arm, about $0.02, is at risk). Counting rules for the C0/DR/DRC run written in docs/api_pilot.md before any result was seen. To build before the full run: run_id and command in every file, resume from the files instead of a printed command, a log of each paid call, refusal to resume under another commit, and a limit that also counts attempts of unknown cost.
+
+- **2027-01-02 (move to Claude Code):** third review of the counting rules (5 wording gaps) adopted in docs/api_pilot.md, before any result. The user continues in Claude Code on the laptop; CLAUDE.md holds the rules, .claude/settings.json blocks reading `.env`.
+
+### Where things stand (2027-01-02)
+1. **Now:** the user runs step 7 of docs/api_pilot.md (C0, DR, DRC on dev streams 1002-1006, about 40 minutes, $0.10-0.20).
+2. **Then:** analyse it with the fixed rules: tasks solved, steps, LLM calls, lookups and cost per arm; new C0 against the 27 Dec C0 (78/100) as the day-to-day noise; C2 (99/100, 27 Dec) only as context, since it was not run together.
+3. **Then ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling; which single provider to pin (recommended: before the full run).
+4. **Before the full run:** build what the second review listed (above), replace the pilot shortcuts (tokenizer, embedder, JSON mode, unpinned provider), write the plan for new test streams, get approval.
+5. **Undecided by the user:** mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.

@@ -37,15 +37,20 @@ Which files count (fixed on 2 January 2027, before any result of this run was se
 
 1. This run is every file, whatever command made it, that has: a date of 2 January 2027 or later in its original file
    name; `dev_seed` 1002-1006; `n_tasks` 20; `model` `deepseek/deepseek-v4.1-flash-1214`; `local_changes` false (`null`
-   does not count as false); and the `code_commit` of the earliest file that meets all the other conditions.
+   does not count as false); and a `code_commit` with the same code as `34c47e2`, that is, this prints nothing:
+   `git diff --stat 34c47e2 <code_commit> -- src experiments configs`.
    The files of 27 December are not part of it; their C0 is only a check of how much C0 varies between days.
 2. Apply rule 1 first. Then each arm of a stream counts once: from the earliest remaining file that lists it under
    `conditions`. Later copies are reported but not used.
 3. Earliest means the smallest date and time in the original file name (`pilot-YYYYMMDD-HHMMSS-s...`); with the same
-   time, no suffix comes before `-2`, and `-2` before `-3`.
+   time, no suffix comes before `-2`, and `-2` before `-3`. If files are sent, send the whole `results\pilot_api` folder
+   as one zip, so names stay original. A file whose original name is unknown is left out and reported.
 4. Anything under `stopped` is never used, even if its `raw_result` is complete.
-5. Arms are compared only on streams where both are complete, and the number of those streams is reported.
-6. Files from 2 January 2027 or later that fail rule 1 are left out and reported.
+5. All tables and comparisons use only the streams where C0, DR and DRC are all complete; their number is reported.
+6. Files from 2 January 2027 or later that fail rule 1 are left out and reported. Their arms are run again once; the
+   rules are not relaxed.
+7. After any stop, the run is continued with exactly the arms of 1002-1006 that are not complete yet, whatever the
+   results so far look like. The run is closed when every arm is complete; later files do not count.
 
 Each run stops if it has spent $0.50 (`--max-usd`); one call can go slightly past the limit. Send back the new
 `results\pilot_api\pilot-*.json` files (they do not contain the key). Update later with `git pull`.
