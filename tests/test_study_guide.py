@@ -33,7 +33,7 @@ def _tracked(pattern: str) -> list[str]:
             return sorted(out)
     except (OSError, subprocess.SubprocessError):
         pass
-    return sorted(str(p.relative_to(REPO)) for p in REPO.glob(pattern) if p.is_file())
+    return sorted(p.relative_to(REPO).as_posix() for p in REPO.glob(pattern) if p.is_file())
 
 
 def _must_be_mapped() -> list[str]:

@@ -1,6 +1,7 @@
 """S3.4 automatic chain (docs/s34_spec.md r2): rules, gate, freeze, chain end to end on a scripted fake."""
 import dataclasses
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -1228,6 +1229,7 @@ def test_protocol_hashes_equal_across_python_versions(py):                      
 INFRA = {"__init__.py", "stage3/__init__.py", "stage3/agent/__init__.py", "stage3/agent/scripted.py",
          "stage3/llm/__init__.py", "stage3/llm/fsio.py", "stage3/llm/t4.py", "stage3/llm/unit_worker.py",
          "stage3/llm/embed_setup.py", "utils/*.py"}   # I/O, session setup (its backend is frozen), re-exports (6th M1)
+#         "__init__.py" also corrects the simulator's clock on Windows; it does nothing on Linux, where the study ran
 
 
 def _closure(starts):
@@ -1260,7 +1262,7 @@ def _closure(starts):
                 mods += [pkg.parent.joinpath(*a.name.split(".")) for a in node.names if a.name.startswith("eem_acc")]
             for m in mods:
                 for cand in (m.with_suffix(".py"), m / "__init__.py"):
-                    if cand.exists():
+                    if cand.exists() and cand.name in os.listdir(cand.parent):   # exact case, also on Windows
                         todo.append(cand.relative_to(pkg).as_posix())
     return seen
 
@@ -1307,7 +1309,7 @@ def test_rule_guards_and_the_checker_are_not_mechanics(tmp_path, monkeypatch):  
              "stage3/s34.py:Chain._check_freeze_after_repin"),
             ("stage3/llm/llama_backend.py", "def truncate(self, text: str, n: int) -> str:",
              "def truncate(self, text: str, n: int = 1) -> str:", "stage3/llm/llama_backend.py:LlamaTokenizer.truncate")):
-        root = tmp_path / name.replace("/", "_")
+        root = tmp_path / name.replace("/", "_").replace(":", "_")
         f = Fake(root)
         assert f.chain().run() == "done"
         with monkeypatch.context() as m:
@@ -1711,7 +1713,7 @@ def test_session_env_retries_the_gpu_query(monkeypatch):                        
     out = iter(["", "Tesla T4, 550.54"])
     monkeypatch.setattr(sp, "run", lambda *a, **k: type("R", (), {"stdout": next(out), "returncode": 0})())
     import os
-    monkeypatch.setattr(pathlib.Path, "exists", lambda self: True if str(self) == "/dev/nvidia0" else
+    monkeypatch.setattr(pathlib.Path, "exists", lambda self: True if self.as_posix() == "/dev/nvidia0" else
                         os.path.exists(str(self)))
     monkeypatch.setattr("time.sleep", lambda s: None)
     env = C.session_env()

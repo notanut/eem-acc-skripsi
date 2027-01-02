@@ -487,9 +487,16 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - Paid check with the user's OK (code 28f0a5d, run 20270102-122358-c57c36, stream 1011, 1 task, C0 and C2; a technical check, not a result): 25 requests, all answered by Parasail with the right model, no retries, $0.0011 (C0 $0.0003, C2 $0.0008). C0 token counts equal the billed ones; no cost above 12% of its upper bound; `continue` sent nothing new. Stream 1011 task 1 has now been used once.
   - A plan for harder tasks is drafted on the laptop (docs/api_harder_tasks_plan.md, not committed, NOT approved); it waits for the supervisor. Do not build it or run test streams before that.
 
+- **2027-01-02 (tests on Windows):** all 147 failures explained and fixed; full suite in `.venv` (Python 3.11) now 1559 passed, 0 failed, 11 skipped. None affects the Qwen results (made on Linux) or the DeepSeek pilots (36 scripted units over six conditions identical with the old and the new clock).
+  - Causes: line endings in files checked by sha256 (127), asyncio's 15.6 ms clock tick on Windows, which fired simulated events too early (13), paths and file locks (7).
+  - Fixes: the clock is corrected on Windows in `src/eem_acc/__init__.py`; `fsio.py` writes LF everywhere and waits for locked files; `.gitattributes` keeps hashed files and all `*.py` at LF; small test corrections, `tests/test_windows.py` is new. Frozen modules were not changed.
+  - Any RQ2/RQ3-style simulation made on Windows before this commit should be redone (none is known). The S3.4/S3.5 chains themselves still do not run on Windows: on Windows the tests write their files with LF.
+  - On another existing Windows checkout: with no local edits, delete `docs/evidence`, `src`, `experiments` and `configs`, then `git checkout -- .`; a fresh clone needs nothing.
+  - Independent review (7 findings) handled; those last fixes passed the full suite but were not reviewed again. Prompt reviews/2027-01-02-windows-fixes-review-prompt.md.
+
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
 2. **Next:** the supervisor's answer on harder tasks, the user's decisions in 3 and 5.
 3. **Ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling. The provider is chosen (Parasail).
-4. **Before the full run:** diagnose the 147 failing tests on Windows, write the plan for new test streams, get approval.
+4. **Before the full run:** write the plan for new test streams, get approval.
 5. **Undecided by the user:** API provider service (OpenRouter, Ark Dewaweb or DeepRelay; the pilot uses OpenRouter), mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.

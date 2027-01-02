@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -41,11 +42,18 @@ def atomic_write(path: Path, text: str) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")   # unique: concurrent writers
-    with open(tmp, "w", encoding="utf-8") as fh:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:      # the same bytes on every system
         fh.write(text)
         fh.flush()
         os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    for i in range(500):                     # about 5 to 8 seconds
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:              # Windows refuses while another thread or program has the file open
+            if os.name != "nt" or i == 499:
+                raise
+            time.sleep(0.01)
 
 
 def append_line(path: Path, line: str) -> None:
@@ -53,7 +61,7 @@ def append_line(path: Path, line: str) -> None:
     assert "\n" not in line
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a", encoding="utf-8") as fh:
+    with open(path, "a", encoding="utf-8", newline="\n") as fh:
         fh.write(line + "\n")
         fh.flush()
         os.fsync(fh.fileno())

@@ -14,7 +14,7 @@ bahasa.
 |-------|-----------|-----|
 | `src/eem_acc/status.py` | himpunan status: `OVERLOAD`, `RETRYABLE`, `LATENCY_SAMPLE`, `CLIENT_TIMEOUT` | 02 |
 | `src/eem_acc/keyed.py` | undian acak ber-kunci yang tidak bergantung urutan (common random numbers) | 02 |
-| `src/eem_acc/env/vtime.py` | event loop asyncio waktu virtual, `run_virtual` | 02 |
+| `src/eem_acc/env/vtime.py` | event loop asyncio waktu virtual, `run_virtual` (di Windows, `src/eem_acc/__init__.py` memperbaiki presisi jamnya) | 02 |
 | `src/eem_acc/env/server.py` | server tiruan: token bucket (429), hard cap (503), latensi bergantung beban, capacity event | 04 |
 | `src/eem_acc/acc/controller.py` | ACC: update window AIMD, flag ablasi, validasi window (follow-up), bisa di-checkpoint | 03 |
 | `src/eem_acc/acc/baselines.py` | baseline follow-up RQ2: limiter gaya Netflix Gradient2, Vegas dan AIMD khusus overload | 04 |

@@ -54,7 +54,7 @@ def write_json(path: Path, obj, sleep=time.sleep) -> None:
     """In one step. Windows refuses to replace a file that another program has open, so that is tried again."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex[:8]}.tmp")
-    with open(tmp, "w", encoding="utf-8") as fh:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(obj, fh, indent=1)
         fh.flush()
         os.fsync(fh.fileno())

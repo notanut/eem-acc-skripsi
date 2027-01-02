@@ -1,0 +1,7 @@
+# Some files are checked by sha256, so they must have the same bytes on Windows as on Linux.
+*.py text eol=lf
+configs/*.json text eol=lf
+docs/rq1_followup_design.md text eol=lf
+docs/rq1_followup2_design.md text eol=lf
+# Evidence: never changed by Git, in either direction
+docs/evidence/** -text

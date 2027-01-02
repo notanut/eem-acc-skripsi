@@ -13,7 +13,7 @@ that this section lists every module, notebook, tool and experiment script by it
 |--------|--------------|---------|
 | `src/eem_acc/status.py` | status sets: `OVERLOAD`, `RETRYABLE`, `LATENCY_SAMPLE`, `CLIENT_TIMEOUT` | 02 |
 | `src/eem_acc/keyed.py` | order-independent keyed random draws (common random numbers) | 02 |
-| `src/eem_acc/env/vtime.py` | virtual-time asyncio loop, `run_virtual` | 02 |
+| `src/eem_acc/env/vtime.py` | virtual-time asyncio loop, `run_virtual` (on Windows `src/eem_acc/__init__.py` corrects its clock precision) | 02 |
 | `src/eem_acc/env/server.py` | mock server: token bucket (429), hard cap (503), load-dependent latency, capacity events | 04 |
 | `src/eem_acc/acc/controller.py` | ACC: AIMD window update, ablation flags, window validation (follow-up), checkpointable | 03 |
 | `src/eem_acc/acc/baselines.py` | RQ2 follow-up baselines: Netflix-style Gradient2, Vegas and overload-only AIMD limiters | 04 |

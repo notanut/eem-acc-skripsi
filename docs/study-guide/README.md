@@ -54,6 +54,7 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | 2026-12-10/11 | RQ2 follow-up code (`acc/baselines.py`, window validation), RQ1 arms DR and DRC (`agent/loop.py`), notebooks 07-08 | 04 section 9, 05 section 7, 09 map (EN + ID) / 04 bagian 9, 05 bagian 7, peta 09 |
 | 2026-12-12 | `e833d79` (all follow-up results in; 6-page IEEE paper final after three rounds of simulated reviews; not yet submitted) | 10: new section 6 (review analyses, DR, DRC, RQ2 F1-F3) and summary; 08: new section 7 (pre-specified, confirmatory, exploratory, data-suggested); "pre-registered" -> "pre-specified" everywhere; status in 01, 04, 05, 07, 09; paper files and evidence in the 09 map / 10: bagian 6 baru dan ringkasan; 08: bagian 7 baru (istilah); "pre-registered" -> "pre-specified" (ID: "ditetapkan sebelumnya"); status dan peta diperbarui |
 | 2027-01-02 | resumable API runs (`llm/api_runner.py`, `llm/api_text.py`, `experiments/run_api.py`) | 07 new section 8, 09 map (EN + ID) / 07 bagian 8 baru, peta 09 |
+| 2027-01-02 | same results on Windows as on Linux (`src/eem_acc/__init__.py`, `llm/fsio.py`, `.gitattributes`) | 09 map (EN + ID) / peta 09 |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 results are the frozen analysis of the finished test phase

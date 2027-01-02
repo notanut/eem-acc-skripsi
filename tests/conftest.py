@@ -1,5 +1,6 @@
 """Shared test helpers."""
 
+import sys
 import importlib.util
 from pathlib import Path
 
@@ -22,3 +23,15 @@ def tiny_v2(monkeypatch, tmp_path, run_rq2, scenarios=("CAP-steady",), horizon=2
     monkeypatch.setattr(S, "FIXED_W_DEV", (2, 8))
     monkeypatch.setattr(S, "PACER_RATES_DEV", (14.0,))
     monkeypatch.setattr(run_rq2, "FROZEN_PATH", tmp_path / "frozen.json")
+
+
+if sys.platform == "win32":
+    # The S3.4/S3.5 chains ran on Linux and check files by sha256. Their code is frozen, so on Windows the tests write
+    # text files with Linux line endings instead of changing it. So passing here does not mean that those chains themselves
+    # run on Windows: they do not.
+    _write_text = Path.write_text
+
+    def _write_text_lf(self, data, encoding=None, errors=None, newline=None):
+        return _write_text(self, data, encoding, errors, "\n" if newline is None else newline)
+
+    Path.write_text = _write_text_lf

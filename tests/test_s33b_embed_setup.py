@@ -365,7 +365,7 @@ def test_plans_and_would_change():
                       "tqdm-4.67.1-py3-none-any.whl": {"name": "tqdm", "version": "4.67.1"}}}
     op = ES.offline_plan(rec, man, Path("/w"), before)
     specs = op[-1][5:]
-    assert op[-1][:5] == ["install", "-q", "--no-index", "--find-links", "/w"]
+    assert op[-1][:5] == ["install", "-q", "--no-index", "--find-links", str(Path("/w"))]
     assert len(specs) == len(ES.EMBED_LIBRARIES) + 1 and "tqdm==4.67.1" in specs        # no duplicate spelling
     bad = {"wheels": {"x": {"name": "sentence_transformers", "version": "6.4.0"}}}
     with pytest.raises(ES.SetupError, match="wheel cache has"):
