@@ -28,9 +28,9 @@ class BudgetExceeded(RuntimeError):
 class ApiError(RuntimeError):
     """`retry`: try again. `ambiguous`: the server may have run (and billed) the request, so only one more try."""
 
-    def __init__(self, message: str, retry: bool, ambiguous: bool = False):
+    def __init__(self, message: str, retry: bool, ambiguous: bool = False, cost: float | None = None):
         super().__init__(message)
-        self.retry, self.ambiguous = retry, ambiguous
+        self.retry, self.ambiguous, self.cost = retry, ambiguous, cost
 
 
 def load_key(env_file: Path | str | None = None, environ=None) -> str:
@@ -94,12 +94,12 @@ class OpenRouterBackend:
         broken = bool(choices) and choices[0].get("finish_reason") == "error"
         if status != 200 or err or not choices or broken:
             usage = (data.get("usage") or {}) if isinstance(data, dict) else {}
-            if isinstance(usage.get("cost"), (int, float)):                  # billed although it failed
-                self.spent += usage["cost"]
+            cost = usage["cost"] if isinstance(usage.get("cost"), (int, float)) else None
+            self.spent += cost or 0.0                                       # billed although it failed
             code = err.get("code") if isinstance(err, dict) else None
             retry = status in RETRY_STATUS or code in RETRY_STATUS or (status == 200 and not err) or broken
             safe = text.replace(self._key, "***")[:300]                     # redact before cutting
-            raise ApiError(f"HTTP {status}: {safe}", retry, ambiguous=status == 200)
+            raise ApiError(f"HTTP {status}: {safe}", retry, ambiguous=status == 200, cost=cost)
         return data
 
     def generate(self, messages: list[dict], kind: str, grammar: str | None, max_tokens: int) -> Gen:
@@ -115,7 +115,8 @@ class OpenRouterBackend:
                 data = self._once(body)
                 break
             except ApiError as e:
-                self.failures.append({"error": str(e)[:200], "ambiguous": e.ambiguous})
+                self.failures.append({"error": str(e)[:200], "ambiguous": e.ambiguous, "cost": e.cost,
+                                      "before_call": len(self.calls)})       # index of the call it belongs to
                 ambiguous += e.ambiguous
                 if not e.retry or attempt == self.retries or ambiguous > 1 or self.spent >= self.max_usd:
                     raise

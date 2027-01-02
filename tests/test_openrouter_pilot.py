@@ -128,7 +128,7 @@ def test_pilot_saves_paid_calls_when_stopped(tmp_path):
 
 def test_unknown_cost_is_not_reported_as_zero():
     call = {"cost": None, "n_in": 1, "n_out": 1, "reasoning_tokens": 0, "empty": False, "seconds": 0, "provider": "P"}
-    s = pilot.summarise([call], [{"success": False, "format_errors": 0, "fallbacks": 0}])
+    s = pilot.summarise([call], [{"success": False, "format_errors": 0, "fallbacks": 0}], 0.0)
     assert s["cost_usd"] is None and s["estimate_per_arm_usd"] is None
 
 
@@ -262,4 +262,182 @@ def test_resume_hint_keeps_model_and_remaining_limit(tmp_path, monkeypatch, caps
     with pytest.raises(ApiError):
         pilot.main(["--model", "vendor/x", "--max-usd", "0.3", "--conditions", "DR"])
     out = capsys.readouterr().out
-    assert "--model vendor/x" in out and "--max-usd 0.30" in out
+    assert "--model vendor/x" in out and "--max-usd 0.3000" in out
+
+
+def _main_with_costs(tmp_path, monkeypatch, capsys, argv, cost, error=BudgetExceeded):
+    monkeypatch.setattr(pilot, "ROOT", tmp_path)
+    monkeypatch.setattr(pilot, "load_key", lambda path: KEY)
+    monkeypatch.setattr(pilot, "OpenRouterBackend",
+                        lambda model, key, max_usd: backend([reply(cost=cost)], max_usd=max_usd)[0])
+    if error is None:
+        pilot.main(argv)
+    else:
+        with pytest.raises(error):
+            pilot.main(argv)
+    return capsys.readouterr().out
+
+
+def _hint_args(out):
+    line = next(x for x in out.splitlines() if x.startswith("  py experiments/"))
+    return line.split()[2:]
+
+
+def test_resume_after_a_stop_inside_a_stream(tmp_path, monkeypatch, capsys):
+    """One task is one call of $0.10. Limit 0.25: 1002 DR, DRC and 1003 DR are paid ($0.30), 1003 DRC is refused."""
+    argv = ["--seeds", "1002", "1003", "1004", "--conditions", "DR", "DRC", "--max-usd", "0.25"]
+    out = _main_with_costs(tmp_path, monkeypatch, capsys, argv, 0.1)
+    assert "Spent so far: $0.3000" in out and "limit is used up" in out
+    args = _hint_args(out)
+    assert args[args.index("--seeds") + 1:args.index("--conditions")] == ["1003", "1004"]
+    assert args[args.index("--first-conditions") + 1:args.index("--max-usd")] == ["DRC"]
+    # following the hint runs every remaining arm exactly once
+    args[-1] = "1"
+    _main_with_costs(tmp_path, monkeypatch, capsys, args, 0.1, error=None)
+    done = sorted((r["dev_seed"], c) for f in tmp_path.rglob("pilot-*.json")
+                  for r in [json.loads(f.read_text())] for c in r["conditions"])
+    assert done == [(s, c) for s in (1002, 1003, 1004) for c in ("DR", "DRC")]
+
+
+def test_resume_limit_counts_the_interrupted_arm(tmp_path, monkeypatch, capsys):
+    """Two tasks per arm; the second arm pays one call and then fails: that call must count."""
+    made = []
+
+    def make(model, key, max_usd):
+        made.append(1)
+        replies = [reply(cost=0.1)] if len(made) == 1 else [reply(cost=0.1), (401, b"{}")]
+        return backend(replies, max_usd=max_usd)[0]
+    monkeypatch.setattr(pilot, "ROOT", tmp_path)
+    monkeypatch.setattr(pilot, "load_key", lambda path: KEY)
+    monkeypatch.setattr(pilot, "OpenRouterBackend", make)
+    with pytest.raises(ApiError):
+        pilot.main(["--tasks", "2", "--conditions", "DR", "DRC", "--max-usd", "0.45555"])
+    out = capsys.readouterr().out
+    args = _hint_args(out)
+    assert "Spent so far: $0.3000" in out and args[-2:] == ["--max-usd", "0.1555"]      # rounded down
+    assert args[args.index("--first-conditions") + 1] == "DRC"
+
+
+def test_resume_hint_after_a_finished_stream_without_cost(tmp_path, monkeypatch, capsys):
+    out = _main_with_costs(tmp_path, monkeypatch, capsys, ["--seeds", "1002", "1003", "--conditions", "DR"], None)
+    assert "check the Activity page" in out and "--first-conditions" not in out
+    assert _hint_args(out)[2:5] == ["--seeds", "1003", "--conditions"]
+    out = _main_with_costs(tmp_path, monkeypatch, capsys, ["--seeds", "1002", "--conditions", "DR"], None)
+    assert "nothing to continue" in out and "check the Activity page" in out
+
+
+def test_billed_failures_are_in_the_cost_and_have_a_position(tmp_path):
+    def factory(spent):
+        return backend([reply(finish="error", cost=0.05), reply(cost=0.001)])[0]
+    d = pilot.run(factory, 2, tmp_path, "m", 1002, conditions=("C0",))["conditions"]["C0"]
+    assert d["summary"]["cost_usd"] == pytest.approx(0.052) == d["spent_usd"]
+    assert d["summary"]["estimate_per_arm_usd"] == pytest.approx(0.026 * 280)
+    assert d["calls_located"] and [(c["task"], c["step"]) for c in d["calls"]] == [(0, 0), (1, 0)]
+    assert [(f["task"], f["step"]) for f in d["failed_attempts"]] == [(0, 0)]
+
+
+def test_calls_are_located_with_reflections(tmp_path):
+    """A failing first action per task makes C2 write a note: its reflection call belongs to the same step."""
+    bad = json.dumps({"thought": "x", "action": "get_order", "args": {"wrong": "O-1"}})
+
+    def factory(spent):
+        return backend([reply(bad), reply("note text"), reply()])[0]
+    d = pilot.run(factory, 1, tmp_path, "m", 1002, conditions=("C2",))["conditions"]["C2"]
+    got = [(c["kind"], c["step"]) for c in d["calls"]]
+    assert d["calls_located"] and got == [("action", 0), ("reflection", 0), ("action", 1)]
+
+
+def test_calls_that_do_not_line_up_are_left_alone():
+    calls = [{"kind": "action", "n_in": 5}]
+    assert pilot.locate_calls(calls, [], []) is False and "task" not in calls[0]
+
+
+def test_stamp_has_the_commit_of_the_report(tmp_path):
+    report = pilot.run(_fake(), 1, tmp_path, "m", 1002, conditions=("C0",))
+    assert report["conditions"]["C0"]["stamp"]["code_commit"] == report["code_commit"]
+    assert report["local_changes"] in (True, False, None)
+
+
+def _fail_replace(monkeypatch, when):
+    """os.replace fails on the calls whose number is in `when`."""
+    real, n = pilot.os.replace, []
+
+    def replace(a, b):
+        n.append(1)
+        if len(n) in when:
+            raise OSError("disk full")
+        return real(a, b)
+    monkeypatch.setattr(pilot.os, "replace", replace)
+
+
+@pytest.mark.parametrize("when", [{2}, {2, 3}])
+def test_failed_save_keeps_earlier_arms_and_counts_the_money(tmp_path, monkeypatch, capsys, when):
+    """C0 is saved; saving DR fails (and, in the second case, saving its raw data fails too)."""
+    _fail_replace(monkeypatch, when)
+    out = _main_with_costs(tmp_path, monkeypatch, capsys,
+                           ["--seeds", "1002", "--conditions", "C0", "DR", "DRC"], 0.1, error=OSError)
+    saved = json.loads(next(tmp_path.rglob("pilot-*.json")).read_text())
+    assert list(saved["conditions"]) == ["C0"]
+    args = _hint_args(out)
+    assert "Spent so far: $0.2000" in out and args[-2:] == ["--max-usd", "0.3000"]
+    assert args[args.index("--first-conditions") + 1:args.index("--max-usd")] == ["DR", "DRC"]
+    if when == {2}:
+        assert saved["stopped"]["condition"] == "DR" and saved["stopped"]["raw_result"]["tasks"]
+    else:
+        assert "could not be saved" in out and out.count("Keep and send this file too") == 2 and ".tmp" in out
+
+
+def test_save_waits_for_a_file_that_is_open(tmp_path, monkeypatch):
+    real, n = pilot.os.replace, []
+
+    def replace(a, b):
+        n.append(1)
+        if len(n) == 1:
+            raise PermissionError
+        return real(a, b)
+    monkeypatch.setattr(pilot.os, "replace", replace)
+    monkeypatch.setattr(pilot.time, "sleep", lambda s: None)
+    pilot.save(tmp_path / "x.json", {"a": 1})
+    assert json.loads((tmp_path / "x.json").read_text()) == {"a": 1} and len(n) == 2
+
+
+def test_error_while_summarising_keeps_the_paid_calls(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pilot, "summarise", lambda *a: 1 / 0)
+    out = _main_with_costs(tmp_path, monkeypatch, capsys, ["--conditions", "DR"], 0.1, error=ZeroDivisionError)
+    saved = json.loads(next(tmp_path.rglob("pilot-*.json")).read_text())
+    assert len(saved["stopped"]["calls"]) == 1 and "Spent so far: $0.1000" in out
+
+
+def test_failures_of_unknown_cost_are_reported(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(pilot, "ROOT", tmp_path)
+    monkeypatch.setattr(pilot, "load_key", lambda path: KEY)
+    monkeypatch.setattr(pilot, "OpenRouterBackend",
+                        lambda model, key, max_usd: backend([TimeoutError(), reply()], max_usd=max_usd)[0])
+    pilot.main(["--seeds", "1002", "1003", "--conditions", "DR"])
+    assert "failed_attempts_of_unknown_cost: 2" in capsys.readouterr().out
+    monkeypatch.setattr(pilot, "OpenRouterBackend",
+                        lambda model, key, max_usd: backend([TimeoutError()], max_usd=max_usd)[0])
+    with pytest.raises(ApiError):
+        pilot.main(["--conditions", "DR"])
+    assert "real spending may be higher" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "0", "-1"])
+def test_bad_spend_limits_are_refused(value, monkeypatch):
+    monkeypatch.setattr(pilot, "load_key", lambda path: pytest.fail("must stop before reading the key"))
+    with pytest.raises(SystemExit):
+        pilot.main([f"--max-usd={value}"])
+
+
+def test_interrupt_right_after_the_save_does_not_repay_the_arm(tmp_path, monkeypatch, capsys):
+    real = pilot.os.replace
+
+    def replace(a, b):
+        real(a, b)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(pilot.os, "replace", replace)
+    out = _main_with_costs(tmp_path, monkeypatch, capsys, ["--conditions", "DR", "DRC"], 0.1, error=KeyboardInterrupt)
+    saved = json.loads(next(tmp_path.rglob("pilot-*.json")).read_text())
+    args = _hint_args(out)
+    assert list(saved["conditions"]) == ["DR"] and "stopped" not in saved
+    assert args[args.index("--first-conditions") + 1:args.index("--max-usd")] == ["DRC"]
