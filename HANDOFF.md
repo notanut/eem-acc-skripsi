@@ -484,12 +484,12 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - Everything the second review of 34c47e2 listed is built. Rules are in docs/api_runs.md: a unit may restart twice (ten outages), and conditions run in an order drawn from the stream number.
   - Token counts equal the billed tokens in all Parasail pilot calls checked. Independent review (9 findings) and re-check (7) handled; the last fixes were tested but not reviewed again. Prompt reviews/2027-01-02-api-runner-review-prompt.md.
   - Tests in `.venv` (Python 3.11): 1405 passed, 147 failed, 11 skipped; all 147 also failed before this change (still not diagnosed).
-  - Not tested against the real API. Next: one small paid check (stream 1011, 1 task, C0 and C2, well under $0.01), only after the user's OK.
+  - Paid check with the user's OK (code 28f0a5d, run 20270102-122358-c57c36, stream 1011, 1 task, C0 and C2; a technical check, not a result): 25 requests, all answered by Parasail with the right model, no retries, $0.0011 (C0 $0.0003, C2 $0.0008). C0 token counts equal the billed ones; no cost above 12% of its upper bound; `continue` sent nothing new. Stream 1011 task 1 has now been used once.
   - A plan for harder tasks is drafted on the laptop (docs/api_harder_tasks_plan.md, not committed, NOT approved); it waits for the supervisor. Do not build it or run test streams before that.
 
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
 2. **Next:** the supervisor's answer on harder tasks, the user's decisions in 3 and 5.
 3. **Ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling. The provider is chosen (Parasail).
-4. **Before the full run:** the small paid check of `run_api.py` (above), write the plan for new test streams, get approval.
+4. **Before the full run:** diagnose the 147 failing tests on Windows, write the plan for new test streams, get approval.
 5. **Undecided by the user:** API provider service (OpenRouter, Ark Dewaweb or DeepRelay; the pilot uses OpenRouter), mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.
