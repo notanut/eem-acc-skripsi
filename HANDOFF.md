@@ -509,7 +509,14 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - My additions, for the user to check: an unfinished started stream can be closed 24 hours after the deadline; the follow-up may be voided and repeated once.
   - Independent review of these changes: 5 findings and 2 small ones, all fixed and tested, not reviewed again. The worst: a brief Windows file lock could have lost a finished, paid unit.
   - Full suite on Windows: 1665 passed, 0 failed, 11 skipped. 42 deliberate mistakes in the new code are all caught by the tests (one only after correcting a test; its file was rerun).
-  - Next: the user's yes for the paid rehearsal (about $0.08). `test_approved` stays false until the supervisor has answered.
+  - `test_approved` stays false until the supervisor has answered.
+
+- **2027-01-02 (main experiment: paid rehearsal done, code c135fdd):** run 20270102-163955-3f7e2d, development streams 1021-1022, all five arms, approved by the user.
+  - 10 of 10 units finished in 23 minutes for $0.0641 (expected $0.08, limit $0.30). 1,638 calls, all answered by Parasail with the planned model; no errors, no restarts.
+  - The free check passes: the files are valid, the analysis runs, and the memory checks of C1 and C2 are good. Scores were not shown or looked at.
+  - Estimate for the test from this: about $0.64 (plan: $0.75) and nearly 4 hours instead of about 3. Limits and design unchanged.
+  - Rehearsal closed; the sha256 of its files is in docs/evidence/api_main/.
+  - Next: the supervisor's answer, then `test_approved`, the freeze and the user's yes for the paid test.
 
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.

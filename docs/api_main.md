@@ -22,7 +22,7 @@ command line. Scores are never printed before the analysis.
 
        .venv\Scripts\python experiments/run_api_main.py start test
 
-5. Paid, about $0.75, limit $3.00, about 3 hours, at most seven days: run it, and use the same command after a stop. `status` is free.
+5. Paid, about $0.75, limit $3.00, about 4 hours, at most seven days: run it, and use the same command after a stop. `status` is free.
    `raise test` lifts the limit to $6.00, once. No new stream starts with less than $0.15 or 2 hours left; a started stream may finish.
 
        .venv\Scripts\python experiments/run_api_main.py continue test
