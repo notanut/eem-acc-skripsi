@@ -525,6 +525,17 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - Full suite on Windows: 1665 passed, 0 failed, 11 skipped.
   - Next: the other LLM's answer to that prompt (code changes only before the freeze), and the supervisor's answer.
 
+- **2027-01-02 (main experiment: plan r5, review of the r4 code by another LLM applied; nothing paid, no scores looked at):** the user approved it.
+  - 6 findings and 2 missing tests, all reproduced on a copy. The worst: a begun follow-up could be voided or left open after the test's scores were seen.
+  - Now the follow-up must be closed and public before the test is analysed (or a reason is reported), and nothing about it can change afterwards.
+  - Also: 400/403 no longer count as "provider gone"; Ctrl+C and power cuts are counted apart (20); deleted records are found in the Git history.
+  - Not taken: "provider gone" from two different units. The program retries one unit first, so that unit would have to be given up.
+  - Independent review of r5: 6 points, all fixed and tested, not reviewed again. The worst: a follow-up whose folder was missing could be
+    reported as "not run", and a stop inside a second `void longer` could block the analysis.
+  - Full suite on Windows: 1677 passed, 0 failed, 11 skipped; one test was added after it and its file rerun. 31 deliberate mistakes are all caught.
+  - Rehearsal not repeated: nothing that the model sees or that is scored has changed. New prompt: `reviews/2027-01-02-main-experiment-r5-review-prompt.md`.
+  - Next: the supervisor's answer, then `test_approved`, the freeze and the user's yes for the paid test.
+
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
 2. **Next:** the paid rehearsal of the main experiment (ask first), the supervisor's answer, the user's decisions in 3 and 5.

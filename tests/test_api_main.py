@@ -362,6 +362,83 @@ def test_five_restarts(repo):
     assert run.given_up(run_first(run))
 
 
+def test_ctrl_c_and_power_cuts_use_no_restart(repo):
+    run = start(repo)
+    name = run_first(run)
+    for i in range(M.MAX_STOPS):
+        assert not run.given_up(name) and run.tries().get(name, 0) == 0
+        if i % 2:
+            with pytest.raises(KeyboardInterrupt):
+                work(run, Server(bad={1: KeyboardInterrupt()}))
+        else:                                              # a start without an end
+            R.append_line(run.attempts, json.dumps({"event": "start", "t": R._now(), "unit": name, "attempt": i + 1}))
+    with pytest.raises(R.ApiError):
+        work(run, Server(bad={1: (400, b'{"error": {"code": 400}}')}))
+    assert run.tries()[name] == 1 and run._stops()[name] == M.MAX_STOPS == 20 and not run.given_up(name)
+    with pytest.raises(KeyboardInterrupt):
+        work(run, Server(bad={1: KeyboardInterrupt()}))
+    assert run.given_up(name)                              # not without end
+
+
+def test_a_stream_that_began_in_this_session_is_finished(repo):
+    """The limit is passed inside stream 2, which began only after the program was started."""
+    cost = json.loads(reply()[1])["usage"]["cost"]
+    run = start(repo)
+    led = run._ledger()
+    led.end(led.start(0.85 - 5.5 * cost, unit="1002-C0", attempt=0), 0.85 - 5.5 * cost)
+    server = Server()
+    assert work(run, server)["units_to_do"] == 0 and len(server.bodies) == 8
+    assert 1 - run._ledger().total < 0.15
+
+
+def test_closing_can_be_repeated_after_a_stop_between_its_two_files(repo, monkeypatch):
+    run = start(repo)
+    work(run)
+    real, calls = M.write_json, []
+
+    def cut(path, obj):
+        calls.append(path)
+        if len(calls) == 2:
+            raise KeyboardInterrupt
+        return real(path, obj)
+    monkeypatch.setattr(M, "write_json", cut)
+    with pytest.raises(KeyboardInterrupt):
+        run.close(follow_up=False)
+    monkeypatch.setattr(M, "write_json", real)
+    listed = run.close(follow_up=False)
+    assert R.read_json(listed) == R.read_json(run.folder / "closed.json")
+    commit(repo)
+    assert len(A.load(run.folder, repo, True)["units"]) == 4
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_a_record_deleted_from_github_is_noticed(repo, merged):
+    """Otherwise the money and the days of an earlier run would be forgotten."""
+    if merged:                                             # the record reached main through a merge
+        git(repo, "checkout", "-qb", "side")
+    run = start(repo, push=False)
+    commit(repo, push=not merged)
+    if merged:
+        git(repo, "checkout", "-q", "main")
+        git(repo, "merge", "-q", "--no-ff", "-m", "m", "side")
+        git(repo, "push", "-q", "origin", "main")
+    work(run)
+    record = repo / M.EVIDENCE / f"test_{run.folder.name}_start.json"
+    text = record.read_bytes()
+    run.close(follow_up=False)
+    record.unlink()
+    commit(repo)
+    with pytest.raises(R.RunError, match="records were deleted from GitHub.*_start.json"):
+        A.load(run.folder, repo, True)
+    shutil.rmtree(run.folder)
+    with pytest.raises(R.RunError, match="records were deleted from GitHub.*_start.json"):
+        start(repo)
+    record.write_bytes(text)                               # restored: the lost folder is noticed
+    commit(repo)
+    with pytest.raises(R.RunError, match="are missing; restore them"):
+        start(repo)
+
+
 def run_first(run):
     return "{}-{}".format(*run._order()[0])
 
@@ -465,11 +542,15 @@ def test_whole_analysis_of_test_and_follow_up(repo, monkeypatch, capsys):
     work(test)
     test.close(follow_up=True)
     commit(repo)
-    assert A.main(["run", "test"]) == 1 and "Start it first" in capsys.readouterr().err
+    assert A.main(["run", "test"]) == 1 and "Run and close it first" in capsys.readouterr().err
     assert not (test.folder / "analysis").exists()
     longer = make("longer")
     commit(repo)
     work(longer)
+    assert A.main(["run", "test"]) == 1 and "Run and close it first" in capsys.readouterr().err       # finished, but still open
+    longer.close()
+    assert A.main(["run", "test"]) == 1 and "is on GitHub" in capsys.readouterr().err                 # closed, but not public
+    commit(repo)
     assert A.main(["run", "test"]) == 0
     text = capsys.readouterr().out
     assert f"Follow-up with a larger step limit: run {longer.folder.name}" in text and "No unit is missing" not in text
@@ -481,7 +562,8 @@ def test_whole_analysis_of_test_and_follow_up(repo, monkeypatch, capsys):
     assert M.record_names(repo, "test", "analysed") == [f"{test.folder.name}_001", f"{test.folder.name}_002"]
     with pytest.raises(R.RunError, match="already analysed"):
         test.void("bad result")
-    longer.close()
+    with pytest.raises(R.RunError, match="can no longer be changed"):
+        longer.void("bad result")
     commit(repo)
     assert A.main(["run", "longer"]) == 0 and "| C0 | 1 | 0/2 |" in capsys.readouterr().out
 
@@ -492,15 +574,15 @@ def test_follow_up_that_was_not_run_is_explained(repo):
     work(test)
     test.close(follow_up=True)
     for why in (None, " "):
-        with pytest.raises(R.RunError, match="Start it first"):
-            A.check_follow_up(test.folder, runs, why)
-    assert A.check_follow_up(test.folder, runs, "no money") == "planned, but not run: no money"
+        with pytest.raises(R.RunError, match="Run and close it first"):
+            A.check_follow_up(test.folder, repo, runs, why)
+    assert A.check_follow_up(test.folder, repo, runs, "no money") == "planned, but not run: no money"
     closed = R.read_json(test.folder / "closed.json")
     R.write_json(test.folder / "closed.json", {**closed, "follow_up": False})
-    assert A.check_follow_up(test.folder, runs, None) == "decided against before the analysis"
+    assert A.check_follow_up(test.folder, repo, runs, None) == "decided against before the analysis"
     R.write_json(test.folder / "closed.json", {**closed, "follow_up": None})
     with pytest.raises(R.RunError, match="decision on the follow-up was recorded"):
-        A.check_follow_up(test.folder, runs, "x")
+        A.check_follow_up(test.folder, repo, runs, "x")
 
 
 # ------------------------------------------------------------------------------------------------------ files to analysis
@@ -603,21 +685,114 @@ def test_a_void_that_was_cut_off_can_be_published(repo):
     start(repo)
 
 
-def test_follow_up_cannot_begin_after_the_analysis(repo):
+def test_follow_up_cannot_begin_after_the_analysis(repo, capsys):
     test = start(repo)
     work(test)
     test.close(follow_up=True)
     commit(repo)
     longer, server = start(repo, "longer"), Server()
     (test.folder / "analysis").mkdir()
-    with pytest.raises(R.RunError, match="can no longer start"):
+    with pytest.raises(R.RunError, match="can no longer be changed"):
         work(longer, server)
     assert not server.bodies
     (test.folder / "analysis").rmdir()
     with pytest.raises(KeyboardInterrupt):
         work(longer, Server(bad={2: KeyboardInterrupt()}))
-    (test.folder / "analysis").mkdir()                     # one that has begun may finish
+    runs = repo.parent / "runs"
+    with pytest.raises(R.RunError, match="Run and close it first"):                  # one request is not "run"
+        A.check_follow_up(test.folder, repo, runs, None)
+    assert A.check_follow_up(test.folder, repo, runs, "no money") == f"begun, but not finished (run {longer.folder.name}): no money"
+    (test.folder / "analysis").mkdir()                     # from here on its end could depend on the scores
+    for act in (lambda: work(longer, server), longer.close, longer.raise_limit, lambda: longer.void("x")):
+        with pytest.raises(R.RunError, match="can no longer be changed"):
+            act()
+    assert not server.bodies and not (longer.folder / "void.json").exists()
+    cli.show(longer.status())
+    shown = capsys.readouterr().out
+    assert "nothing more is sent" in shown and "next:" not in shown
+    (test.folder / "analysis").rmdir()
     assert work(longer, server)["units_to_do"] == 0
+
+
+def test_a_follow_up_without_its_files_is_not_called_not_run(repo):
+    runs = repo.parent / "runs"
+    test = start(repo)
+    work(test)
+    test.close(follow_up=True)
+    commit(repo)
+    longer = start(repo, "longer")
+    work(longer)
+    longer.close()
+    commit(repo)
+    away = repo.parent / "away"
+    longer.folder.rename(away)
+    with pytest.raises(R.RunError, match="longer run .* are missing; restore them"):
+        A.check_follow_up(test.folder, repo, runs, "no time")
+    away.rename(longer.folder)
+    assert A.check_follow_up(test.folder, repo, runs, "no time") == f"run {longer.folder.name}"
+
+
+def test_a_second_void_that_was_cut_off_does_not_block_the_analysis(repo):
+    runs = repo.parent / "runs"
+    test = start(repo)
+    work(test)
+    test.close(follow_up=True)
+    commit(repo)
+    start(repo, "longer").void("one")
+    commit(repo)
+    second = start(repo, "longer")
+    second.void("two").unlink()                            # stopped between the two files
+    with pytest.raises(R.RunError, match="commit and push it first"):
+        A.check_follow_up(test.folder, repo, runs, "no time")
+    commit(repo)                                           # the file is there again
+    text = A.check_follow_up(test.folder, repo, runs, "no time")
+    assert text.startswith("planned, but not run: no time; voided before: ") and "(0 units, one)" in text and "(0 units, two)" in text
+
+
+def test_a_cut_off_void_of_the_test_is_in_the_report(repo, monkeypatch, capsys):
+    runs_dir = repo / "results" / "api_main"
+    monkeypatch.setattr(A, "ROOT", repo)
+    (repo / ".gitignore").write_text("results/\n")
+    commit(repo)
+    make = lambda: M.MainRun.start("test", runs_dir, repo, StubTokenizer(), BagOfWordsEmbedder(), SETTINGS, out=lambda s: None)
+    first = make()
+    commit(repo)
+    void(first, repo)
+    second = make()
+    commit(repo)
+    work(second)
+    second.close(follow_up=False)
+    commit(repo)
+    first.folder.rename(repo.parent / "away")
+    assert A.main(["run", "test"]) == 1 and "are missing; restore them" in capsys.readouterr().err
+    (repo.parent / "away").rename(first.folder)
+    assert A.main(["run", "test"]) == 0 and f"Voided earlier run {first.folder.name}" in capsys.readouterr().out
+
+
+def test_a_record_lost_in_a_merge_is_noticed(repo):
+    """Git hides the side of a merge that did not count, unless it is asked for the full history."""
+    git(repo, "branch", "side")
+    start(repo)
+    git(repo, "checkout", "-q", "side")
+    git(repo, "merge", "-q", "-s", "ours", "-m", "m", "main")
+    git(repo, "push", "-q", "origin", "side:main")
+    with pytest.raises(R.RunError, match="records were deleted from GitHub.*_start.json"):
+        M.check_no_record_deleted(repo)
+
+
+def test_leftover_files_and_short_histories(repo):
+    run = start(repo)
+    work(run)
+    run.close(follow_up=False)
+    junk = repo / M.EVIDENCE / ".test_x_files.json.ab12.tmp"
+    junk.write_text("x")
+    commit(repo)
+    junk.unlink()
+    commit(repo)
+    M.check_no_record_deleted(repo)                        # no record
+    git(repo.parent, "clone", "-q", "--depth", "1", "--branch", "main", (repo.parent / "github").as_uri(), "short")
+    with pytest.raises(R.RunError, match="full history"):
+        M.check_no_record_deleted(repo.parent / "short")
 
 
 def test_follow_up_belongs_to_its_test(repo):
@@ -628,21 +803,29 @@ def test_follow_up_belongs_to_its_test(repo):
     commit(repo)
     old = start(repo, "longer")
     work(old)
-    assert A.check_follow_up(test.folder, runs, None) == f"run {old.folder.name}"
+    old.close()
+    commit(repo)
+    assert A.check_follow_up(test.folder, repo, runs, None) == f"run {old.folder.name}"
     void(test, repo)
     second = start(repo)
     work(second)
     second.close(follow_up=True)
     commit(repo)
-    with pytest.raises(R.RunError, match="Start it first"):
-        A.check_follow_up(second.folder, runs, None)
+    with pytest.raises(R.RunError, match="Run and close it first"):
+        A.check_follow_up(second.folder, repo, runs, None)
     new = start(repo, "longer")
     work(new)
-    assert A.check_follow_up(second.folder, runs, None) == f"run {new.folder.name}"
+    new.close()
+    commit(repo)
+    assert A.check_follow_up(second.folder, repo, runs, None) == f"run {new.folder.name}"
     with pytest.raises(R.RunError, match="already a longer run"):
         start(repo, "longer")
     new.void("cable")
+    with pytest.raises(R.RunError, match="commit and push it first"):                # a void is public, also without a repeat
+        A.check_follow_up(second.folder, repo, runs, "no money")
     commit(repo)
+    assert A.check_follow_up(second.folder, repo, runs, "no money") == \
+        f"planned, but not run: no money; voided before: {new.folder.name} (2 units, cable)"
     again = start(repo, "longer")                          # one repeat, with the same code
     again.void("cable")
     commit(repo)
@@ -758,9 +941,12 @@ GONE = ("error", "ApiError: HTTP 404: no endpoints", 404)
     ([(25, *GONE), (12, "complete", None, None), (1, *GONE), (0, *GONE)], False),    # it worked in between
     ([(25, *GONE), (12, *GONE), (1, *GONE), (0, "outage", "ApiError: network error", None)], False),
     ([(25, *GONE), (12, "error", "ApiError: HTTP 400: bad", 400), (0, *GONE)], False),                   # not the same kind
+    ([(25, *GONE), (12, "outage", "ApiError: HTTP 502", 502), (0, *GONE)], False),
     ([(25, "outage", "ApiError: HTTP 502", 502), (12, "outage", "ApiError: HTTP 503", 503), (0, "outage", "ApiError: HTTP 200", 502)], True),
     ([(h, "error", "WrongServer: answered by", 200) for h in (30, 20, 0)], True),
     ([(h, "error", "ApiError: HTTP 403: Key limit exceeded", 403) for h in (30, 20, 0)], False),
+    ([(h, "error", "ApiError: HTTP 403: refused content", 403) for h in (30, 20, 0)], False),            # one prompt's own fault
+    ([(h, "error", "ApiError: HTTP 400: prompt too long", 400) for h in (30, 20, 0)], False),
     ([(h, "outage", "ApiError: HTTP 402: no credit", 402) for h in (30, 20, 0)], False),
     ([(h, "outage", "ApiError: HTTP 429: busy", 429) for h in (30, 20, 0)], False)])
 def test_provider_gone_needs_the_same_refusal_for_a_day(repo, rows, gone):

@@ -57,6 +57,7 @@ gagal jika ada modul di `src/eem_acc/`, notebook, skrip tool, atau skrip eksperi
 | 2027-01-02 | same results on Windows as on Linux (`src/eem_acc/__init__.py`, `llm/fsio.py`, `.gitattributes`) | 09 map (EN + ID) / peta 09 |
 | 2027-01-02 | main DeepSeek experiment, built but not run (`llm/api_main.py`, `experiments/run_api_main.py`, `experiments/analyze_api_main.py`) | 07 section 8, 09 map (EN + ID) / 07 bagian 8, peta 09 |
 | 2027-01-02 | `c135fdd` (main experiment, plan r4 rules) | 07 section 8 and question 5, 09 map (EN + ID) / 07 bagian 8 dan soal 5, peta 09 |
+| 2027-01-02 | main experiment, plan r5 rules (`llm/api_main.py`, `experiments/analyze_api_main.py`) | 07 section 8 (EN + ID) / 07 bagian 8 |
 
 **Honesty note / Catatan kejujuran.** Numbers quoted here come from `HANDOFF.md`, `docs/evidence/` or a command you can
 re-run (marked "illustration"). RQ1/RQ3 results are the frozen analysis of the finished test phase

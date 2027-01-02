@@ -31,6 +31,7 @@ PUBLIC = ("test", "longer")                                # their start, void a
 GONE_ATTEMPTS, GONE_HOURS = 3, 24                          # before the provider counts as gone
 GRACE_HOURS = 24                                           # for a stream that is unfinished at the deadline
 ANALYSIS = "experiments/analyze_api_main.py"           # may be corrected after the freeze; the report then says so
+MAX_STOPS = 20                                             # per unit: Ctrl+C, power cut; not counted as errors
 MAX_RUNS = 2                                               # of the test and of its follow-up: one repeat after a void
 
 
@@ -81,15 +82,42 @@ def on_github(root: Path, name: str) -> dict | None:
         return None
 
 
-def record_names(root: Path, kind: str, what: str) -> list[str]:
-    """Run ids with such a record, on GitHub or on this computer."""
+def records_ever(root: Path) -> list[str]:
+    """Paths of every record that was ever on GitHub's main branch, also if a later commit deleted it."""
     try:
-        names = _git(root, "ls-tree", "--name-only", "origin/main", f"{EVIDENCE}/").splitlines()
+        return sorted(set(_git(root, "log", "--full-history", "-m", "--no-renames", "--diff-filter=A", "--name-only", "--format=",
+                               "origin/main", "--", f"{EVIDENCE}/").split()))
     except RunError:
-        names = []
+        return []
+
+
+def check_no_record_deleted(root: Path) -> None:
+    if _git(root, "rev-parse", "--is-shallow-repository").strip() != "false":
+        raise RunError("this copy of the repository lacks the full history; run `git fetch --unshallow` first")
+    gone = set(records_ever(root)) - set(_git(root, "ls-tree", "--name-only", "origin/main", f"{EVIDENCE}/").split())
+    gone = {n for n in gone if n.endswith(".json")}         # not a temporary file that a crash left there
+    if gone:
+        raise RunError(f"records were deleted from GitHub; restore them first: {', '.join(sorted(gone))}")
+
+
+def record_names(root: Path, kind: str, what: str) -> list[str]:
+    """Run ids with such a record, now or earlier on GitHub, or on this computer."""
+    names = records_ever(root)
     names += [p.as_posix() for p in (Path(root) / EVIDENCE).glob("*.json")]
     found = {n.rsplit("/", 1)[-1] for n in names}
     return sorted({n[len(kind) + 1:-len(what) - 6] for n in found if n.startswith(f"{kind}_") and n.endswith(f"_{what}.json")})
+
+
+def check_runs_present(runs_dir: Path, root: Path, kind: str) -> None:
+    """The files of every run that was ever started are here. Also writes a void record again that a crash prevented."""
+    here = all_runs(runs_dir, kind)
+    for old in record_names(root, kind, "start"):
+        if old not in [f.name for f in here]:
+            raise RunError(f"the files of the earlier {kind} run {old} are missing; restore them first")
+    for f in here:
+        path = Path(root) / EVIDENCE / f"{kind}_{f.name}_void.json"
+        if (f / "void.json").exists() and not path.exists():
+            write_json(path, read_json(f / "void.json"))
 
 
 def was_analysed(folder: Path, root: Path, kind: str) -> bool:
@@ -149,6 +177,10 @@ class MainRun(Run):
             raise RunError(f"the phase must be one of {', '.join(KINDS)}")
         plan = config["runs"][kind]
         commit = clean_commit(root)
+        if kind in PUBLIC:
+            fetch(root)
+            check_no_record_deleted(root)
+            check_runs_present(runs_dir, root, kind)
         runs, test = all_runs(runs_dir, kind), None
         if kind == "longer":
             tests = [f for f in all_runs(runs_dir, "test") if (f / "closed.json").exists() and not (f / "void.json").exists()]
@@ -163,23 +195,17 @@ class MainRun(Run):
         if kind == "test":
             if config["test_approved"] is not True:
                 raise RunError(f"the test is not approved yet (test_approved in {CONFIG})")
-            fetch(root)
             if not is_pushed(root, commit):
                 raise RunError("push this commit to GitHub first: the plan freezes it before the first test call")
         if kind == "longer":
             if read_json(test / "closed.json")["follow_up"] is not True:
                 raise RunError("when the test was closed, the decision was not to run the follow-up")
-            fetch(root)
             if was_analysed(test, root, "test"):
                 raise RunError("the test was already analysed, so the follow-up can no longer start")
             check_same_code(root, read_json(test / "run.json")["code_commit"], (ANALYSIS,))
         if kind in PUBLIC:
-            for old in record_names(root, kind, "start"):
-                if old not in [f.name for f in all_runs(runs_dir, kind)]:
-                    raise RunError(f"the files of the earlier {kind} run {old} are missing; restore them first")
             for f in runs:
                 if on_github(root, f"{kind}_{f.name}_void.json") != read_json(f / "void.json"):
-                    write_json(Path(root) / EVIDENCE / f"{kind}_{f.name}_void.json", read_json(f / "void.json"))   # if it was lost
                     raise RunError(f"commit and push {EVIDENCE}/{kind}_{f.name}_void.json first")
                 if kind == "test" and not set(_git(root, "diff", "--name-only", read_json(f / "run.json")["code_commit"], "--",
                                                    *CODE_PATHS).splitlines()) - {ANALYSIS}:
@@ -254,6 +280,15 @@ class MainRun(Run):
         for name, word in (("void.json", "void"), ("closed.json", "closed")):
             if (self.folder / name).exists():
                 raise RunError(f"{self.folder.name} is {word}; nothing more is sent")
+        self._before_test_analysis()
+
+    def _test_analysed(self) -> bool:
+        return self.kind == "longer" and was_analysed(self.folder.parent.parent / "test" / self.spec["test_run"], self.root, "test")
+
+    def _before_test_analysis(self) -> None:
+        """A follow-up is fixed once the scores of its test can be known: not begun, continued, closed or made void."""
+        if self._test_analysed():
+            raise RunError("the test was already analysed, so its follow-up can no longer be changed")
 
     # ---- work
     def check(self) -> None:
@@ -265,9 +300,6 @@ class MainRun(Run):
         ledger = self._ledger()
         if self.kind in PUBLIC:
             self._need_public_start()
-        if self.kind == "longer" and not ledger.started and was_analysed(
-                self.folder.parent.parent / "test" / self.spec["test_run"], self.root, "test"):
-            raise RunError("the test was already analysed, so the follow-up can no longer start")
         if ledger.overpriced:
             raise RunError("a call cost more than the price cap allows; close the run")
         lost = self._lost()
@@ -305,8 +337,22 @@ class MainRun(Run):
             append_line(self.attempts, json.dumps({"event": "stop", "t": _now(), "result": result}))
             raise error
 
+    def _stops(self) -> dict[str, int]:
+        """Attempts per unit that Ctrl+C, a power cut or a closed window ended: no error of the unit."""
+        n: dict[str, int] = {}
+        for r in read_jsonl(self.attempts):
+            if r["event"] == "start":
+                n[r["unit"]] = n.get(r["unit"], 0) + 1
+            elif r["event"] == "end" and r["result"] != "interrupted":
+                n[r["unit"]] -= 1
+        return n
+
+    def tries(self) -> dict[str, int]:
+        stops = self._stops()
+        return {u: n - stops.get(u, 0) for u, n in super().tries().items()}
+
     def given_up(self, name: str) -> bool:
-        return name in self._lost() or super().given_up(name)
+        return name in self._lost() or self._stops().get(name, 0) > MAX_STOPS or super().given_up(name)
 
     def work(self, key: str, max_usd: float | None = None, backend_kw: dict | None = None) -> dict:
         if max_usd is not None:
@@ -334,7 +380,8 @@ class MainRun(Run):
                 "units_to_do": len(s["to_do"]), "counted_usd": ledger.total - (hidden if s["to_do"] else 0),
                 "max_usd": ledger.max_usd, "calls_of_unknown_cost": s["calls_of_unknown_cost"],
                 "state": "void" if (self.folder / "void.json").exists() else
-                         "closed" if (self.folder / "closed.json").exists() else "open"}
+                         "closed" if (self.folder / "closed.json").exists() else
+                         "unfinished; the test was analysed, so nothing more is sent" if self._test_analysed() else "open"}
 
     # ---- the end
     def _last_end(self) -> dict:
@@ -349,14 +396,14 @@ class MainRun(Run):
 
     def _provider_gone(self) -> bool:
         """The same kind of refusal in the last attempts, often and long enough. Only answers about the model or its server:
-        not our connection, credit, key or request rate."""
+        not our connection, credit, key or request rate, and not a request that is refused for its content (400, 403)."""
         def refusal(r):
             error, code = str(r.get("error")), r.get("code")
             if error.startswith("WrongServer"):
                 return "other server"
-            if type(code) is not int or "key limit" in error.lower():
+            if type(code) is not int:
                 return None
-            return "server error" if 500 <= code < 600 else code if code in (400, 403, 404) else None
+            return "server error" if 500 <= code < 600 else code if code == 404 else None
         ends = [r for r in read_jsonl(self.attempts) if r["event"] == "end"][::-1]
         same = []
         for r in ends:
@@ -405,6 +452,7 @@ class MainRun(Run):
     def void(self, reason: str) -> Path | None:
         """For a code error that can change results, found before the analysis."""
         with run_lock(self.folder):
+            self._before_test_analysis()
             if was_analysed(self.folder, self.root, self.kind):
                 raise RunError("the scores of this run were already analysed, so it can no longer be made void")
             if (self.folder / "void.json").exists():

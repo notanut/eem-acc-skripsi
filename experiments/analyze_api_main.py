@@ -28,7 +28,7 @@ from eem_acc.stage3.analysis.data import UnitData                               
 from eem_acc.stage3.analysis.stats import mdd, sign_flip_one_sided, t_ci, untied          # noqa: E402
 from eem_acc.stage3.apisuite import min_calls                                             # noqa: E402
 from eem_acc.stage3.apisuite.streams import sample_stream                                 # noqa: E402
-from eem_acc.stage3.llm.api_main import (ANALYSIS, CONFIG, EVIDENCE, KINDS, all_runs, fetch, file_hashes,   # noqa: E402
+from eem_acc.stage3.llm.api_main import (ANALYSIS, CONFIG, EVIDENCE, KINDS, all_runs, check_no_record_deleted, check_runs_present, fetch, file_hashes,   # noqa: E402
                                          on_github, record_names, recorded_hashes)
 from eem_acc.stage3.llm.api_runner import (Ledger, RunError, _git, check_same_code, read_json, read_jsonl,   # noqa: E402
                                            write_json)
@@ -50,6 +50,7 @@ def check_published(folder: Path, root: Path) -> None:
     record = read_json(closed)
     need(record["files"] == file_hashes(folder), "the files are the ones listed when the run was closed")
     fetch(root)
+    check_no_record_deleted(root)
     name = f"{record['kind']}_{folder.name}"
     listed, start = on_github(root, f"{name}_files.json"), on_github(root, f"{name}_start.json")
     need(listed is not None, f"the list of file hashes, {EVIDENCE}/{name}_files.json, is on GitHub; commit and push it first")
@@ -67,20 +68,29 @@ def voided(root: Path, kind: str) -> list[dict]:
     return out
 
 
-def check_follow_up(folder: Path, runs_dir: Path, why_not: str | None) -> str:
-    """The test is analysed only after the decision on the follow-up, and after its start if the answer was yes."""
+def check_follow_up(folder: Path, root: Path, runs_dir: Path, why_not: str | None) -> str:
+    """The test is analysed only after the decision on the follow-up and, if the answer was yes, after its end: nothing about
+    the follow-up can depend on the scores of the test."""
     decision = read_json(folder / "closed.json").get("follow_up")
     need(isinstance(decision, bool), "the decision on the follow-up was recorded when the test was closed")
-    begun = [f for f in all_runs(runs_dir, "longer") if not (f / "void.json").exists() and read_jsonl(f / "ledger.jsonl")
-             and read_json(f / "run.json")["test_run"] == folder.name]           # not that of a voided test
     if not decision:
         return "decided against before the analysis"
-    if begun:
-        return f"run {begun[-1].name}"
+    check_runs_present(runs_dir, root, "longer")           # else one that was run could be reported as not run
+    own = [f for f in all_runs(runs_dir, "longer") if read_json(f / "run.json")["test_run"] == folder.name]   # not of a voided test
+    earlier = ""
+    for f in [f for f in own if (f / "void.json").exists()]:
+        v = read_json(f / "void.json")
+        need(on_github(root, f"longer_{f.name}_void.json") == v,
+             f"the record of the voided follow-up {f.name} is on GitHub; commit and push it first")
+        earlier += f"; voided before: {f.name} ({v['units_complete']} units, {v['reason']})"
+    begun = [f for f in own if not (f / "void.json").exists() and read_jsonl(f / "ledger.jsonl")]
+    if begun and (begun[-1] / "closed.json").exists():
+        check_published(begun[-1], root)
+        return f"run {begun[-1].name}{earlier}"
     if not (why_not and why_not.strip()):
-        raise RunError("the decision was to run the follow-up, and it can no longer start after this analysis. Start it first, or "
-                       "give the reason with --without-follow-up; the report then shows it")
-    return f"planned, but not run: {why_not}"
+        raise RunError("the decision was to run the follow-up, and nothing can change it after this analysis. Run and close it "
+                       "first, or give the reason with --without-follow-up; the report then shows it")
+    return (f"begun, but not finished (run {begun[-1].name}): " if begun else "planned, but not run: ") + why_not + earlier
 
 
 def started_streams(ledger: Path) -> set[int]:
@@ -376,7 +386,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=("check", "run"))
     ap.add_argument("kind", choices=KINDS)
-    ap.add_argument("--without-follow-up", metavar="REASON", help="the follow-up was planned but not run")
+    ap.add_argument("--without-follow-up", metavar="REASON", help="the follow-up was planned but not run or not finished")
     a = ap.parse_args(argv)
     try:
         if (a.what == "check") != (a.kind == "rehearsal"):
@@ -387,9 +397,10 @@ def main(argv=None) -> int:
             raise RunError(f"there is no {a.kind} run")
         run = load(runs[-1], ROOT, published=a.what == "run")
         if a.what == "run":
+            check_runs_present(runs_dir, ROOT, a.kind)
             run["voided_runs"] = voided(ROOT, a.kind)
             if a.kind == "test":
-                run["follow_up"] = check_follow_up(runs[-1], runs_dir, a.without_follow_up)
+                run["follow_up"] = check_follow_up(runs[-1], ROOT, runs_dir, a.without_follow_up)
         result = analyse(run)
         text = report(result)
         if a.what == "check":

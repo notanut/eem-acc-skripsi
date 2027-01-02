@@ -133,15 +133,17 @@ rules, because its test streams can be used only once:
 - If a unit is missing, the test is also computed as if EEM had done as badly as possible there, and the worse p value counts.
   This is strict: in simulation, one lost C2 unit lowers the chance of a supported main result from 0.94 to 0.08 if C2 truly solves
   90% and C0 78.5%.
-- So losses are made rare. A new stream starts only with at least $0.15 and more than 2 hours left, a started stream may finish after
-  the seven days (closing waits for it for up to 24 hours), and a unit may restart five times after technical errors.
+- So losses are made rare. A new stream starts only with at least $0.15 and more than 2 hours left, a started stream may always be
+  finished unless the spend limit is reached (closing because the seven days are over is refused for 24 hours while it is unfinished), and a unit may restart five times after technical errors.
+  Ctrl+C and power cuts are counted apart, up to twenty.
 - "The provider is gone" is a reason to close only after the same kind of refusal in at least 3 attempts in a row over at least 24 hours.
+  Only 404, server errors and answers from another provider or model count, because a 400 or 403 can be caused by one prompt.
 - Every start, voided run, closing and analysis of the test and its follow-up leaves a record in `docs/evidence/api_main/`.
-  A voided test can be repeated once, and only
-  with changed code. The report lists voided runs and names every missing unit with its reason. This leaves a trace; it cannot stop
+  A voided test can be repeated once, and only with changed code. A record that was deleted from GitHub is found in the history. The report lists voided runs and names every missing unit with its reason. This leaves a trace; it cannot stop
   someone who wants to cheat on their own computer.
-- The follow-up with a larger step limit is decided (yes or no) when the test is closed, before the analysis. After a no, or after the
-  analysis, it cannot start. So the result cannot influence the choice.
+- The follow-up with a larger step limit is decided (yes or no) when the test is closed, before the analysis. After a no it
+  cannot start. After a yes it must be closed before the test is analysed, or the report gives the reason. After that analysis it cannot be
+  started, continued, closed or voided, so the result cannot influence it.
 
 ## 9. Self-check
 

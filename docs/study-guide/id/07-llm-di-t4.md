@@ -139,15 +139,19 @@ aturan, karena stream ujinya hanya bisa dipakai sekali:
   Aturan ini ketat: dalam simulasi, satu unit C2 yang hilang menurunkan peluang hasil utama didukung dari 0,94 menjadi 0,08 jika C2
   sebenarnya menyelesaikan 90% dan C0 78,5%.
 - Karena itu kehilangan unit dibuat jarang. Stream baru hanya mulai jika masih ada minimal $0.15 dan lebih dari 2 jam, stream yang sudah
-  mulai boleh selesai setelah tujuh hari (penutupan menunggunya sampai 24 jam), dan satu unit boleh diulang lima kali setelah error teknis.
+  mulai selalu boleh diselesaikan kecuali batas biaya tercapai (penutupan karena tujuh hari habis ditolak selama 24 jam jika stream itu belum
+  selesai), dan satu unit boleh diulang lima
+  kali setelah error teknis. Ctrl+C dan mati listrik dihitung terpisah, sampai dua puluh kali.
 - "Provider sudah tidak ada" baru menjadi alasan menutup run setelah penolakan yang sama jenisnya di minimal 3 percobaan berturut-turut
-  selama minimal 24 jam.
+  selama minimal 24 jam. Hanya 404, error server, dan balasan dari provider atau model lain yang dihitung, karena 400 atau 403 bisa
+  disebabkan oleh satu prompt.
 - Setiap awal, pembatalan, penutupan, dan analisis dari uji dan run lanjutannya meninggalkan catatan di `docs/evidence/api_main/`.
-  Uji yang dibatalkan bisa
-  diulang sekali, dan hanya dengan kode yang berubah. Laporan mencantumkan run yang dibatalkan dan menyebut tiap unit yang hilang beserta
+  Uji yang dibatalkan bisa diulang sekali, dan hanya dengan kode yang berubah. Catatan yang dihapus dari GitHub tetap ditemukan lewat
+  riwayatnya. Laporan mencantumkan run yang dibatalkan dan menyebut tiap unit yang hilang beserta
   alasannya. Ini meninggalkan jejak, tetapi tidak bisa mencegah orang yang memang ingin curang di komputernya sendiri.
-- Run lanjutan dengan batas langkah lebih besar diputuskan (ya atau tidak) saat uji ditutup, sebelum analisis. Setelah jawaban tidak, atau
-  setelah analisis, run itu tidak bisa dimulai. Jadi hasil uji tidak bisa memengaruhi pilihan ini.
+- Run lanjutan dengan batas langkah lebih besar diputuskan (ya atau tidak) saat uji ditutup, sebelum analisis. Setelah jawaban tidak,
+  run itu tidak bisa dimulai. Setelah jawaban ya, run itu harus ditutup sebelum uji dianalisis, atau laporan memuat alasannya. Setelah
+  analisis itu, run lanjutan tidak bisa dimulai, dilanjutkan, ditutup, atau dibatalkan, jadi hasil uji tidak bisa memengaruhinya.
 
 ## 9. Cek pemahaman
 
