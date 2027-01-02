@@ -29,8 +29,23 @@ Measures what one task really costs, without and with EEM. It uses a development
        git pull
        py experiments/pilot_openrouter.py --tasks 20 --seeds 1002 1003 1004 1005 1006 --conditions C0 DR DRC
 
-If a run stops, it prints the command that continues it with the arms and the money that are left. Keep all files: an
-arm of a stream counts once, from the file where it is complete; a partial arm (under `stopped`) is never used.
+If the run stops, it prints the command that continues it. Do not `git pull` before continuing. If the window closed
+or the laptop restarted, nothing is printed: do not start again, send the files you have and ask for the command (at
+most the arm that was running is lost, about $0.02).
+
+Which files count (fixed on 2 January 2027, before any result of this run was seen):
+
+1. This run is every file, whatever command made it, that has: a date of 2 January 2027 or later in its original file
+   name; `dev_seed` 1002-1006; `n_tasks` 20; `model` `deepseek/deepseek-v4.1-flash-1214`; `local_changes` false (`null`
+   does not count as false); and the `code_commit` of the earliest file that meets all the other conditions.
+   The files of 27 December are not part of it; their C0 is only a check of how much C0 varies between days.
+2. Apply rule 1 first. Then each arm of a stream counts once: from the earliest remaining file that lists it under
+   `conditions`. Later copies are reported but not used.
+3. Earliest means the smallest date and time in the original file name (`pilot-YYYYMMDD-HHMMSS-s...`); with the same
+   time, no suffix comes before `-2`, and `-2` before `-3`.
+4. Anything under `stopped` is never used, even if its `raw_result` is complete.
+5. Arms are compared only on streams where both are complete, and the number of those streams is reported.
+6. Files from 2 January 2027 or later that fail rule 1 are left out and reported.
 
 Each run stops if it has spent $0.50 (`--max-usd`); one call can go slightly past the limit. Send back the new
 `results\pilot_api\pilot-*.json` files (they do not contain the key). Update later with `git pull`.
