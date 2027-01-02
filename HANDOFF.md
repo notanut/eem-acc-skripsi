@@ -536,9 +536,17 @@ Implementation assumptions made (user please note): token-bucket baseline uses b
   - Rehearsal not repeated: nothing that the model sees or that is scored has changed. New prompt: `reviews/2027-01-02-main-experiment-r5-review-prompt.md`.
   - Next: the supervisor's answer, then `test_approved`, the freeze and the user's yes for the paid test.
 
+- **2027-01-02 (main experiment: review of r5 by another LLM; nothing paid, no scores looked at):** nothing had to be fixed before the freeze.
+  - Done anyway, so that the report need not say that the analysis script changed after the freeze: an edited void record on GitHub is now refused (`voided` in
+    `analyze_api_main.py`), with tests for the test and the follow-up. `src` and `configs` are unchanged since 02aef73.
+  - `docs/api_main.md`: copy `results/api_main/` to Drive after every session; a lost folder of a started run has no other way out.
+  - Left as it is: other program stops count like Ctrl+C (at most 20); renamed records count as deleted.
+  - Short independent check: no problem in the code. Full suite on Windows: 1679 passed, 0 failed, 11 skipped.
+  - From here on only real errors change the code. Next: the supervisor's answer, then the freeze and the user's yes for the paid test.
+
 ### Where things stand (2027-01-02)
 1. **Done:** step 7 of docs/api_pilot.md (C0, DR, DRC), entry above.
-2. **Next:** the paid rehearsal of the main experiment (ask first), the supervisor's answer, the user's decisions in 3 and 5.
+2. **Next:** the supervisor's answer on the main experiment (the rehearsal is done), then the freeze and the paid test (ask first), the user's decisions in 3 and 5.
 3. **Ask the user:** harder tasks (difficulty set from C0 only) or an efficiency measure, because C2 is at the ceiling. The provider is chosen (Parasail).
 4. **Before the full run:** the plan for new test streams is written and the code is built (last entry); the test waits for the supervisor.
 5. **Undecided by the user:** API provider service (OpenRouter, Ark Dewaweb or DeepRelay; the pilot uses OpenRouter), mid-range model (candidates: Gemini 3.8 Flash, Claude Haiku 5.5), venue (IAICT 2027, ICoICT 2027, ICCSCI 2027; check dates again), soft-cover deadline. Qwen results stay as they are.

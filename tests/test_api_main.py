@@ -262,7 +262,7 @@ def test_a_repeat_needs_a_public_void_and_changed_code(repo):
     second.close(follow_up=False)
     commit(repo)
     data = A.load(second.folder, repo, True)
-    data["voided_runs"] = A.voided(repo, "test")
+    data["voided_runs"] = A.voided(repo, repo.parent / "runs", "test")
     text = A.report(A.analyse(data))
     assert f"Voided earlier run {run.folder.name} (4 units" in text and "I do not like it" in text
 
@@ -747,6 +747,38 @@ def test_a_second_void_that_was_cut_off_does_not_block_the_analysis(repo):
     commit(repo)                                           # the file is there again
     text = A.check_follow_up(test.folder, repo, runs, "no time")
     assert text.startswith("planned, but not run: no time; voided before: ") and "(0 units, one)" in text and "(0 units, two)" in text
+
+
+def test_an_edited_void_record_is_noticed(repo):
+    """The report quotes these records, so a reason that was changed on GitHub must not get into it."""
+    runs = repo.parent / "runs"
+
+    def edit(run, kind):
+        path = repo / M.EVIDENCE / f"{kind}_{run.folder.name}_void.json"
+        good = path.read_bytes()
+        path.write_bytes(good.replace(b"wrong code", b"power cut"))
+        assert path.read_bytes() != good
+        commit(repo)
+        return lambda: (path.write_bytes(good), commit(repo))
+    first = start(repo)
+    void(first, repo)
+    test = start(repo)
+    work(test)
+    test.close(follow_up=True)
+    commit(repo)
+    restore = edit(first, "test")
+    with pytest.raises(R.RunError, match="equals the run's own"):
+        A.voided(repo, runs, "test")
+    restore()
+    assert [v["reason"] for v in A.voided(repo, runs, "test")] == ["wrong code"]
+    longer = start(repo, "longer")
+    longer.void("wrong code")
+    commit(repo)
+    restore = edit(longer, "longer")
+    with pytest.raises(R.RunError, match="the record of the voided follow-up"):
+        A.check_follow_up(test.folder, repo, runs, "no time")
+    restore()
+    assert "(0 units, wrong code)" in A.check_follow_up(test.folder, repo, runs, "no time")
 
 
 def test_a_cut_off_void_of_the_test_is_in_the_report(repo, monkeypatch, capsys):

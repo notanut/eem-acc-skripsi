@@ -48,7 +48,9 @@ If a code error that can change results is found before step 8: `void test --rea
 test is not repeated), repair, freeze again,
 `start test`. This is possible once, and only with changed code. A follow-up of the voided test no
 longer counts; the new test needs its own. A follow-up can also be voided and repeated once. The money and days already used still count.
-Never delete a file from `docs/evidence/api_main/`: the program then refuses to go on until it is restored.
+Never delete, rename or edit a file in `docs/evidence/api_main/`: the program or the analysis may then refuse to go on until it is
+restored.
 
-Results are in `results/api_main/`, which Git ignores. Copy that folder to the Drive folder "Skripsi" after every run. While a run is
-going, change nothing in `src`, `experiments` or `configs`.
+Results are in `results/api_main/`, which Git ignores. Copy that folder to the Drive folder "Skripsi" after every
+session, also when a run is not finished. If the folder of a started test or follow-up is lost, the program refuses every later start
+of that kind and the analysis until it is restored. While a run is going, change nothing in `src`, `experiments` or `configs`.

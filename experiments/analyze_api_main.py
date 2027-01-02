@@ -58,12 +58,14 @@ def check_published(folder: Path, root: Path) -> None:
     need(start is not None and start["run_sha256"] == record["files"]["run.json"], "the start of this run is on GitHub")
 
 
-def voided(root: Path, kind: str) -> list[dict]:
-    """Earlier runs that do not count, from the public record."""
+def voided(root: Path, runs_dir: Path, kind: str) -> list[dict]:
+    """Earlier runs that do not count. The public record must be the one that was written when the run was made void."""
     out = []
     for run_id in record_names(root, kind, "void"):
         v = on_github(root, f"{kind}_{run_id}_void.json")
         need(v is not None, f"the record of the voided run {run_id} is on GitHub; commit and push it first")
+        own = Path(runs_dir) / kind / run_id / "void.json"
+        need(own.exists() and v == read_json(own), f"the record of the voided run {run_id} on GitHub equals the run's own")
         out.append({k: v[k] for k in ("run_id", "voided", "reason", "code_commit", "was_closed", "counted_usd", "units_complete")})
     return out
 
@@ -398,7 +400,7 @@ def main(argv=None) -> int:
         run = load(runs[-1], ROOT, published=a.what == "run")
         if a.what == "run":
             check_runs_present(runs_dir, ROOT, a.kind)
-            run["voided_runs"] = voided(ROOT, a.kind)
+            run["voided_runs"] = voided(ROOT, runs_dir, a.kind)
             if a.kind == "test":
                 run["follow_up"] = check_follow_up(runs[-1], ROOT, runs_dir, a.without_follow_up)
         result = analyse(run)
